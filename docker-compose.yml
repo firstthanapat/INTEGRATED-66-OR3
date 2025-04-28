@@ -1,16 +1,16 @@
 services:
-  database:
-    build: ./database
-    container_name: integrated-database
-    ports:
-      - '3306:3306'
-    networks:
-      - network
-    healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
-      interval: 5s
-      timeout: 5s
-      retries: 5
+  # database:
+  #   build: ./database
+  #   container_name: integrated-database
+  #   ports:
+  #     - '3306:3306'
+  #   networks:
+  #     - network
+  #   healthcheck:
+  #     test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+  #     interval: 5s
+  #     timeout: 5s
+  #     retries: 5
 
   # backend:
   #   build: ./backend
@@ -29,15 +29,21 @@ services:
   #     - DB_USER=test
   #     - DB_PASS=test1234
 
-  # frontend:
-  #   build: ./frontend
-  #   container_name: integrated-frontend
-  #   ports:
-  #     - 80:80
-  #   networks:
-  #     - network
-  #   depends_on:
-  #     - backend
+#  frontend:
+#     build: ./frontend
+#     container_name: frontend
+#       # context: ./frontend
+#       # dockerfile: Dockerfile
+#     ports:
+#       - "80:80"
+#     # volumes:
+#     #   - ./frontend:/app
+#     #   - /app/node_modules
+#     environment:
+#       - NODE_ENV=development
+#     restart: unless-stopped
+#     networks:
+#       - network
 
   # proxy:
   #   build: ./proxy
