@@ -27,30 +27,30 @@ services:
       - DB_HOST=database
       - DB_PORT=3306
       - DB_NAME=integrated
-      - DB_USER=dev
-      - DB_PASS=Mysql@sit123
+      - DB_USER=test
+      - DB_PASS=test1234
 
-  frontend:
-    build: ./frontend
-    container_name: integrated-frontend
-    ports:
-      - 80:80
-    networks:
-      - network
-    depends_on:
-      - backend
-  
-  proxy:
-    build: ./proxy
-    container_name: proxy
-    ports:
-      - 80:80
-    networks:
-      - network
-    depends_on:
-      - frontend
-      - backend
-      - database
+  # frontend:
+  #   build: ./frontend
+  #   container_name: integrated-frontend
+  #   ports:
+  #     - 80:80
+  #   networks:
+  #     - network
+  #   depends_on:
+  #     - backend
+
+  # proxy:
+  #   build: ./proxy
+  #   container_name: proxy
+  #   ports:
+  #     - 80:80
+  #   networks:
+  #     - network
+  #   depends_on:
+  #     - frontend
+  #     - backend
+  #     - database
 
 networks:
   network:
