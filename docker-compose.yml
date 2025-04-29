@@ -27,7 +27,7 @@ services:
   #     - DB_PORT=3306
   #     - DB_NAME=integrated
   #     - DB_USER=test
-  #     - DB_PASS=test1234
+  #     - DB_PASS=1111
 
 #  frontend:
 #     build: ./frontend

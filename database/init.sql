@@ -1,4 +1,3 @@
-
 DROP DATABASE IF EXISTS integrated;
 
 
@@ -8,13 +7,16 @@ COLLATE utf8mb4_unicode_ci;
 
 USE integrated;
 
+SET GLOBAL time_zone = '+00:00';
+SET time_zone = '+00:00';
+
 
 CREATE TABLE brand (
     id INT PRIMARY KEY AUTO_INCREMENT,
     name VARCHAR(30) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
-    countryOfOrigin VARCHAR(80) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
     websiteUrl VARCHAR(40) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
     isActive BOOLEAN NOT NULL DEFAULT TRUE,
+    countryOfOrigin VARCHAR(80) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
     createdOn DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updatedOn DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB;
@@ -22,15 +24,15 @@ CREATE TABLE brand (
 
 CREATE TABLE saleitem (
     id INT PRIMARY KEY AUTO_INCREMENT,
-    brand_id INT NOT NULL,
     model VARCHAR(60) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+    brand_id INT NOT NULL,
     description TEXT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
-    quantity INT NOT NULL DEFAULT 1,
     price INT NOT NULL,
-    screenSizeInch DECIMAL(3,1),
     ramGb INT,
+    screenSizeInch DECIMAL(3,1),
     storageGb INT,
     color VARCHAR(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
+    quantity INT NOT NULL DEFAULT 1,
     createdOn DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updatedOn DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_brand FOREIGN KEY (brand_id) REFERENCES brand(id)
@@ -38,35 +40,35 @@ CREATE TABLE saleitem (
 ) ENGINE=InnoDB;
 
 
-INSERT INTO brand (id, name, countryOfOrigin, websiteUrl, isActive, createdOn, updatedOn)
+INSERT INTO brand (id, name, websiteUrl, isActive, countryOfOrigin, createdOn, updatedOn)
 VALUES
-(1, 'Samsung', 'South Korea', 'https://www.samsung.com', 1, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-(2, 'Apple', 'United States', 'https://www.apple.com', 1, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-(3, 'Xiaomi', 'China', 'https://www.mi.com', 1, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-(4, 'Huawei', 'China', 'https://www.huawei.com', 1, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-(5, 'OnePlus', 'China', 'https://www.oneplus.com', 1, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-(6, 'Sony', 'Japan', 'https://www.sony.com', 1, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-(7, 'LG', 'South Korea', 'https://www.lg.com', 1, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-(8, 'Nokia', 'Finland', 'https://www.nokia.com', 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-(9, 'Motorola', 'United States', 'https://www.motorola.com', 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-(10, 'OPPO', 'China', 'https://www.oppo.com', 1, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-(11, 'Vivo', 'China', 'https://www.vivo.com', 1, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-(12, 'ASUS', 'Taiwan', 'https://www.asus.com', 1, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-(13, 'Google', 'United States', 'https://store.google.com', 1, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-(14, 'Realme', 'China', 'https://www.realme.com', 1, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-(15, 'BlackBerry', 'Canada', 'https://www.blackberry.com', 1, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-(16, 'HTC', 'Taiwan', 'https://www.htc.com', 1, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-(17, 'ZTE', 'China', 'https://www.zte.com', 1, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-(18, 'Lenovo', 'China', 'https://www.lenovo.com', 1, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-(19, 'Honor', 'China', 'https://www.hihonor.com', 1, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-(20, 'Nothing', 'United Kingdom', 'https://nothing.tech', 1, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
+(1, 'Samsung', 'https://www.samsung.com', 1, 'South Korea', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+(2, 'Apple', 'https://www.apple.com', 1, 'United States', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+(3, 'Xiaomi', 'https://www.mi.com', 1, 'China', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+(4, 'Huawei', 'https://www.huawei.com', 1, 'China', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+(5, 'OnePlus', 'https://www.oneplus.com', 1, 'China', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+(6, 'Sony', 'https://www.sony.com', 1, 'Japan', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+(7, 'LG', 'https://www.lg.com', 1, 'South Korea', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+(8, 'Nokia', 'https://www.nokia.com', 0, 'Finland', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+(9, 'Motorola', 'https://www.motorola.com', 0, 'United States', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+(10, 'OPPO', 'https://www.oppo.com', 1, 'China', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+(11, 'Vivo', 'https://www.vivo.com', 1, 'China', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+(12, 'ASUS', 'https://www.asus.com', 1, 'Taiwan', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+(13, 'Google', 'https://store.google.com', 1, 'United States', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+(14, 'Realme', 'https://www.realme.com', 1, 'China', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+(15, 'BlackBerry', 'https://www.blackberry.com', 1, 'Canada', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+(16, 'HTC', 'https://www.htc.com', 1, 'Taiwan', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+(17, 'ZTE', 'https://www.zte.com', 1, 'China', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+(18, 'Lenovo', 'https://www.lenovo.com', 1, 'China', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+(19, 'Honor', 'https://www.hihonor.com', 1, 'China', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+(20, 'Nothing', 'https://nothing.tech', 1, 'United Kingdom', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
 
 
-INSERT INTO saleitem (id, brand_id, model, description, quantity, price, screenSizeInch, ramGb, storageGb, color, createdOn, updatedOn)
+INSERT INTO saleitem (id, model, brand_id, description, price, ramGb, screenSizeInch, storageGb, color, quantity, createdOn, updatedOn)
 VALUES
-(1, 2, 'iPhone 14 Pro Max', 'ไอโฟนเรือธงรุ่นล่าสุด มาพร้อม Dynamic Island จอใหญ่สุดในตระกูล กล้องระดับโปร', 5, 42900, 6.7, 6, 512, 'Space Black', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-(2, 2, 'iPhone 14', 'ไอโฟนรุ่นใหม่ล่าสุด รองรับ 5G เร็วแรง ถ่ายภาพสวยทุกสภาพแสง', 8, 29700, 6.1, 6, 256, 'Midnight', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-(3, 2, 'iPhone 13 Pro', 'ไอโฟนรุ่นโปร จอ ProMotion 120Hz กล้องระดับมืออาชีพ', 3, 33000, 6.1, 6, 256, 'Sierra Blue', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-(4, 2, 'iPhone SE 2022', 'Budget-friendly model', 15, 14190, 4.7, 4, 64, 'Starlight', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-(5, 2, 'iPhone 14 Plus', 'iPhone 14 Plus 128GB สี Starlight เครื่องศูนย์ไทย โมเดล TH แบต 100% มีกล่องครบ ประกันศูนย์ถึง พ.ย. 68 ส่งฟรี', 7, 29700, 6.7, 6, 256, 'Blue', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-(6, 1, 'Galaxy S23 Ultra', 'Samsung Galaxy S23 Ultra 512GB สีดำปีศาจ สภาพนางฟ้า 99% ไร้รอย แถมเคสแท้ แบตอึดสุดๆ รองรับปากกา S-Pen', 1, 32900, 7.6, NULL, 512, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
+(1, 'iPhone 14 Pro Max', 2, 'ไอโฟนเรือธงรุ่นล่าสุด มาพร้อม Dynamic Island จอใหญ่สุดในตระกูล กล้องระดับโปร', 42900, 6, 6.7, 512, 'Space Black', 5, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+(2, 'iPhone 14', 2, 'ไอโฟนรุ่นใหม่ล่าสุด รองรับ 5G เร็วแรง ถ่ายภาพสวยทุกสภาพแสง', 29700, 6, 6.1, 256, 'Midnight', 8, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+(3, 'iPhone 13 Pro', 2, 'ไอโฟนรุ่นโปร จอ ProMotion 120Hz กล้องระดับมืออาชีพ', 33000, 6, 6.1, 256, 'Sierra Blue', 3, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+(4, 'iPhone SE 2022', 2, 'Budget-friendly model', 14190, 4, 4.7, 64, 'Starlight', 15, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+(5, 'iPhone 14 Plus', 2, 'iPhone 14 Plus 128GB สี Starlight เครื่องศูนย์ไทย โมเดล TH แบต 100% มีกล่องครบ ประกันศูนย์ถึง พ.ย. 68 ส่งฟรี', 29700, 6, 6.7, 256, 'Blue', 7, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+(6, 'Galaxy S23 Ultra', 1, 'Samsung Galaxy S23 Ultra 512GB สีดำปีศาจ สภาพนางฟ้า 99% ไร้รอย แถมเคสแท้ แบตอึดสุดๆ รองรับปากกา S-Pen', 32900, NULL, 7.6, 512, NULL, 1, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
