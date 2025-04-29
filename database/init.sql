@@ -39,6 +39,39 @@ CREATE TABLE saleitem (
         ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB;
 
+-- Create trigger for saleitem table to trim whitespaces
+DELIMITER //
+CREATE TRIGGER trim_saleitem_before_insert
+BEFORE INSERT ON saleitem
+FOR EACH ROW
+BEGIN
+    SET NEW.model = TRIM(NEW.model);
+    SET NEW.description = TRIM(NEW.description);
+END//
+
+CREATE TRIGGER trim_saleitem_before_update
+BEFORE UPDATE ON saleitem
+FOR EACH ROW
+BEGIN
+    SET NEW.model = TRIM(NEW.model);
+    SET NEW.description = TRIM(NEW.description);
+END//
+
+-- Create trigger for brand table to trim whitespaces
+CREATE TRIGGER trim_brand_before_insert
+BEFORE INSERT ON brand
+FOR EACH ROW
+BEGIN
+    SET NEW.name = TRIM(NEW.name);
+END//
+
+CREATE TRIGGER trim_brand_before_update
+BEFORE UPDATE ON brand
+FOR EACH ROW
+BEGIN
+    SET NEW.name = TRIM(NEW.name);
+END//
+DELIMITER ;
 
 INSERT INTO brand (id, name, websiteUrl, isActive, countryOfOrigin, createdOn, updatedOn)
 VALUES
@@ -72,3 +105,5 @@ VALUES
 (4, 'iPhone SE 2022', 2, 'Budget-friendly model', 14190, 4, 4.7, 64, 'Starlight', 15, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
 (5, 'iPhone 14 Plus', 2, 'iPhone 14 Plus 128GB สี Starlight เครื่องศูนย์ไทย โมเดล TH แบต 100% มีกล่องครบ ประกันศูนย์ถึง พ.ย. 68 ส่งฟรี', 29700, 6, 6.7, 256, 'Blue', 7, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
 (6, 'Galaxy S23 Ultra', 1, 'Samsung Galaxy S23 Ultra 512GB สีดำปีศาจ สภาพนางฟ้า 99% ไร้รอย แถมเคสแท้ แบตอึดสุดๆ รองรับปากกา S-Pen', 32900, NULL, 7.6, 512, NULL, 1, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
+
+
