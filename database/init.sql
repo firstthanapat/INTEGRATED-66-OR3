@@ -1,14 +1,14 @@
--- ลบฐานข้อมูลเดิมหากมี
+
 DROP DATABASE IF EXISTS integrated;
 
--- สร้างฐานข้อมูลใหม่
+
 CREATE DATABASE integrated
 CHARACTER SET utf8mb4
 COLLATE utf8mb4_unicode_ci;
 
 USE integrated;
 
--- สร้างตาราง brand
+
 CREATE TABLE brand (
     id INT PRIMARY KEY AUTO_INCREMENT,
     name VARCHAR(30) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
@@ -19,8 +19,8 @@ CREATE TABLE brand (
     updatedOn DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB;
 
--- สร้างตาราง sale_item
-CREATE TABLE sale_item (
+
+CREATE TABLE saleitem (
     id INT PRIMARY KEY AUTO_INCREMENT,
     brand_id INT NOT NULL,
     model VARCHAR(60) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
@@ -37,7 +37,7 @@ CREATE TABLE sale_item (
         ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB;
 
--- เพิ่มข้อมูลลงตาราง brand
+
 INSERT INTO brand (id, name, countryOfOrigin, websiteUrl, isActive, createdOn, updatedOn)
 VALUES
 (1, 'Samsung', 'South Korea', 'https://www.samsung.com', 1, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
@@ -61,8 +61,8 @@ VALUES
 (19, 'Honor', 'China', 'https://www.hihonor.com', 1, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
 (20, 'Nothing', 'United Kingdom', 'https://nothing.tech', 1, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
 
-เพิ่มข้อมูลลงตาราง sale_item
-INSERT INTO sale_item (id, brand_id, model, description, quantity, price, screenSizeInch, ramGb, storageGb, color, createdOn, updatedOn)
+
+INSERT INTO saleitem (id, brand_id, model, description, quantity, price, screenSizeInch, ramGb, storageGb, color, createdOn, updatedOn)
 VALUES
 (1, 2, 'iPhone 14 Pro Max', 'ไอโฟนเรือธงรุ่นล่าสุด มาพร้อม Dynamic Island จอใหญ่สุดในตระกูล กล้องระดับโปร', 5, 42900, 6.7, 6, 512, 'Space Black', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
 (2, 2, 'iPhone 14', 'ไอโฟนรุ่นใหม่ล่าสุด รองรับ 5G เร็วแรง ถ่ายภาพสวยทุกสภาพแสง', 8, 29700, 6.1, 6, 256, 'Midnight', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
