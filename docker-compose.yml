@@ -12,22 +12,22 @@ services:
       timeout: 5s
       retries: 5
 
-  # backend:
-  #   build: ./backend
-  #   container_name: integrated-backend
-  #   restart: always
-  #   ports:
-  #     - '8080:8080'
-  #   networks:
-  #     - network
-  #   depends_on:
-  #     - database
-  #   environment:
-  #     - DB_HOST=database
-  #     - DB_PORT=3306
-  #     - DB_NAME=integrated
-  #     - DB_USER=test
-  #     - DB_PASS=1111
+  backend:
+    build: ./backend
+    container_name: integrated-backend
+    restart: always
+    ports:
+      - '8080:8080'
+    networks:
+      - network
+    depends_on:
+      - database
+    environment:
+      - DB_HOST=database
+      - DB_PORT=3306
+      - DB_NAME=integrated
+      - DB_USER=test
+      - DB_PASS=1111
 
 #  frontend:
 #     build: ./frontend
