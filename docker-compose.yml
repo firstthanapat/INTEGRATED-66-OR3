@@ -21,7 +21,8 @@ services:
     networks:
       - network
     depends_on:
-      - database
+      database:
+        condition: service_healthy
     environment:
       - DB_HOST=database
       - DB_PORT=3306
@@ -29,33 +30,37 @@ services:
       - DB_USER=test
       - DB_PASS=1111
 
-#  frontend:
-#     build: ./frontend
-#     container_name: frontend
-#       # context: ./frontend
-#       # dockerfile: Dockerfile
-#     ports:
-#       - "80:80"
-#     # volumes:
-#     #   - ./frontend:/app
-#     #   - /app/node_modules
-#     environment:
-#       - NODE_ENV=development
-#     restart: unless-stopped
-#     networks:
-#       - network
+  frontend:
+    build: ./frontend
+    container_name: integrated-frontend
+    ports:
+      - "8081:80"
+    environment:
+      - NODE_ENV=development
+      - REACT_APP_API_URL=http://backend:8080
+    restart: unless-stopped
+    networks:
+      - network
+    depends_on:
+      - backend
 
-  # proxy:
-  #   build: ./proxy
-  #   container_name: proxy
-  #   ports:
-  #     - 80:80
-  #   networks:
-  #     - network
-  #   depends_on:
-  #     - frontend
-  #     - backend
-  #     - database
+  proxy:
+    build: ./proxy
+    container_name: proxy
+    ports:
+      - 80:80
+    networks:
+      - network
+    depends_on:
+      - frontend
+      - backend
+      - database
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://ip24or3"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
 
 networks:
   network:
