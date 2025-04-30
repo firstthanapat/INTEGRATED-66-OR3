@@ -1,0 +1,23 @@
+package sit.int221.backend.controllers;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+import sit.int221.backend.dtos.SaleitemDTO;
+import sit.int221.backend.services.SaleitemService;
+
+import java.util.List;
+
+@RestController
+@RequestMapping("/itb-mshop")
+public class SaleitemController {
+    @Autowired
+    private SaleitemService saleitemService;
+
+    @GetMapping("/v1/sale-items")
+    public List<SaleitemDTO> getAllSaleitem() {
+        return saleitemService.getAllSaleitem();
+    }
+
+}
