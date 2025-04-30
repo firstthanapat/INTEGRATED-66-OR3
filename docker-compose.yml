@@ -37,7 +37,7 @@ services:
       - "8081:80"
     environment:
       - NODE_ENV=development
-      - REACT_APP_API_URL=http://backend:8080
+      - VITE_APP_API_URL=http://backend:8080
     restart: unless-stopped
     networks:
       - network
@@ -57,7 +57,7 @@ services:
       - database
     restart: unless-stopped
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://ip24or3"]
+      test: ["CMD", "curl", "-f", "http://localhost"]
       interval: 30s
       timeout: 10s
       retries: 3
