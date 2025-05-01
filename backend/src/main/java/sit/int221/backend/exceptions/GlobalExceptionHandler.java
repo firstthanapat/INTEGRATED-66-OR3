@@ -9,15 +9,7 @@ import sit.int221.backend.dtos.ErrorResponse;
 
 @ControllerAdvice
 public class GlobalExceptionHandler {
-
-  
-
-//     @ExceptionHandler(ItemNotFoundException.class)
-// @ResponseStatus(HttpStatus.NOT_FOUND)
-// public ErrorResponse handleItemNotFound(ItemNotFoundException ex) {
-//     return new ErrorResponse(ex.getMessage(), "404");
-// }
-    @ExceptionHandler(ItemNotFoundException.class)
+@ExceptionHandler(ItemNotFoundException.class)
 @ResponseStatus(HttpStatus.NOT_FOUND)
 public ErrorResponse handleItemNotFound(ItemNotFoundException ex) {
     return new ErrorResponse(

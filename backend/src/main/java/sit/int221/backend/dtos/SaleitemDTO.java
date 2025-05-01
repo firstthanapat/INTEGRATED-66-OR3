@@ -14,8 +14,5 @@ public class SaleitemDTO {
     private Integer storageGb;
     private String color;
 
-    private String description;
-    private Double screenSizeInch;
-    private Integer quantity;
 }
 

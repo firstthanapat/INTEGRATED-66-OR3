@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import sit.int221.backend.dtos.SaleItemDetailDTO;
 import sit.int221.backend.dtos.SaleitemDTO;
 import sit.int221.backend.services.SaleitemService;
 
@@ -27,7 +28,7 @@ public class SaleitemController {
 
    
     @GetMapping("/v1/sale-items/{id}")
-    public SaleitemDTO getSaleItemById(@PathVariable Integer id) {
+    public SaleItemDetailDTO getSaleItemById(@PathVariable Integer id) {
         return saleitemService.getSaleItemById(id);
     }
 }
