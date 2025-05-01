@@ -1,8 +1,9 @@
 package sit.int221.backend.dtos;
 
+import java.time.LocalDateTime;
+
 import lombok.Getter;
 import lombok.Setter;
-import java.time.LocalDateTime;
 
 @Getter
 @Setter
@@ -11,9 +12,10 @@ public class ErrorResponse {
     private String message;
     private String status;
 
-    public ErrorResponse(String message, String status) {
+    public ErrorResponse(int statusCode, String message) {
         this.timestamp = LocalDateTime.now();
-        this.message = message;
-        this.status = status;
+        this.status    = String.valueOf(statusCode);
+        this.message   = message;
     }
+    
 }

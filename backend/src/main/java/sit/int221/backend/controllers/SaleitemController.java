@@ -1,14 +1,16 @@
 package sit.int221.backend.controllers;
 
+import java.util.List;
+
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable; 
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+
 import sit.int221.backend.dtos.SaleitemDTO;
 import sit.int221.backend.services.SaleitemService;
-import org.springframework.web.bind.annotation.CrossOrigin;
-
-import java.util.List;
 
 @CrossOrigin(origins = "*", allowedHeaders = "*")
 @RestController
@@ -17,9 +19,16 @@ public class SaleitemController {
     @Autowired
     private SaleitemService saleitemService;
 
+   
     @GetMapping("/v1/sale-items")
     public List<SaleitemDTO> getAllSaleitem() {
         return saleitemService.getAllSaleitem();
     }
 
+   
+    @GetMapping("/v1/sale-items/{id}")
+    public SaleitemDTO getSaleItemById(@PathVariable Integer id) {
+        return saleitemService.getSaleItemById(id);
+    }
 }
+
