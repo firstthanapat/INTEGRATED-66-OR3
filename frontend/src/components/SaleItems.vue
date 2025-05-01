@@ -27,7 +27,12 @@ onMounted(() => {
     <div v-if="error" class="text-center text-red-500 text-xl py-20">{{ error }}</div>
     <div v-else-if="items.length === 0" class="text-center text-gray-400 text-xl py-20">No sale item</div>
     <div v-else class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-8">
-      <div v-for="item in items" :key="item.id" class="itbms-row bg-white rounded-xl shadow-md hover:shadow-xl transition-shadow p-4 flex flex-col items-center border border-gray-100">
+      <router-link 
+        v-for="item in items" 
+        :key="item.id" 
+        :to="{ name: 'sale-item-details', params: { id: item.id }}"
+        class="itbms-row bg-white rounded-xl shadow-md hover:shadow-xl transition-shadow p-4 flex flex-col items-center border border-gray-100"
+      >
         <img src="/images/iphone15promax.png" alt="product" class="w-28 h-28 object-contain mb-4 rounded-lg bg-gray-50" />
         <div class="itbms-brand font-semibold text-gray-700">{{ item.brandName || '-' }}</div>
         <div class="itbms-model text-gray-500 mb-1">{{ item.model || '-' }}</div>
@@ -41,7 +46,7 @@ onMounted(() => {
           {{ item.price || '-' }}
           <span class="itbms-price-unit text-base font-normal text-gray-500">BAHT</span>
         </div>
-      </div>
+      </router-link>
     </div>
   </div>
 </template>
