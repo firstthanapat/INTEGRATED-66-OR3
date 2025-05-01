@@ -12,7 +12,7 @@ const fetchItems = async () => {
     console.log(items)
   } catch (error) {
     console.error('Error loading sale items:', error);
-    error.value = 'ไม่สามารถโหลดข้อมูลได้ กรุณาลองใหม่อีกครั้ง';
+    error.value = 'Cannot call API from backend';
   }
 };
 
