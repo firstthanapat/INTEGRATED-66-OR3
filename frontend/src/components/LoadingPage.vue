@@ -1,3 +1,6 @@
+<script setup>
+
+</script> 
 <template>
   <div class="min-h-screen flex justify-center items-center bg-gradient-to-br from-gray-50 to-gray-200">
     <div class="text-center p-8 bg-white rounded-xl shadow-lg">
@@ -21,5 +24,3 @@
   </div>
 </template>
 
-<script setup>
-</script> 
