@@ -32,6 +32,11 @@ const handleClose = () => {
 onMounted(() => {
   fetchItemById();
 });
+
+const formatPrice = (price) => {
+  if (!price) return '-'
+  return price.toLocaleString()
+}
 </script>
 
 <template>
@@ -40,8 +45,8 @@ onMounted(() => {
 
     <div v-if="notFound" class="fixed inset-0 flex items-center justify-center bg-white bg-opacity-70 backdrop-blur-sm z-50">
       <div class="bg-[#e9d6ce] border border-black p-8 rounded shadow-lg flex flex-col items-center">
-        <div class="Itbms-message text-2xl text-blue-700 mb-4 text-center">The requested sale item does not exist.</div>
-        <button class="Itbms-button text-blue-700 bg-[#bfc2c7] px-8 py-2 rounded text-xl border border-blue-700 hover:bg-blue-200" @click="handleClose">ok</button>
+        <div class="itbms-message text-2xl text-blue-700 mb-4 text-center">The requested sale item does not exist.</div>
+        <button class="itbms-button text-blue-700 bg-[#bfc2c7] px-8 py-2 rounded text-xl border border-blue-700 hover:bg-blue-200" @click="handleClose">ok</button>
       </div>
     </div>
 
@@ -67,7 +72,7 @@ onMounted(() => {
         </div>
       </div>
 
-      <div class="space-y-4">
+      <div class="itbms-row space-y-4">
         <div>
           <span class="font-semibold">Brand : </span>
           <span class="itbms-brand">{{ item.brandName || '-' }}</span>
@@ -80,7 +85,7 @@ onMounted(() => {
 
         <div>
           <span class="font-semibold">Price : </span>
-          <span class="itbms-price">{{ item.price || '-' }}</span>
+          <span class="itbms-price">{{ formatPrice(item.price) }}</span>
           <span class="itbms-price-unit"> Baht</span>
         </div>
 
@@ -104,7 +109,7 @@ onMounted(() => {
             <template v-if="item.screenSizeInch">{{ item.screenSizeInch }}</template>
             <template v-else><span class="text-gray-500">-</span></template>
           </span>
-          <span v-if="item.screenSizeInch" class="itbms-screenSizeInch-unit"> inch</span>
+          <span v-if="item.screenSizeInch" class="itbms-screenSizeInch-unit"> Inches</span>
         </div>
 
         <div>

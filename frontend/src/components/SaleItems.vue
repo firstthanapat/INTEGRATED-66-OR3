@@ -16,6 +16,11 @@ const fetchItems = async () => {
   }
 };
 
+const formatPrice = (price) => {
+  if (!price) return '-'
+  return price.toLocaleString()
+}
+
 onMounted(() => {
   fetchItems();
 });
@@ -43,7 +48,7 @@ onMounted(() => {
           <span class="itbms-storageGb-unit"> GB</span>
         </div>
         <div class="itbms-price text-xl font-bold text-blue-600 mb-1">
-          {{ item.price || '-' }}
+          {{ formatPrice(item.price) }}
           <span class="itbms-price-unit text-base font-normal text-gray-500">BAHT</span>
         </div>
       </router-link>
