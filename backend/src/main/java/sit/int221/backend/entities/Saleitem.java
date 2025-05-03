@@ -38,7 +38,7 @@ public class Saleitem {
     @Column(name = "ramGb")
     private Integer ramGb;
 
-    @Column(name = "screenSizeInch", precision = 3, scale = 1, columnDefinition = "DECIMAL(3,1)")
+    @Column(name = "screenSizeInch", precision = 3, scale = 1, columnDefinition = "DECIMAL(3,2)")
     private BigDecimal screenSizeInch;
 
     @Column(name = "storageGb")
