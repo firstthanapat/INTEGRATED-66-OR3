@@ -29,7 +29,7 @@ public class Saleitem {
     private Brand brand;
 
     @Lob
-    @Column(name = "description", nullable = false)
+    @Column(name = "description", nullable = false, columnDefinition = "TEXT")
     private String description;
 
     @Column(name = "price", nullable = false)
@@ -38,7 +38,7 @@ public class Saleitem {
     @Column(name = "ramGb")
     private Integer ramGb;
 
-    @Column(name = "screenSizeInch", precision = 3, scale = 1)
+    @Column(name = "screenSizeInch", precision = 3, scale = 1, columnDefinition = "DECIMAL(3,1)")
     private BigDecimal screenSizeInch;
 
     @Column(name = "storageGb")
