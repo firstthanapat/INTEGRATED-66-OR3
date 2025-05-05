@@ -47,6 +47,7 @@ FOR EACH ROW
 BEGIN
     SET NEW.model = TRIM(NEW.model);
     SET NEW.description = TRIM(NEW.description);
+    SET NEW.color = TRIM(NEW.color);
 END//
 
 CREATE TRIGGER trim_saleitem_before_update
@@ -55,6 +56,7 @@ FOR EACH ROW
 BEGIN
     SET NEW.model = TRIM(NEW.model);
     SET NEW.description = TRIM(NEW.description);
+    SET NEW.color = TRIM(NEW.color);
 END//
 
 -- Create trigger for brand table to trim whitespaces
