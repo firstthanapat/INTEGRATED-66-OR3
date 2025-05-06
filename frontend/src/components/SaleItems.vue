@@ -36,8 +36,8 @@ onMounted(() => {
 <template>
   <div class="p-6 max-w-6xl mx-auto">
     <!-- Header + Add Button -->
-    <div class="flex justify-between items-center mb-8">
-      <h1 class="text-3xl font-bold">ITB MShop</h1>
+    <div class="flex flex-col items-start mb-8">
+      <h1 class="text-3xl font-bold mb-4">ITB MShop</h1>
       <button 
         @click="handleAddSaleItem"
         class="flex items-center bg-blue-500 hover:bg-blue-600 text-white font-semibold py-2 px-4 rounded-lg shadow"
