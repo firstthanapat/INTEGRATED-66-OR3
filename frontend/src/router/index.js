@@ -2,7 +2,7 @@ import { createRouter, createWebHistory } from 'vue-router';
 import LoadingPage from '../components/LoadingPage.vue';
 import SaleItems from '../components/SaleItems.vue';
 import SaleItemsDetails from '@/components/SaleItemsDetails.vue';
-
+import AddSaleItem from '@/components/AddSaleItem.vue';
 
 
 const router = createRouter({
@@ -10,7 +10,9 @@ const router = createRouter({
   routes :[
     { path: '/', name: 'homepage', component: LoadingPage },
     { path: '/sale-items', name: 'sale-items', component: SaleItems },
-    { path: '/sale-items/:id', name: 'sale-item-details', component: SaleItemsDetails }
+    { path: '/sale-items/:id', name: 'sale-item-details', component: SaleItemsDetails },
+    { path: '/sale-items/add', name: 'add-sale-item', component: AddSaleItem },
+    
   ]
 });
 
