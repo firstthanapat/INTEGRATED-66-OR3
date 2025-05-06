@@ -4,6 +4,8 @@ services:
     container_name: integrated-database
     networks:
       - network
+    # ports:
+    #   - '3306:3306' # ต้องใช้ตอนอยาก  run แค่ container database
     healthcheck:
       test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
       interval: 5s
