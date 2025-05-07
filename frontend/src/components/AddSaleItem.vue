@@ -1,3 +1,78 @@
+<script>
+import { ref, onMounted, computed } from 'vue';
+import { useRouter } from 'vue-router';
+import fetcher from '@/libs/fetcher';
+
+export default {
+  name: 'AddSaleItem',
+  setup() {
+    const router = useRouter();
+    const brands = ref([]);
+    const loading = ref(false);
+    const error = ref(null);
+
+    const form = ref({
+      brand: '',
+      model: '',
+      price: '',
+      description: '',
+      ramGb: '',
+      screenSizeInch: '',
+      storageGb: '',
+      color: '',
+      quantity: 1,
+    });
+
+    const isFormValid = computed(() => {
+      return form.value.brand && 
+             form.value.model && 
+             form.value.price && 
+             form.value.description && 
+             form.value.quantity > 0;
+    });
+
+    const fetchBrands = async () => {
+      try {
+        loading.value = true;
+        error.value = null;
+        const data = await fetcher.saleitems.getBrands();
+        brands.value = data;
+      } catch (err) {
+        error.value = 'Failed to load brands';
+        console.error('Error loading brands:', err);
+      } finally {
+        loading.value = false;
+      }
+    };
+
+    const goToSaleItems = () => {
+      router.push('/sale-items');
+    };
+
+    const handleSave = () => {
+      if (!isFormValid.value) return;
+      alert('Sale item added!\n\n' + JSON.stringify(form.value, null, 2));
+      // TODO: เชื่อม API POST ไป /v1/sale-items ที่ backend
+      goToSaleItems();
+    };
+
+    onMounted(() => {
+      fetchBrands();
+    });
+
+    return {
+      form,
+      brands,
+      loading,
+      error,
+      isFormValid,
+      goToSaleItems,
+      handleSave,
+    };
+  },
+};
+</script>
+
 <template>
   <div class="max-w-5xl mx-auto p-6">
     <!-- Logo -->
@@ -9,6 +84,8 @@
       <span>&gt;</span>
       <span>New Sale Item</span>
     </div>
+
+    <div v-if="error" class="text-red-500 text-center mb-4">{{ error }}</div>
 
     <div class="grid grid-cols-3 gap-6">
       <!-- Main image area -->
@@ -26,59 +103,133 @@
       <!-- Form -->
       <form class="col-span-2 grid grid-cols-2 gap-4" @submit.prevent="handleSave">
         <div>
-          <label for="itbms-brand">Brand</label>
-          <select id="itbms-brand" v-model="form.brand" class="border rounded w-full p-2" required>
+          <label for="itbms-brand" class="block text-sm font-medium text-gray-700 mb-1">Brand <span class="text-red-500">*</span></label>
+          <select 
+            id="itbms-brand" 
+            v-model="form.brand" 
+            class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 disabled:bg-gray-100 disabled:cursor-not-allowed" 
+            required
+            :disabled="loading"
+          >
             <option value="">Select</option>
-            <option v-for="b in brands" :key="b" :value="b">{{ b }}</option>
+            <option v-for="brand in brands" :key="brand.id" :value="brand.id">
+              {{ brand.name }}
+            </option>
           </select>
+          <div v-if="loading" class="mt-1 text-sm text-gray-500">Loading brands...</div>
         </div>
 
         <div>
-          <label for="itbms-model">Model</label>
-          <input id="itbms-model" v-model="form.model" type="text" class="border rounded w-full p-2" required />
+          <label for="itbms-model" class="block text-sm font-medium text-gray-700 mb-1">Model <span class="text-red-500">*</span></label>
+          <input 
+            id="itbms-model" 
+            v-model="form.model" 
+            type="text" 
+            class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500" 
+            required 
+          />
         </div>
 
-         <div>
-          <label for="itbms-price">Price (Baht)</label>
-          <input id="itbms-price" v-model="form.price" type="number" class="border rounded w-full p-2" required />
+        <div>
+          <label for="itbms-price" class="block text-sm font-medium text-gray-700 mb-1">Price (Baht) <span class="text-red-500">*</span></label>
+          <input 
+            id="itbms-price" 
+            v-model="form.price" 
+            type="number" 
+            min="0"
+            class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500" 
+            required 
+          />
         </div>
 
         <div class="col-span-2">
-          <label for="itbms-description">Description</label>
-          <textarea id="itbms-description" v-model="form.description" rows="3" class="border rounded w-full p-2" required></textarea>
+          <label for="itbms-description" class="block text-sm font-medium text-gray-700 mb-1">Description <span class="text-red-500">*</span></label>
+          <textarea 
+            id="itbms-description" 
+            v-model="form.description" 
+            rows="3" 
+            class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 resize-none" 
+            required
+          ></textarea>
         </div>
 
         <div>
-          <label for="itbms-ramGb">Ram (GB)</label>
-          <input id="itbms-ramGb" v-model="form.ramGb" type="number" class="border rounded w-full p-2" />
+          <label for="itbms-ramGb" class="block text-sm font-medium text-gray-700 mb-1">Ram (GB)</label>
+          <input 
+            id="itbms-ramGb" 
+            v-model="form.ramGb" 
+            type="number" 
+            min="0"
+            class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500" 
+          />
         </div>
 
         <div>
-          <label for="itbms-screenSizeInch">Screen Size (Inches)</label>
-          <input id="itbms-screenSizeInch" v-model="form.screenSizeInch" type="number" step="0.1" class="border rounded w-full p-2" />
+          <label for="itbms-screenSizeInch" class="block text-sm font-medium text-gray-700 mb-1">Screen Size (Inches)</label>
+          <input 
+            id="itbms-screenSizeInch" 
+            v-model="form.screenSizeInch" 
+            type="number" 
+            step="0.1" 
+            min="0"
+            class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500" 
+          />
         </div>
 
         <div>
-          <label for="itbms-storageGb">Storage (GB)</label>
-          <input id="itbms-storageGb" v-model="form.storageGb" type="number" class="border rounded w-full p-2" />
+          <label for="itbms-storageGb" class="block text-sm font-medium text-gray-700 mb-1">Storage (GB)</label>
+          <input 
+            id="itbms-storageGb" 
+            v-model="form.storageGb" 
+            type="number" 
+            min="0"
+            class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500" 
+          />
         </div>
 
         <div>
-          <label for="itbms-color">Color</label>
-          <input id="itbms-color" v-model="form.color" type="text" class="border rounded w-full p-2" />
+          <label for="itbms-color" class="block text-sm font-medium text-gray-700 mb-1">Color</label>
+          <input 
+            id="itbms-color" 
+            v-model="form.color" 
+            type="text" 
+            class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500" 
+          />
         </div>
 
         <div>
-          <label for="itbms-quantity">Quantity</label>
-          <input id="itbms-quantity" v-model="form.quantity" type="number" class="border rounded w-full p-2" required />
+          <label for="itbms-quantity" class="block text-sm font-medium text-gray-700 mb-1">Quantity <span class="text-red-500">*</span></label>
+          <input 
+            id="itbms-quantity" 
+            v-model="form.quantity" 
+            type="number" 
+            min="1"
+            class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500" 
+            required 
+          />
         </div>
 
         <!-- Buttons -->
         <div class="col-span-2 flex justify-end space-x-4 mt-4">
-          <button id="itbms-save-button" type="submit" class="bg-blue-600 text-white px-6 py-2 rounded hover:bg-blue-700">
+          <button 
+            id="itbms-save-button" 
+            type="submit" 
+            :disabled="!isFormValid"
+            :class="[
+              'px-6 py-2 rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 transition-colors',
+              isFormValid 
+                ? 'bg-blue-600 text-white hover:bg-blue-700 focus:ring-blue-500' 
+                : 'bg-gray-300 text-gray-500 cursor-not-allowed'
+            ]"
+          >
             Save
           </button>
-          <button id="itbms-cancel-button" type="button" @click="goToSaleItems" class="bg-gray-300 px-6 py-2 rounded hover:bg-gray-400">
+          <button 
+            id="itbms-cancel-button" 
+            type="button" 
+            @click="goToSaleItems" 
+            class="px-6 py-2 bg-gray-300 text-gray-700 rounded-md hover:bg-gray-400 focus:outline-none focus:ring-2 focus:ring-gray-500 focus:ring-offset-2 transition-colors"
+          >
             Cancel
           </button>
         </div>
@@ -87,50 +238,3 @@
   </div>
 </template>
 
-<script>
-import { ref } from 'vue';
-import { useRouter } from 'vue-router';
-
-export default {
-  name: 'AddSaleItem',
-  setup() {
-    const router = useRouter();
-    const brands = ['Samsung', 'Apple', 'Xiaomi']; // ตัวอย่างแบรนด์
-
-    const form = ref({
-      brand: '',
-      model: '',
-      price: '',
-      description: '',
-      ramGb: '',
-      screenSizeInch: '',
-      storageGb: '',
-      color: '',
-      quantity: 1,
-    });
-
-    const goToSaleItems = () => {
-      router.push('/sale-items');
-    };
-
-    const handleSave = () => {
-      alert('Sale item added!\n\n' + JSON.stringify(form.value, null, 2));
-      // TODO: เชื่อม API POST ไป /v1/sale-items ที่ backend
-      goToSaleItems();
-    };
-
-    return {
-      form,
-      brands,
-      goToSaleItems,
-      handleSave,
-    };
-  },
-};
-</script>
-
-<style scoped>
-.aspect-square {
-  aspect-ratio: 1 / 1;
-}
-</style>
