@@ -89,7 +89,7 @@ onMounted(fetchBrands);
 
     <!-- Breadcrumb -->
     <div class="flex items-center space-x-2 text-gray-700 mb-4">
-      <button id="itbms-home-button" @click="goToSaleItems" class="text-blue-500 underline">Home</button>
+      <button class="itbms-home-button text-blue-500 underline" @click="goToSaleItems">Home</button>
       <span>&gt;</span>
       <span>New Sale Item</span>
     </div>
@@ -112,11 +112,10 @@ onMounted(fetchBrands);
       <!-- Form -->
       <form class="col-span-2 grid grid-cols-2 gap-4" @submit.prevent="handleSave">
         <div>
-          <label for="itbms-brand" class="block text-sm font-medium text-gray-700 mb-1">Brand <span class="text-red-500">*</span></label>
+          <label class="block text-sm font-medium text-gray-700 mb-1" for="brand">Brand <span class="text-red-500">*</span></label>
           <select 
-            id="itbms-brand" 
+            class="itbms-brand w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 disabled:bg-gray-100 disabled:cursor-not-allowed" 
             v-model="form.brand" 
-            class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 disabled:bg-gray-100 disabled:cursor-not-allowed" 
             required
             :disabled="loading"
           >
@@ -129,91 +128,83 @@ onMounted(fetchBrands);
         </div>
 
         <div>
-          <label for="itbms-model" class="block text-sm font-medium text-gray-700 mb-1">Model <span class="text-red-500">*</span></label>
+          <label class="block text-sm font-medium text-gray-700 mb-1" for="model">Model <span class="text-red-500">*</span></label>
           <input 
-            id="itbms-model" 
+            class="itbms-model w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500" 
             v-model="form.model" 
             type="text" 
-            class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500" 
             required 
           />
         </div>
 
         <div>
-          <label for="itbms-price" class="block text-sm font-medium text-gray-700 mb-1">Price (Baht) <span class="text-red-500">*</span></label>
+          <label class="block text-sm font-medium text-gray-700 mb-1" for="price">Price (Baht) <span class="text-red-500">*</span></label>
           <input 
-            id="itbms-price" 
+            class="itbms-price w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500" 
             v-model="form.price" 
             type="number" 
             min="0"
-            class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500" 
             required 
           />
         </div>
 
         <div class="col-span-2">
-          <label for="itbms-description" class="block text-sm font-medium text-gray-700 mb-1">Description <span class="text-red-500">*</span></label>
+          <label class="block text-sm font-medium text-gray-700 mb-1" for="description">Description <span class="text-red-500">*</span></label>
           <textarea 
-            id="itbms-description" 
+            class="itbms-description w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 resize-none" 
             v-model="form.description" 
             rows="3" 
-            class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 resize-none" 
             required
           ></textarea>
         </div>
 
         <div>
-          <label for="itbms-ramGb" class="block text-sm font-medium text-gray-700 mb-1">Ram (GB)</label>
+          <label class="block text-sm font-medium text-gray-700 mb-1" for="ramGb">Ram (GB)</label>
           <input 
-            id="itbms-ramGb" 
+            class="itbms-ramGb w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500" 
             v-model="form.ramGb" 
             type="number" 
             min="0"
-            class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500" 
           />
         </div>
 
         <div>
-          <label for="itbms-screenSizeInch" class="block text-sm font-medium text-gray-700 mb-1">Screen Size (Inches)</label>
+          <label class="block text-sm font-medium text-gray-700 mb-1" for="screenSizeInch">Screen Size (Inches)</label>
           <input 
-            id="itbms-screenSizeInch" 
+            class="itbms-screenSizeInch w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500" 
             v-model="form.screenSizeInch" 
             type="number" 
             step="0.1" 
             min="0"
-            class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500" 
           />
         </div>
 
         <div>
-          <label for="itbms-storageGb" class="block text-sm font-medium text-gray-700 mb-1">Storage (GB)</label>
+          <label class="block text-sm font-medium text-gray-700 mb-1" for="storageGb">Storage (GB)</label>
           <input 
-            id="itbms-storageGb" 
+            class="itbms-storageGb w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500" 
             v-model="form.storageGb" 
             type="number" 
             min="0"
-            class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500" 
           />
         </div>
 
         <div>
-          <label for="itbms-color" class="block text-sm font-medium text-gray-700 mb-1">Color</label>
+          <label class="block text-sm font-medium text-gray-700 mb-1" for="color">Color</label>
           <input 
-            id="itbms-color" 
+            class="itbms-color w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500" 
             v-model="form.color" 
             type="text" 
-            class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500" 
           />
         </div>
 
         <div>
-          <label for="itbms-quantity" class="block text-sm font-medium text-gray-700 mb-1">Quantity <span class="text-red-500">*</span></label>
+          <label class="block text-sm font-medium text-gray-700 mb-1" for="quantity">Quantity <span class="text-red-500">*</span></label>
           <input 
-            id="itbms-quantity" 
+            class="itbms-quantity w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500" 
             v-model="form.quantity" 
             type="number" 
             min="1"
-            class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500" 
             required 
           />
         </div>
@@ -221,23 +212,19 @@ onMounted(fetchBrands);
         <!-- Buttons -->
         <div class="col-span-2 flex justify-end space-x-4 mt-4">
           <button 
-            id="itbms-save-button" 
+            class="itbms-save-button px-6 py-2 rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 transition-colors"
             type="submit" 
             :disabled="!isFormValid"
-            :class="[
-            'px-6 py-2 rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 transition-colors',
-            isFormValid 
-            ? 'bg-blue-600 text-white hover:bg-blue-700 focus:ring-blue-500' 
-            : 'bg-blue-300 text-white cursor-not-allowed'
-            ]"
+            :class="[isFormValid 
+              ? 'bg-blue-600 text-white hover:bg-blue-700 focus:ring-blue-500' 
+              : 'bg-blue-300 text-white cursor-not-allowed']"
           >
             Save
           </button>
           <button 
-            id="itbms-cancel-button" 
+            class="itbms-cancel-button px-6 py-2 bg-gray-300 text-gray-700 rounded-md hover:bg-gray-400 focus:outline-none focus:ring-2 focus:ring-gray-500 focus:ring-offset-2 transition-colors" 
             type="button" 
-            @click="goToSaleItems" 
-            class="px-6 py-2 bg-gray-300 text-gray-700 rounded-md hover:bg-gray-400 focus:outline-none focus:ring-2 focus:ring-gray-500 focus:ring-offset-2 transition-colors"
+            @click="goToSaleItems"
           >
             Cancel
           </button>
