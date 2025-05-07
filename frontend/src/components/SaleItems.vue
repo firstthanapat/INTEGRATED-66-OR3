@@ -66,10 +66,10 @@ onMounted(() => {
       <h1 class="text-3xl font-bold mb-4">ITB MShop</h1>
 
        <!-- Success Message -->
-    <div v-if="successMessage" class="mb-4 p-4 bg-green-100 border border-green-400 text-green-700 rounded">
+    <div v-if="successMessage" class="mb-4 p-4 bg-green-100 border border-green-400 text-green-700 rounded  itbms-message">
       {{ successMessage }}
     </div>
-    
+
       <button 
         @click="handleAddSaleItem"
         class="flex items-center bg-blue-500 hover:bg-blue-600 text-white font-semibold py-2 px-4 rounded-lg shadow"
