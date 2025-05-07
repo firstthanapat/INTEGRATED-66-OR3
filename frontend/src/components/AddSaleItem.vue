@@ -1,86 +1,69 @@
-<script>
+<script setup>
 import { ref, onMounted, computed } from 'vue';
 import { useRouter } from 'vue-router';
 import fetcher from '@/libs/fetcher';
 
-export default {
-  name: 'AddSaleItem',
-  setup() {
-    const router = useRouter();
-    const brands = ref([]);
-    const loading = ref(false);
-    const error = ref(null);
+const router = useRouter();
+const brands = ref([]);
+const loading = ref(false);
+const error = ref(null);
 
-    const form = ref({
-      brand: '',
-      model: '',
-      price: '',
-      description: '',
-      ramGb: '',
-      screenSizeInch: '',
-      storageGb: '',
-      color: '',
-      quantity: 1,
-    });
+const form = ref({
+  brand: '',
+  model: '',
+  price: '',
+  description: '',
+  ramGb: '',
+  screenSizeInch: '',
+  storageGb: '',
+  color: '',
+  quantity: 1,
+});
 
-    const isFormValid = computed(() => {
-      return form.value.brand && 
-             form.value.model && 
-             form.value.price && 
-             form.value.description && 
-             form.value.quantity > 0;
-    });
+const isFormValid = computed(() => {
+  return form.value.brand && 
+         form.value.model && 
+         form.value.price && 
+         form.value.description && 
+         form.value.quantity > 0;
+});
 
-    const fetchBrands = async () => {
-      try {
-        loading.value = true;
-        error.value = null;
-        const data = await fetcher.saleitems.getBrands();
-        brands.value = data;
-      } catch (err) {
-        error.value = 'Failed to load brands';
-        console.error('Error loading brands:', err);
-      } finally {
-        loading.value = false;
-      }
-    };
-
-    const goToSaleItems = () => {
-      router.push('/sale-items');
-    };
-
-    const handleSave = () => {
-      if (!isFormValid.value) return;
-
-      // Create trimmed data for backend
-      const trimmedData = {
-        ...form.value,
-        model: form.value.model?.trim(),
-        description: form.value.description?.trim(),
-        color: form.value.color?.trim()
-      };
-
-      alert('Sale item added!\n\n' + JSON.stringify(trimmedData, null, 2));
-      // TODO: เชื่อม API POST ไป /v1/sale-items ที่ backend
-      goToSaleItems();
-    };
-
-    onMounted(() => {
-      fetchBrands();
-    });
-
-    return {
-      form,
-      brands,
-      loading,
-      error,
-      isFormValid,
-      goToSaleItems,
-      handleSave,
-    };
-  },
+const fetchBrands = async () => {
+  try {
+    loading.value = true;
+    error.value = null;
+    const data = await fetcher.saleitems.getBrands();
+    brands.value = data;
+  } catch (err) {
+    error.value = 'Failed to load brands';
+    console.error('Error loading brands:', err);
+  } finally {
+    loading.value = false;
+  }
 };
+
+const goToSaleItems = () => {
+  router.push('/sale-items');
+};
+
+const handleSave = () => {
+  if (!isFormValid.value) return;
+
+  const trimmedData = {
+    ...form.value,
+    model: form.value.model?.trim(),
+    description: form.value.description?.trim(),
+    color: form.value.color?.trim()
+  };
+
+  alert('Sale item added!\n\n' + JSON.stringify(trimmedData, null, 2));
+  // TODO: POST ไป backend ที่ /v1/sale-items
+  goToSaleItems();
+};
+
+onMounted(fetchBrands);
 </script>
+
 
 <template>
   <div class="max-w-5xl mx-auto p-6">
