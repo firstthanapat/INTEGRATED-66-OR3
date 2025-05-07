@@ -12,6 +12,7 @@ import sit.int221.backend.dtos.SaleitemRequestDTO;
 import sit.int221.backend.entities.Brand;
 import sit.int221.backend.entities.Saleitem;
 import sit.int221.backend.exceptions.ItemNotFoundException;
+import sit.int221.backend.exceptions.SaleItemCreateException;
 import sit.int221.backend.repositories.SaleitemRepository;
 import sit.int221.backend.repositories.BrandRepository;
 import org.modelmapper.ModelMapper;
@@ -42,21 +43,41 @@ public class SaleitemService {
     }
 
     public Saleitem createSaleItem(SaleitemRequestDTO request) {
+        try {
+            Brand brand = brandRepository.findById(request.getBrand().getId())
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Brand not found"));
+
+            Saleitem saleitem = modelMapper.map(request, Saleitem.class);
+            saleitem.setBrand(brand);
+            saleitem.setCreatedOn(Instant.now());
+            saleitem.setUpdatedOn(Instant.now());
+
+            return saleitemRepository.save(saleitem);
+        } catch (Exception e) {
+            throw new SaleItemCreateException("Failed to create sale item: " + e.getMessage());
+        }
+    }
+
+    public Saleitem updateSaleItem(Integer id, SaleitemRequestDTO request) {
+        // ตรวจสอบว่า saleitem ที่จะ update มีอยู่จริง
+        Saleitem existingSaleitem = saleitemRepository.findById(id)
+                .orElseThrow(() -> new ItemNotFoundException("Sale item id " + id + " does not exist"));
+
         // ดึง brand จากฐานข้อมูล
         Brand brand = brandRepository.findById(request.getBrand().getId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Brand not found"));
 
-        // map DTO → Entity
-        Saleitem saleitem = modelMapper.map(request, Saleitem.class);
+        // map DTO → Entity โดยเก็บค่า createdOn เดิมไว้
+        Instant createdOn = existingSaleitem.getCreatedOn();
+        modelMapper.map(request, existingSaleitem);
 
-        // set brand
-        saleitem.setBrand(brand);
+        // set brand และ timestamps
+        existingSaleitem.setBrand(brand);
+        existingSaleitem.setCreatedOn(createdOn);  // คงค่า createdOn เดิม
+        existingSaleitem.setUpdatedOn(Instant.now());  // อัพเดท updatedOn
 
-        saleitem.setCreatedOn(Instant.now());
-        saleitem.setUpdatedOn(Instant.now());
-
-        // save
-        return saleitemRepository.save(saleitem);
+        // save และ return
+        return saleitemRepository.save(existingSaleitem);
     }
 
 

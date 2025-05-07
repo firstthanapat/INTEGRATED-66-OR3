@@ -21,5 +21,16 @@ public class GlobalExceptionHandler {
                     ex.getMessage()
                 ));
     }
+
+    @ExceptionHandler(SaleItemCreateException.class)
+    public ResponseEntity<ErrorResponse> handleSaleItemCreateException(SaleItemCreateException ex) {
+        ErrorResponse error = new ErrorResponse(
+                HttpStatus.INTERNAL_SERVER_ERROR.value(),
+                ex.getMessage()
+        );
+        return new ResponseEntity<>(error, HttpStatus.INTERNAL_SERVER_ERROR);
+    }
+
+
 }
 

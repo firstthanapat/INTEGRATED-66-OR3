@@ -4,19 +4,15 @@ import java.util.List;
 
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.web.bind.annotation.CrossOrigin;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.*;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.HttpStatus;
 
+import org.springframework.web.server.ResponseStatusException;
 import sit.int221.backend.dtos.SaleItemDetailDTO;
 import sit.int221.backend.dtos.SaleitemDTO;
 import sit.int221.backend.entities.Saleitem;
+import sit.int221.backend.exceptions.ItemNotFoundException;
 import sit.int221.backend.services.SaleitemService;
 import sit.int221.backend.dtos.SaleitemRequestDTO;
 
@@ -48,4 +44,16 @@ public class SaleitemController {
         SaleItemDetailDTO responseDTO = modelMapper.map(savedSaleitem, SaleItemDetailDTO.class);
         return new ResponseEntity<>(responseDTO, HttpStatus.CREATED);
     }
+    @PutMapping("/v1/sale-items/{id}")
+    public ResponseEntity<SaleItemDetailDTO> updateSaleItem(@PathVariable Integer id, @RequestBody SaleitemRequestDTO saleitemRequestDTO) {
+        try {
+            Saleitem updatedSaleitem = saleitemService.updateSaleItem(id, saleitemRequestDTO);
+            return ResponseEntity.ok(modelMapper.map(updatedSaleitem, SaleItemDetailDTO.class)); // 200
+        } catch (ItemNotFoundException e) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, e.getMessage()); // 404
+        } catch (Exception e) {
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Sale item update failed"); // 500
+        }
+    }
+
 }
