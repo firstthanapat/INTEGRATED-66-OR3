@@ -1,12 +1,14 @@
 <script setup>
-import { ref, onMounted } from 'vue';
-import { useRouter } from 'vue-router';
+import { ref, onMounted, watch } from 'vue';
+import { useRouter, useRoute } from 'vue-router';
 import fetcher from '@/libs/fetcher';
 
 const router = useRouter();
+const route = useRoute();
 
 const items = ref([]);
 const error = ref(null);
+const successMessage = ref('');
 
 const fetchItems = async () => {
   try {
@@ -28,6 +30,30 @@ const handleAddSaleItem = () => {
   router.push('/sale-items/add'); // to add page
 };
 
+const handleSaleItemAdded = () => {
+  if (route.query.message) {
+    successMessage.value = route.query.message;
+    console.log("success message:", route.query.message);
+    // Clear message after 3 seconds
+    setTimeout(() => {
+      successMessage.value = '';
+      // Remove query parameter after message is cleared
+      router.replace({ query: {} });
+    }, 3000);
+  }
+};
+
+// Watch for route query changes
+watch(
+  () => route.query,
+  (newQuery) => {
+    if (newQuery.message) {
+      handleSaleItemAdded();
+    }
+  },
+  { immediate: true }
+);
+
 onMounted(() => {
   fetchItems();
 });
@@ -47,6 +73,11 @@ onMounted(() => {
         </svg>
         Add Sale Item
       </button>
+    </div>
+
+    <!-- Success Message -->
+    <div v-if="successMessage" class="mb-4 p-4 bg-green-100 border border-green-400 text-green-700 rounded">
+      {{ successMessage }}
     </div>
 
     <!-- Error -->
@@ -90,5 +121,8 @@ onMounted(() => {
         </div>
       </router-link>
     </div>
+
+    <!-- Add Sale Item Component -->
+ 
   </div>
 </template>

@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router';
 import fetcher from '@/libs/fetcher';
 
 const router = useRouter();
+
 const brands = ref([]);
 const loading = ref(false);
 const error = ref(null);
@@ -68,8 +69,7 @@ const handleSave = async () => {
     };
 
     await fetcher.saleitems.addSaleItem(trimmedData);
-    alert('Sale item added successfully!');
-    goToSaleItems();
+    router.push({name: 'sale-items',query: {message: 'Sale item added successfully!'}});
   } catch (err) {
     error.value = 'Error adding sale item';
     console.error('Error adding sale item:', err);
