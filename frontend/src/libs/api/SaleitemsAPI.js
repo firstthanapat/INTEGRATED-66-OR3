@@ -43,4 +43,24 @@ export default class SaleItemsAPI {
             throw error;
         }
     }
+
+    async addSaleItem(saleItemData) {
+        try {
+            const response = await fetch(`${this.baseUrl}/v1/sale-items`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(saleItemData)
+            });
+            if (!response.ok) {
+                throw new Error('Failed to add sale item');
+            }
+            const data = await response.json();
+            return data;
+        } catch (error) {
+            console.error('Error adding sale item:', error);
+            throw error;
+        }
+    }
 }

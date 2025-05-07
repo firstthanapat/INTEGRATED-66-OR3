@@ -46,19 +46,36 @@ const goToSaleItems = () => {
   router.push('/sale-items');
 };
 
-const handleSave = () => {
+const handleSave = async () => {
   if (!isFormValid.value) return;
 
-  const trimmedData = {
-    ...form.value,
-    model: form.value.model?.trim(),
-    description: form.value.description?.trim(),
-    color: form.value.color?.trim()
-  };
+  try {
+    loading.value = true;
+    error.value = null;
 
-  alert('Sale item added!\n\n' + JSON.stringify(trimmedData, null, 2));
-  // TODO: POST ไป backend ที่ /v1/sale-items
-  goToSaleItems();
+    const trimmedData = {
+      model: form.value.model?.trim(),
+      description: form.value.description?.trim(),
+      color: form.value.color?.trim(),
+      price: parseInt(form.value.price),
+      ramGb: form.value.ramGb ? parseInt(form.value.ramGb) : null,
+      screenSizeInch: form.value.screenSizeInch ? parseFloat(form.value.screenSizeInch) : null,
+      storageGb: form.value.storageGb ? parseInt(form.value.storageGb) : null,
+      quantity: parseInt(form.value.quantity),
+      brand: {
+        id: parseInt(form.value.brand)
+      }
+    };
+
+    await fetcher.saleitems.addSaleItem(trimmedData);
+    alert('Sale item added successfully!');
+    goToSaleItems();
+  } catch (err) {
+    error.value = 'Error adding sale item';
+    console.error('Error adding sale item:', err);
+  } finally {
+    loading.value = false;
+  }
 };
 
 onMounted(fetchBrands);
