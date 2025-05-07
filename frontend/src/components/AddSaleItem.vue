@@ -51,7 +51,16 @@ export default {
 
     const handleSave = () => {
       if (!isFormValid.value) return;
-      alert('Sale item added!\n\n' + JSON.stringify(form.value, null, 2));
+
+      // Create trimmed data for backend
+      const trimmedData = {
+        ...form.value,
+        model: form.value.model?.trim(),
+        description: form.value.description?.trim(),
+        color: form.value.color?.trim()
+      };
+
+      alert('Sale item added!\n\n' + JSON.stringify(trimmedData, null, 2));
       // TODO: เชื่อม API POST ไป /v1/sale-items ที่ backend
       goToSaleItems();
     };

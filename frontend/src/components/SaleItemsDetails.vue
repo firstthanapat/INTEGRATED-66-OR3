@@ -1,5 +1,5 @@
 <script setup>
-import { ref, onMounted, computed } from 'vue';
+import { ref, onMounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import fetcher from '@/libs/fetcher';
 
@@ -8,39 +8,6 @@ const router = useRouter();
 const item = ref(null);
 const error = ref(null);
 const notFound = ref(false);
-
-// Add form validation state
-const isFormValid = computed(() => {
-  if (!item.value) return false;
-  return (
-    item.value.brandName?.trim() &&
-    item.value.model?.trim() &&
-    item.value.price &&
-    item.value.description?.trim() &&
-    item.value.quantity
-  );
-});
-
-const handleSave = async () => {
-  if (!isFormValid.value) return;
-  try {
-    // Create a trimmed copy of the item data
-    const trimmedItem = {
-      ...item.value,
-      brandName: item.value.brandName?.trim(),
-      model: item.value.model?.trim(),
-      description: item.value.description?.trim(),
-      color: item.value.color?.trim()
-    };
-
-    // Add your save logic here with trimmed data
-    console.log('Saving trimmed item:', trimmedItem);
-    // After successful save, you might want to redirect
-    router.push('/sale-items');
-  } catch (err) {
-    error.value = 'Failed to save item';
-  }
-};
 
 const fetchItemById = async () => {
   try {
@@ -169,17 +136,6 @@ const formatPrice = (price) => {
             <template v-else><span class="text-gray-500">-</span></template>
           </span>
           <span v-if="item.quantity" class="itbms-quantity-unit"> units</span>
-        </div>
-
-        <div class="mt-8">
-          <button 
-            @click="handleSave"
-            :disabled="!isFormValid"
-            class="w-full py-3 px-6 rounded-lg text-white font-semibold transition-colors"
-            :class="isFormValid ? 'bg-blue-600 hover:bg-blue-700' : 'bg-gray-400 cursor-not-allowed'"
-          >
-            Save
-          </button>
         </div>
       </div>
     </div>
