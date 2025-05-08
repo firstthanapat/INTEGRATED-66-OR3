@@ -74,7 +74,7 @@ const deleteItem = async () => {
     <nav v-if="!notFound" class="text-sm py-4">
       <router-link to="/sale-items" class="text-blue-600 itbms-home-button">Home</router-link>
       <span class="mx-2">></span>
-      <span>{{ item?.brandName }} {{ item?.model }}</span>
+      <span>{{ item?.brandName }} {{ item?.model }} {{ item?.ramGb }}/{{ item?.storageGb }}GB {{ item?.color }}</span>
     </nav>
 
     <div v-if="error" class="text-center text-red-500 text-xl py-20">

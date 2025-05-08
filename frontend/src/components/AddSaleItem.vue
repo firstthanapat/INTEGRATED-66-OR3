@@ -173,14 +173,25 @@ onMounted(async () => {
     <div class="flex items-center space-x-2 text-gray-700 mb-4">
       <button class="itbms-home-button text-blue-500 underline" @click="goToSaleItems">Home</button>
       <span>&gt;</span>
-      <span>{{ isEditMode ? 'Edit Sale Item' : 'New Sale Item' }}</span>
+      <template v-if="isEditMode">
+        <button class="itbms-back-button text-blue-500 underline" @click="goToSaleItems">{{ form.brand ? brands.find(b => b.id.toString() === form.brand)?.name : '' }} {{ form.model }} {{ form.ramGb }}/{{ form.storageGb }}GB {{ form.color }}</button>
+      </template>
+      <span v-else>New Sale Item</span>
     </div>
 
     <div v-if="error" class="text-red-500 text-center mb-4">{{ error }}</div>
 
     <div class="grid grid-cols-3 gap-6">
       <!-- Main image area -->
-      <div class="col-span-1 flex flex-col items-center">
+      <div v-if="isEditMode" class="col-span-1">
+        <div class="itbms-row">
+          <img :src="'/images/iphone15promax.png'" :alt="form.model" class="w-full object-contain" />
+          <div class="flex justify-center gap-4 mt-4">
+            <img v-for="i in 4" :key="i" src="/images/iphone15promax.png" class="w-20 h-20 object-contain cursor-pointer" />
+          </div>
+        </div>
+      </div>
+      <div v-else class="col-span-1 flex flex-col items-center">
         <div class="w-full aspect-square bg-gray-200 flex items-center justify-center text-gray-500">
           <span>No Picture</span>
         </div>
