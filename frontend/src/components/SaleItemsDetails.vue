@@ -34,9 +34,22 @@ onMounted(() => {
 });
 
 const formatPrice = (price) => {
-  if (!price) return '-'
-  return price.toLocaleString()
-}
+  if (!price) return '-';
+  return price.toLocaleString();
+};
+
+const deleteItem = async () => {
+  const confirmed = confirm('Are you sure you want to delete this item?');
+  if (!confirmed) return;
+
+  try {
+    await fetcher.saleitems.deleteSaleItemById(route.params.id);
+    alert('The sale item has been deleted.');
+    router.push('/sale-items');
+  } catch (err) {
+    alert('Failed to delete the sale item.');
+  }
+};
 </script>
 
 <template>
@@ -45,13 +58,21 @@ const formatPrice = (price) => {
 
     <div v-if="notFound" class="fixed inset-0 flex items-center justify-center bg-white bg-opacity-70 backdrop-blur-sm z-50">
       <div class="bg-[#e9d6ce] border border-black p-8 rounded shadow-lg flex flex-col items-center">
-        <div class="itbms-message text-2xl text-blue-700 mb-4 text-center">The requested sale item does not exist.</div>
-        <button class="itbms-button text-blue-700 bg-[#bfc2c7] px-8 py-2 rounded text-xl border border-blue-700 hover:bg-blue-200" @click="handleClose">ok</button>
+        <div class="itbms-message text-2xl text-blue-700 mb-4 text-center">
+          The requested sale item does not exist.
+        </div>
+        <button
+          class="itbms-button text-blue-700 bg-[#bfc2c7] px-8 py-2 rounded text-xl border border-blue-700 hover:bg-blue-200"
+          @click="handleClose"
+        >
+          ok
+        </button>
       </div>
     </div>
 
+    
     <nav v-if="!notFound" class="text-sm py-4">
-      <router-link to="/sale-items" class="text-blue-600">Home</router-link>
+      <router-link to="/sale-items" class="text-blue-600 itbms-home-button">Home</router-link>
       <span class="mx-2">></span>
       <span>{{ item?.brandName }} {{ item?.model }}</span>
     </nav>
@@ -59,12 +80,13 @@ const formatPrice = (price) => {
     <div v-if="error" class="text-center text-red-500 text-xl py-20">
       {{ error }}
     </div>
-    
+
     <div v-if="!notFound && !item && !error" class="text-center text-gray-400 text-xl py-20">
       loading...
     </div>
-    
+
     <div v-if="!notFound && item" class="grid grid-cols-1 md:grid-cols-2 gap-8">
+      <!-- Left: Image -->
       <div class="itbms-row">
         <img :src="'/images/iphone15promax.png'" :alt="item.model" class="w-full object-contain" />
         <div class="flex justify-center gap-4 mt-4">
@@ -72,6 +94,7 @@ const formatPrice = (price) => {
         </div>
       </div>
 
+      
       <div class="itbms-row space-y-4">
         <div>
           <span class="font-semibold">Brand : </span>
@@ -96,46 +119,43 @@ const formatPrice = (price) => {
 
         <div>
           <span class="font-semibold">Ram : </span>
-          <span class="itbms-ramGb">
-            <template v-if="item.ramGb">{{ item.ramGb }}</template>
-            <template v-else><span class="text-gray-500">-</span></template>
-          </span>
+          <span class="itbms-ramGb">{{ item.ramGb ?? '-' }}</span>
           <span v-if="item.ramGb" class="itbms-ramGb-unit"> GB</span>
         </div>
 
         <div>
           <span class="font-semibold">Screen Size : </span>
-          <span class="itbms-screenSizeInch">
-            <template v-if="item.screenSizeInch">{{ item.screenSizeInch }}</template>
-            <template v-else><span class="text-gray-500">-</span></template>
-          </span>
+          <span class="itbms-screenSizeInch">{{ item.screenSizeInch ?? '-' }}</span>
           <span v-if="item.screenSizeInch" class="itbms-screenSizeInch-unit"> Inches</span>
         </div>
 
         <div>
           <span class="font-semibold">Storage : </span>
-          <span class="itbms-storageGb">
-            <template v-if="item.storageGb">{{ item.storageGb }}</template>
-            <template v-else><span class="text-gray-500">-</span></template>
-          </span>
+          <span class="itbms-storageGb">{{ item.storageGb ?? '-' }}</span>
           <span v-if="item.storageGb" class="itbms-storageGb-unit"> GB</span>
         </div>
 
         <div>
           <span class="font-semibold">Color : </span>
-          <span class="itbms-color">
-            <template v-if="item.color">{{ item.color }}</template>
-            <template v-else><span class="text-gray-500">-</span></template>
-          </span>
+          <span class="itbms-color">{{ item.color || '-' }}</span>
         </div>
 
         <div>
           <span class="font-semibold">Available quantity : </span>
-          <span class="itbms-quantity">
-            <template v-if="item.quantity">{{ item.quantity }}</template>
-            <template v-else><span class="text-gray-500">-</span></template>
-          </span>
+          <span class="itbms-quantity">{{ item.quantity ?? '-' }}</span>
           <span v-if="item.quantity" class="itbms-quantity-unit"> units</span>
+        </div>
+
+        
+        <div class="flex gap-4 pt-4">
+          <router-link :to="`/sale-items/${item.id}/edit`">
+            <button class="itbms-edit-button bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-600">
+              Edit
+            </button>
+          </router-link>
+          <button @click="deleteItem" class="itbms-delete-button bg-red-500 text-white px-4 py-2 rounded hover:bg-red-600">
+            Delete
+          </button>
         </div>
       </div>
     </div>
