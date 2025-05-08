@@ -34,7 +34,9 @@ const fetchBrands = async () => {
     loading.value = true;
     error.value = null;
     const data = await fetcher.saleitems.getBrands();
-    brands.value = data;
+    brands.value = data.sort((a, b) =>
+      a.name.localeCompare(b.name, undefined, { sensitivity: 'base' })
+    );
   } catch (err) {
     error.value = 'Failed to load brands';
     console.error('Error loading brands:', err);
