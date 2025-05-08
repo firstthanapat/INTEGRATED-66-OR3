@@ -1,5 +1,6 @@
 package sit.int221.backend.services;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 
@@ -59,25 +60,44 @@ public class SaleitemService {
     }
 
     public Saleitem updateSaleItem(Integer id, SaleitemRequestDTO request) {
-        // ตรวจสอบว่า saleitem ที่จะ update มีอยู่จริง
+        // Check if sale item exists
         Saleitem existingSaleitem = saleitemRepository.findById(id)
                 .orElseThrow(() -> new ItemNotFoundException("Sale item id " + id + " does not exist"));
 
-        // ดึง brand จากฐานข้อมูล
+        // Check if brand exists
         Brand brand = brandRepository.findById(request.getBrand().getId())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Brand not found"));
+                .orElseThrow(() -> new ItemNotFoundException("Brand id " + request.getBrand().getId() + " does not exist"));
 
-        // map DTO → Entity โดยเก็บค่า createdOn เดิมไว้
+        // Validate and trim text fields
+        if (request.getModel() != null) {
+            request.setModel(request.getModel().trim());
+        }
+        if (request.getDescription() != null) {
+            request.setDescription(request.getDescription().trim());
+        }
+        if (request.getColor() != null) {
+            request.setColor(request.getColor().trim());
+        }
+
+        // Update all editable fields while preserving createdOn
         Instant createdOn = existingSaleitem.getCreatedOn();
-        modelMapper.map(request, existingSaleitem);
-
-        // set brand และ timestamps
         existingSaleitem.setBrand(brand);
-        existingSaleitem.setCreatedOn(createdOn);  // คงค่า createdOn เดิม
-        existingSaleitem.setUpdatedOn(Instant.now());  // อัพเดท updatedOn
+        existingSaleitem.setModel(request.getModel());
+        existingSaleitem.setDescription(request.getDescription());
+        existingSaleitem.setRamGb(request.getRamGb());    // Changed from setRam
+        existingSaleitem.setScreenSizeInch(BigDecimal.valueOf(request.getScreenSizeInch()));  // Changed from setScreenSize
+        existingSaleitem.setStorageGb(request.getStorageGb()); // Changed from setStorage
+        existingSaleitem.setColor(request.getColor());
+        existingSaleitem.setQuantity(request.getQuantity());
+        existingSaleitem.setCreatedOn(createdOn);
+        existingSaleitem.setUpdatedOn(Instant.now());
 
-        // save และ return
-        return saleitemRepository.save(existingSaleitem);
+        try {
+            return saleitemRepository.save(existingSaleitem);
+        } catch (Exception e) {
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR,
+                    "Failed to update sale item: " + e.getMessage());
+        }
     }
 
 

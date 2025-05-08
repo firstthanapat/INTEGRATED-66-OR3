@@ -63,4 +63,24 @@ export default class SaleItemsAPI {
             throw error;
         }
     }
+
+    async updateSaleItem(id, saleItemData) {
+        try {
+            const response = await fetch(`${this.baseUrl}/v1/sale-items/${id}`, {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(saleItemData)
+            });
+            if (!response.ok) {
+                throw new Error('Failed to update sale item');
+            }
+            const data = await response.json();
+            return data;
+        } catch (error) {
+            console.error('Error updating sale item:', error);
+            throw error;
+        }
+    }
 }

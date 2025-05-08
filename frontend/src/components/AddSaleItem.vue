@@ -1,9 +1,12 @@
 <script setup>
-import { ref, onMounted, computed } from 'vue';
-import { useRouter } from 'vue-router';
+import { ref, onMounted, computed, watchEffect } from 'vue';
+import { useRouter, useRoute } from 'vue-router';
 import fetcher from '@/libs/fetcher';
 
 const router = useRouter();
+const route = useRoute();
+
+const isEditMode = computed(() => !!route.params.id);
 
 const brands = ref([]);
 const loading = ref(false);
@@ -21,12 +24,29 @@ const form = ref({
   quantity: 1,
 });
 
+const originalForm = ref(null);
+
 const isFormValid = computed(() => {
   return form.value.brand && 
          form.value.model && 
          form.value.price && 
          form.value.description && 
          form.value.quantity > 0;
+});
+
+const isFormChanged = computed(() => {
+  if (!originalForm.value) return !isEditMode.value;
+  return (
+    form.value.brand !== originalForm.value.brand ||
+    form.value.model !== originalForm.value.model ||
+    form.value.price !== originalForm.value.price ||
+    form.value.description !== originalForm.value.description ||
+    form.value.ramGb !== originalForm.value.ramGb ||
+    form.value.screenSizeInch !== originalForm.value.screenSizeInch ||
+    form.value.storageGb !== originalForm.value.storageGb ||
+    form.value.color !== originalForm.value.color ||
+    form.value.quantity !== originalForm.value.quantity
+  );
 });
 
 const fetchBrands = async () => {
@@ -45,21 +65,52 @@ const fetchBrands = async () => {
   }
 };
 
+const fetchSaleItem = async () => {
+  if (!isEditMode.value) return;
+  try {
+    loading.value = true;
+    error.value = null;
+    const data = await fetcher.saleitems.getSaleItemById(route.params.id);
+
+    // Find brand id from brandName
+    let brandId = '';
+    if (data.brandName && brands.value.length > 0) {
+      const found = brands.value.find(b => b.name === data.brandName);
+      if (found) brandId = found.id.toString();
+    }
+
+    form.value = {
+      brand: brandId,
+      model: data.model || '',
+      price: data.price?.toString() || '',
+      description: data.description || '',
+      ramGb: data.ramGb?.toString() || '',
+      screenSizeInch: data.screenSizeInch?.toString() || '',
+      storageGb: data.storageGb?.toString() || '',
+      color: data.color || '',
+      quantity: data.quantity?.toString() || '1',
+    };
+    originalForm.value = { ...form.value };
+  } catch (err) {
+    router.push({ name: 'sale-items', query: { message: 'The requested sale item does not exist.' } });
+  } finally {
+    loading.value = false;
+  }
+};
+
 const goToSaleItems = () => {
   router.push('/sale-items');
 };
 
 const handleSave = async () => {
-  if (!isFormValid.value) return;
-
   try {
     loading.value = true;
     error.value = null;
 
-    const trimmedData = {
-      model: form.value.model?.trim(),
-      description: form.value.description?.trim(),
-      color: form.value.color?.trim(),
+    const payload = {
+      model: form.value.model,
+      description: form.value.description,
+      color: form.value.color,
       price: parseInt(form.value.price),
       ramGb: form.value.ramGb ? parseInt(form.value.ramGb) : null,
       screenSizeInch: form.value.screenSizeInch ? parseFloat(form.value.screenSizeInch) : null,
@@ -70,17 +121,46 @@ const handleSave = async () => {
       }
     };
 
-    await fetcher.saleitems.addSaleItem(trimmedData);
-    router.push({name: 'sale-items',query: {message: 'Sale item added successfully!'}});
+    console.log('update payload:', payload);
+
+    if (isEditMode.value) {
+      await fetcher.saleitems.updateSaleItem(route.params.id, payload);
+      router.push({ name: 'sale-items', query: { message: 'Sale item updated successfully!' } });
+    } else {
+      await fetcher.saleitems.addSaleItem(payload);
+      router.push({ name: 'sale-items', query: { message: 'Sale item added successfully!' } });
+    }
   } catch (err) {
-    error.value = 'Error adding sale item';
-    console.error('Error adding sale item:', err);
+    error.value = isEditMode.value ? 'Error updating sale item' : 'Error adding sale item';
+    console.error(error.value, err);
   } finally {
     loading.value = false;
   }
 };
 
-onMounted(fetchBrands);
+function resetForm() {
+  form.value = {
+    brand: '',
+    model: '',
+    price: '',
+    description: '',
+    ramGb: '',
+    screenSizeInch: '',
+    storageGb: '',
+    color: '',
+    quantity: 1,
+  };
+  originalForm.value = null;
+}
+
+onMounted(async () => {
+  await fetchBrands();
+  if (isEditMode.value) {
+    await fetchSaleItem();
+  } else {
+    resetForm();
+  }
+});
 </script>
 
 
@@ -93,7 +173,7 @@ onMounted(fetchBrands);
     <div class="flex items-center space-x-2 text-gray-700 mb-4">
       <button class="itbms-home-button text-blue-500 underline" @click="goToSaleItems">Home</button>
       <span>&gt;</span>
-      <span>New Sale Item</span>
+      <span>{{ isEditMode ? 'Edit Sale Item' : 'New Sale Item' }}</span>
     </div>
 
     <div v-if="error" class="text-red-500 text-center mb-4">{{ error }}</div>
@@ -122,7 +202,7 @@ onMounted(fetchBrands);
             :disabled="loading"
           >
             <option value="">Select</option>
-            <option v-for="brand in brands" :key="brand.id" :value="brand.id">
+            <option v-for="brand in brands" :key="brand.id" :value="brand.id.toString()">
               {{ brand.name }}
             </option>
           </select>
@@ -216,12 +296,14 @@ onMounted(fetchBrands);
           <button 
             class="itbms-save-button px-6 py-2 rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 transition-colors"
             type="submit" 
-            :disabled="!isFormValid"
-            :class="[isFormValid 
-              ? 'bg-blue-600 text-white hover:bg-blue-700 focus:ring-blue-500' 
-              : 'bg-blue-300 text-white cursor-not-allowed']"
+            :disabled="!isFormValid || loading || (isEditMode ? !isFormChanged : false)"
+            :class="[
+              !isFormValid || (isEditMode && !isFormChanged)
+                ? 'bg-blue-300 text-white cursor-not-allowed'
+                : 'bg-blue-500 text-white hover:bg-blue-600 focus:ring-blue-500'
+            ]"
           >
-            Save
+            {{ isEditMode ? 'Save' : 'Save' }}
           </button>
           <button 
             class="itbms-cancel-button px-6 py-2 bg-gray-300 text-gray-700 rounded-md hover:bg-gray-400 focus:outline-none focus:ring-2 focus:ring-gray-500 focus:ring-offset-2 transition-colors" 
