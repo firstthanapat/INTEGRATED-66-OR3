@@ -83,6 +83,7 @@ public class SaleitemService {
         Instant createdOn = existingSaleitem.getCreatedOn();
         existingSaleitem.setBrand(brand);
         existingSaleitem.setModel(request.getModel());
+        existingSaleitem.setPrice(request.getPrice());
         existingSaleitem.setDescription(request.getDescription());
         existingSaleitem.setRamGb(request.getRamGb());    // Changed from setRam
         existingSaleitem.setScreenSizeInch(BigDecimal.valueOf(request.getScreenSizeInch()));  // Changed from setScreenSize
