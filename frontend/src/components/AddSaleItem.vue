@@ -1,5 +1,5 @@
 <script setup>
-import { ref, onMounted, computed, watchEffect } from 'vue';
+import { ref, onMounted, computed} from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import fetcher from '@/libs/fetcher';
 
@@ -52,9 +52,11 @@ const isFormChanged = computed(() => {
   const current = normalizeForm(form.value);
   const original = normalizeForm(originalForm.value);
 
-  return Object.keys(current).some(key => current[key] !== original[key]);
+  // console.log('Current form:', current);
+  // console.log('Original form:', original);
+
+  return JSON.stringify(current) !== JSON.stringify(original);
 });
-;
 
 const fetchBrands = async () => {
   try {
@@ -109,6 +111,24 @@ const goToSaleItems = () => {
   router.push('/sale-items');
 };
 
+const addSaleItem = async (payload) => {
+  try {
+    await fetcher.saleitems.addSaleItem(payload);
+    router.push({ name: 'sale-items', query: { message: 'Sale item added successfully!' } });
+  } catch (err) {
+    throw new Error('Error adding sale item');
+  }
+};
+
+const updateSaleItem = async (id, payload) => {
+  try {
+    await fetcher.saleitems.updateSaleItem(id, payload);
+    router.push({ name: 'sale-items', query: { message: 'Sale item updated successfully!' } });
+  } catch (err) {
+    throw new Error('Error updating sale item');
+  }
+};
+
 const handleSave = async () => {
   try {
     loading.value = true;
@@ -128,17 +148,19 @@ const handleSave = async () => {
       }
     };
 
-    console.log('update payload:', payload);
+    // console.log('Save button clicked');
+    // console.log('isFormChanged:', isFormChanged.value);
+    // console.log('isFormValid:', isFormValid.value);
+    // console.log('isEditMode:', isEditMode.value);
+    // console.log('update payload:', payload);
 
     if (isEditMode.value) {
-      await fetcher.saleitems.updateSaleItem(route.params.id, payload);
-      router.push({ name: 'sale-items', query: { message: 'Sale item updated successfully!' } });
+      await updateSaleItem(route.params.id, payload);
     } else {
-      await fetcher.saleitems.addSaleItem(payload);
-      router.push({ name: 'sale-items', query: { message: 'Sale item added successfully!' } });
+      await addSaleItem(payload);
     }
   } catch (err) {
-    error.value = isEditMode.value ? 'Error updating sale item' : 'Error adding sale item';
+    error.value = err.message;
     console.error(error.value, err);
   } finally {
     loading.value = false;
