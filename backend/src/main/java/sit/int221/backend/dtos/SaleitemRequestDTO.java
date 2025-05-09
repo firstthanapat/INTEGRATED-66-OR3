@@ -15,4 +15,15 @@ public class SaleitemRequestDTO {
     private Integer quantity;
     private Integer storageGb;
     private String color;
+    public void setModel(String model) {
+        this.model = model != null ? model.trim() : null;
+    }
+
+    public void setDescription(String description) {
+        this.description = description != null ? description.trim() : null;
+    }
+
+    public void setColor(String color) {
+        this.color = color != null ? color.trim() : null;
+    }
 } 
