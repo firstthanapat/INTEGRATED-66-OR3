@@ -55,7 +55,7 @@ public class Saleitem {
     @Column(name = "createdOn", nullable = false, insertable = false, updatable = false)
     private Instant createdOn;
 
-    @ColumnDefault("CURRENT_TIMESTAMP")
+   
     @Column(name = "updatedOn", nullable = false, insertable = false, updatable = false)
     private Instant updatedOn;
 
