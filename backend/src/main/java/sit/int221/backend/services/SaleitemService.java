@@ -4,19 +4,19 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 
-
+import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
+
 import sit.int221.backend.dtos.SaleitemRequestDTO;
 import sit.int221.backend.entities.Brand;
 import sit.int221.backend.entities.Saleitem;
 import sit.int221.backend.exceptions.ItemNotFoundException;
 import sit.int221.backend.exceptions.SaleItemCreateException;
-import sit.int221.backend.repositories.SaleitemRepository;
 import sit.int221.backend.repositories.BrandRepository;
-import org.modelmapper.ModelMapper;
+import sit.int221.backend.repositories.SaleitemRepository;
 
 
 
@@ -101,6 +101,11 @@ public class SaleitemService {
         }
     }
 
+    public void deleteSaleItemById(Integer id) {
+    Saleitem saleitem = saleitemRepository.findById(id)
+        .orElseThrow(() -> new ItemNotFoundException("Sale item with id " + id + " not found"));
+    saleitemRepository.delete(saleitem);
+}
 
 
 

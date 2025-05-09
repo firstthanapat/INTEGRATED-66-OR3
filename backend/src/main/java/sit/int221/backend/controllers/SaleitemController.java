@@ -56,4 +56,14 @@ public class SaleitemController {
         }
     }
 
+    @DeleteMapping("/v1/sale-items/{id}")
+public ResponseEntity<Void> deleteSaleItem(@PathVariable Integer id) {
+    try {
+        saleitemService.deleteSaleItemById(id);
+        return ResponseEntity.noContent().build(); 
+    } catch (ItemNotFoundException e) {
+        throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Sale item does not exist"); 
+    }
+}
+
 }
