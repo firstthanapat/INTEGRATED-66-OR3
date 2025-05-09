@@ -108,9 +108,9 @@ const handleSave = async () => {
     error.value = null;
 
     const payload = {
-      model: form.value.model,
-      description: form.value.description,
-      color: form.value.color,
+      model: form.value.model.trim(),
+      description: form.value.description.trim(),
+      color: form.value.color.trim(),
       price: parseInt(form.value.price),
       ramGb: form.value.ramGb ? parseInt(form.value.ramGb) : null,
       screenSizeInch: form.value.screenSizeInch ? parseFloat(form.value.screenSizeInch) : null,
