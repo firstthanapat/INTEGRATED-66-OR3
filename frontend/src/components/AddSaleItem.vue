@@ -34,20 +34,27 @@ const isFormValid = computed(() => {
          form.value.quantity > 0;
 });
 
+const normalizeForm = (form) => ({
+  brand: form.brand,
+  model: form.model,
+  description: form.description,
+  color: form.color,
+  price: form.price !== '' ? parseInt(form.price) : null,
+  ramGb: form.ramGb !== '' ? parseInt(form.ramGb) : null,
+  screenSizeInch: form.screenSizeInch !== '' ? parseFloat(form.screenSizeInch) : null,
+  storageGb: form.storageGb !== '' ? parseInt(form.storageGb) : null,
+  quantity: parseInt(form.quantity),
+});
+
 const isFormChanged = computed(() => {
   if (!originalForm.value) return !isEditMode.value;
-  return (
-    form.value.brand !== originalForm.value.brand ||
-    form.value.model !== originalForm.value.model ||
-    form.value.price !== originalForm.value.price ||
-    form.value.description !== originalForm.value.description ||
-    form.value.ramGb !== originalForm.value.ramGb ||
-    form.value.screenSizeInch !== originalForm.value.screenSizeInch ||
-    form.value.storageGb !== originalForm.value.storageGb ||
-    form.value.color !== originalForm.value.color ||
-    form.value.quantity !== originalForm.value.quantity
-  );
+
+  const current = normalizeForm(form.value);
+  const original = normalizeForm(originalForm.value);
+
+  return Object.keys(current).some(key => current[key] !== original[key]);
 });
+;
 
 const fetchBrands = async () => {
   try {
