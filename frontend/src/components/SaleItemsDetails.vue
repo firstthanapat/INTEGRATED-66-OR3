@@ -8,6 +8,7 @@ const router = useRouter();
 const item = ref(null);
 const error = ref(null);
 const notFound = ref(false);
+const showDeleteConfirm = ref(false);
 
 const fetchItemById = async () => {
   try {
@@ -38,17 +39,32 @@ const formatPrice = (price) => {
   return price.toLocaleString();
 };
 
-const deleteItem = async () => {
-  const confirmed = confirm('Are you sure you want to delete this item?');
-  if (!confirmed) return;
 
+// handle delete
+const deleteItem = async () => {
+  showDeleteConfirm.value = true;
+};
+
+const confirmDelete = async () => {
   try {
-    await fetcher.saleitems.deleteSaleItemById(route.params.id);
-    alert('The sale item has been deleted.');
-    router.push('/sale-items');
+    const response = await fetcher.saleitems.deleteSaleItem(route.params.id);
+    if (response && response.success) {
+      showDeleteConfirm.value = false;
+      router.push({
+        path: '/sale-items',
+        query: { message: 'Item deleted successfully' }
+      });
+    } else {
+      throw new Error('Delete operation failed');
+    }
   } catch (err) {
-    alert('Failed to delete the sale item.');
+    console.error('fail to delete:', err);
+    error.value = 'Failed to delete item. Please try again.';
+    showDeleteConfirm.value = false;
   }
+};
+const cancelDelete = () => {
+  showDeleteConfirm.value = false;
 };
 </script>
 
@@ -70,7 +86,17 @@ const deleteItem = async () => {
       </div>
     </div>
 
-    
+    <!-- Delete Confirmation Dialog -->
+    <div v-if="showDeleteConfirm" 
+     class="fixed top-1/4 left-1/2 transform -translate-x-1/2 bg-[#e9d6ce] border border-black p-8 rounded shadow-lg z-50">
+  <h2 class="text-lg font-semibold mb-4 text-center">Do you want to delete this sale item?</h2>
+  <div class="flex justify-center gap-4">
+    <button @click="confirmDelete" class="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded">Confirm</button>
+    <button @click="cancelDelete" class="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded">Cancel</button>
+  </div>
+</div>
+
+
     <nav v-if="!notFound" class="text-sm py-4">
       <router-link to="/sale-items" class="text-blue-600 itbms-home-button">Home</router-link>
       <span class="mx-2">></span>

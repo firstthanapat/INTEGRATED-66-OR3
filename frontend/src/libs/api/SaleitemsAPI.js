@@ -83,4 +83,18 @@ export default class SaleItemsAPI {
             throw error;
         }
     }
+    async deleteSaleItem(id) {
+        try {
+            const response = await fetch(`${this.baseUrl}/v1/sale-items/${id}`, {
+                method: 'DELETE',
+            });
+            if (!response.ok) {
+                throw new Error('Failed to delete sale item');
+            }
+            return { success: true };
+        } catch (error) {
+            console.error('Error deleting sale item:', error);
+            throw error;
+        }
+    }
 }
