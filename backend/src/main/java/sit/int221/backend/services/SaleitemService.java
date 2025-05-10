@@ -68,6 +68,17 @@ public class SaleitemService {
         Brand brand = brandRepository.findById(request.getBrand().getId())
                 .orElseThrow(() -> new ItemNotFoundException("Brand id " + request.getBrand().getId() + " does not exist"));
 
+        // Validate and trim text fields
+        if (request.getModel() != null) {
+            request.setModel(request.getModel().trim());
+        }
+        if (request.getDescription() != null) {
+            request.setDescription(request.getDescription().trim());
+        }
+        if (request.getColor() != null) {
+            request.setColor(request.getColor().trim());
+        }
+
         // Update all editable fields while preserving createdOn
         Instant createdOn = existingSaleitem.getCreatedOn();
         existingSaleitem.setBrand(brand);
