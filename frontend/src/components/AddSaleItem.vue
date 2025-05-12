@@ -205,24 +205,24 @@ const displayValue = (value) => {
   return value;
 };
 
-const displayStorage = computed(() => {
-  if (!form.value.storageGb) return '-';
-  return `${form.value.storageGb} GB`;
-});
+// const displayStorage = computed(() => {
+//   if (!form.value.storageGb) return '-';
+//   return `${form.value.storageGb} GB`;
+// });
 
-const displayRam = computed(() => {
-  if (!form.value.ramGb) return '-';
-  return `${form.value.ramGb}`;
-});
+// const displayRam = computed(() => {
+//   if (!form.value.ramGb) return '-';
+//   return `${form.value.ramGb}`;
+// });
 
-const displayScreenSize = computed(() => {
-  if (!form.value.screenSizeInch) return '-';
-  return `${form.value.screenSizeInch}`;
-});
+// const displayScreenSize = computed(() => {
+//   if (!form.value.screenSizeInch) return '-';
+//   return `${form.value.screenSizeInch}`;
+// });
 
-const displayColor = computed(() => {
-  return displayValue(form.value.color);
-});
+// const displayColor = computed(() => {
+//   return displayValue(form.value.color);
+// });
 
 onMounted(async () => {
   await fetchBrands();

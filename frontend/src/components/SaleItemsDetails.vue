@@ -89,10 +89,10 @@ const cancelDelete = () => {
     <!-- Delete Confirmation Dialog -->
     <div v-if="showDeleteConfirm" 
      class="fixed top-1/4 left-1/2 transform -translate-x-1/2 bg-[#e9d6ce] border border-black p-8 rounded shadow-lg z-50">
-  <h2 class="text-lg font-semibold mb-4 text-center">Do you want to delete this sale item?</h2>
+  <h2 class="text-lg font-semibold mb-4 text-center itbms-message">Do you want to delete this sale item?</h2>
   <div class="flex justify-center gap-4">
-    <button @click="confirmDelete" class="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded">Confirm</button>
-    <button @click="cancelDelete" class="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded">Cancel</button>
+    <button @click="confirmDelete" class="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded itbms-confirm-button">Confirm</button>
+    <button @click="cancelDelete" class="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded itbms-cancel-button">Cancel</button>
   </div>
 </div>
 
