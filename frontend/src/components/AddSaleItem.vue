@@ -27,11 +27,17 @@ const form = ref({
 const originalForm = ref(null);
 
 const isFormValid = computed(() => {
-  return form.value.brand && 
-         form.value.model && 
-         form.value.price && 
-         form.value.description && 
-         form.value.quantity > 0;
+  const hasRequiredFields = form.value.brand && 
+                          form.value.model && 
+                          form.value.price && 
+                          form.value.description;
+  
+  // If we have required fields but no quantity, keep button disabled
+  if (hasRequiredFields && !form.value.quantity) {
+    return false;
+  }
+
+  return hasRequiredFields && form.value.quantity > 0;
 });
 
 const normalizeForm = (form) => ({
@@ -114,7 +120,7 @@ const goToSaleItems = () => {
 const addSaleItem = async (payload) => {
   try {
     await fetcher.saleitems.addSaleItem(payload);
-    router.push({ name: 'sale-items', query: { message: 'Sale item added successfully!' } });
+    router.push({ name: 'sale-items', query: { message: 'The sale item has been successfully added.' } });
   } catch (err) {
     throw new Error('Error adding sale item');
   }
@@ -123,7 +129,7 @@ const addSaleItem = async (payload) => {
 const updateSaleItem = async (id, payload) => {
   try {
     await fetcher.saleitems.updateSaleItem(id, payload);
-    router.push({ name: 'sale-items', query: { message: 'Sale item updated successfully!' } });
+    router.push({ name: 'sale-items', query: { message: 'The sale item has been updated.' } });
   } catch (err) {
     throw new Error('Error updating sale item');
   }
@@ -142,17 +148,11 @@ const handleSave = async () => {
       ramGb: form.value.ramGb ? parseInt(form.value.ramGb) : null,
       screenSizeInch: form.value.screenSizeInch ? parseFloat(form.value.screenSizeInch) : null,
       storageGb: form.value.storageGb ? parseInt(form.value.storageGb) : null,
-      quantity: parseInt(form.value.quantity),
+      quantity: parseInt(form.value.quantity) || 1,
       brand: {
         id: parseInt(form.value.brand)
       }
     };
-
-    // console.log('Save button clicked');
-    // console.log('isFormChanged:', isFormChanged.value);
-    // console.log('isFormValid:', isFormValid.value);
-    // console.log('isEditMode:', isEditMode.value);
-    // console.log('update payload:', payload);
 
     if (isEditMode.value) {
       await updateSaleItem(route.params.id, payload);
@@ -177,10 +177,52 @@ function resetForm() {
     screenSizeInch: '',
     storageGb: '',
     color: '',
-    quantity: 1,
+    quantity: 0,
   };
   originalForm.value = null;
 }
+
+const handleBlur = (field) => {
+  if (typeof form.value[field] === 'string') {
+    form.value[field] = form.value[field].trim();
+  }
+};
+
+const handleKeyDown = (event, nextField) => {
+  if (event.key === 'Enter') {
+    event.preventDefault();
+    const nextElement = document.querySelector(`.itbms-${nextField}`);
+    if (nextElement) {
+      nextElement.focus();
+    }
+  }
+};
+
+const displayValue = (value) => {
+  if (value === null || value === undefined || value === '') {
+    return '-';
+  }
+  return value;
+};
+
+const displayStorage = computed(() => {
+  if (!form.value.storageGb) return '-';
+  return `${form.value.storageGb} GB`;
+});
+
+const displayRam = computed(() => {
+  if (!form.value.ramGb) return '-';
+  return `${form.value.ramGb}`;
+});
+
+const displayScreenSize = computed(() => {
+  if (!form.value.screenSizeInch) return '-';
+  return `${form.value.screenSizeInch}`;
+});
+
+const displayColor = computed(() => {
+  return displayValue(form.value.color);
+});
 
 onMounted(async () => {
   await fetchBrands();
@@ -240,6 +282,8 @@ onMounted(async () => {
             v-model="form.brand" 
             required
             :disabled="loading"
+            @blur="handleBlur('brand')"
+            @keydown="handleKeyDown($event, 'model')"
           >
             <option value="">Select</option>
             <option v-for="brand in brands" :key="brand.id" :value="brand.id.toString()">
@@ -256,6 +300,9 @@ onMounted(async () => {
             v-model="form.model" 
             type="text" 
             required 
+            maxlength="60"
+            @blur="handleBlur('model')"
+            @keydown="handleKeyDown($event, 'price')"
           />
         </div>
 
@@ -267,6 +314,8 @@ onMounted(async () => {
             type="number" 
             min="0"
             required 
+            @blur="handleBlur('price')"
+            @keydown="handleKeyDown($event, 'description')"
           />
         </div>
 
@@ -277,6 +326,8 @@ onMounted(async () => {
             v-model="form.description" 
             rows="3" 
             required
+            @blur="handleBlur('description')"
+            @keydown="handleKeyDown($event, 'ramGb')"
           ></textarea>
         </div>
 
@@ -287,6 +338,8 @@ onMounted(async () => {
             v-model="form.ramGb" 
             type="number" 
             min="0"
+            @blur="handleBlur('ramGb')"
+            @keydown="handleKeyDown($event, 'screenSizeInch')"
           />
         </div>
 
@@ -298,6 +351,8 @@ onMounted(async () => {
             type="number" 
             step="0.01" 
             min="0"
+            @blur="handleBlur('screenSizeInch')"
+            @keydown="handleKeyDown($event, 'storageGb')"
           />
         </div>
 
@@ -308,6 +363,8 @@ onMounted(async () => {
             v-model="form.storageGb" 
             type="number" 
             min="0"
+            @blur="handleBlur('storageGb')"
+            @keydown="handleKeyDown($event, 'color')"
           />
         </div>
 
@@ -317,6 +374,8 @@ onMounted(async () => {
             class="itbms-color w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500" 
             v-model="form.color" 
             type="text" 
+            @blur="handleBlur('color')"
+            @keydown="handleKeyDown($event, 'quantity')"
           />
         </div>
 
@@ -326,8 +385,10 @@ onMounted(async () => {
             class="itbms-quantity w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500" 
             v-model="form.quantity" 
             type="number" 
-            min="1"
+            min="0"
             required 
+            @blur="handleBlur('quantity')"
+            @keydown="handleKeyDown($event, 'save-button')"
           />
         </div>
 
@@ -339,7 +400,7 @@ onMounted(async () => {
             :disabled="!isFormValid || loading || (isEditMode ? !isFormChanged : false)"
             :class="[
               !isFormValid || (isEditMode && !isFormChanged)
-                ? 'bg-blue-300 text-white cursor-not-allowed'
+                ? 'bg-blue-300 text-white cursor-not-allowed disabled'
                 : 'bg-blue-500 text-white hover:bg-blue-600 focus:ring-blue-500'
             ]"
           >
