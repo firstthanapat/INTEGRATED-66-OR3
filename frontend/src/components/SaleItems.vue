@@ -49,9 +49,20 @@ watch(
   (newQuery) => {
     if (newQuery.message) {
       handleSaleItemAdded();
+      // Refresh the items list when we get a message
+      fetchItems();
     }
   },
   { immediate: true }
+);
+
+// Also watch for route path changes
+watch(
+  () => route.path,
+  () => {
+    // Refresh items when navigating back to this page
+    fetchItems();
+  }
 );
 
 onMounted(() => {

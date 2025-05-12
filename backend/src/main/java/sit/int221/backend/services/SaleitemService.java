@@ -60,30 +60,31 @@ public class SaleitemService {
     }
 
     public Saleitem updateSaleItem(Integer id, SaleitemRequestDTO request) {
-        // Check if sale item exists
-        Saleitem existingSaleitem = saleitemRepository.findById(id)
-                .orElseThrow(() -> new ItemNotFoundException("Sale item id " + id + " does not exist"));
-
-        // Check if brand exists
-        Brand brand = brandRepository.findById(request.getBrand().getId())
-                .orElseThrow(() -> new ItemNotFoundException("Brand id " + request.getBrand().getId() + " does not exist"));
-
-        // Update all editable fields while preserving createdOn
-        Instant createdOn = existingSaleitem.getCreatedOn();
-        existingSaleitem.setBrand(brand);
-        existingSaleitem.setModel(request.getModel());
-        existingSaleitem.setPrice(request.getPrice());
-        existingSaleitem.setDescription(request.getDescription());
-        existingSaleitem.setRamGb(request.getRamGb());    // Changed from setRam
-        existingSaleitem.setScreenSizeInch(BigDecimal.valueOf(request.getScreenSizeInch()));  // Changed from setScreenSize
-        existingSaleitem.setStorageGb(request.getStorageGb()); // Changed from setStorage
-        existingSaleitem.setColor(request.getColor());
-        existingSaleitem.setQuantity(request.getQuantity());
-        existingSaleitem.setCreatedOn(createdOn);
-        existingSaleitem.setUpdatedOn(Instant.now());
-
         try {
+            // Check if sale item exists
+            Saleitem existingSaleitem = saleitemRepository.findById(id)
+                    .orElseThrow(() -> new ItemNotFoundException("Sale item id " + id + " does not exist"));
+
+            // Check if brand exists
+            Brand brand = brandRepository.findById(request.getBrand().getId())
+                    .orElseThrow(() -> new ItemNotFoundException("Brand id " + request.getBrand().getId() + " does not exist"));
+
+            // Update all editable fields
+            existingSaleitem.setBrand(brand);
+            existingSaleitem.setModel(request.getModel());
+            existingSaleitem.setPrice(request.getPrice());
+            existingSaleitem.setDescription(request.getDescription());
+            existingSaleitem.setRamGb(request.getRamGb());
+            existingSaleitem.setScreenSizeInch(request.getScreenSizeInch() != null ? 
+                BigDecimal.valueOf(request.getScreenSizeInch()) : null);
+            existingSaleitem.setStorageGb(request.getStorageGb());
+            existingSaleitem.setColor(request.getColor());
+            existingSaleitem.setQuantity(request.getQuantity());
+            existingSaleitem.setUpdatedOn(Instant.now());
+
             return saleitemRepository.save(existingSaleitem);
+        } catch (ItemNotFoundException e) {
+            throw e;
         } catch (Exception e) {
             throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR,
                     "Failed to update sale item: " + e.getMessage());

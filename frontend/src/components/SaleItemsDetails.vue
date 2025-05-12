@@ -9,20 +9,40 @@ const item = ref(null);
 const error = ref(null);
 const notFound = ref(false);
 const showDeleteConfirm = ref(false);
+const successMessage = ref(null);
+
+const showTemporaryMessage = (message) => {
+  successMessage.value = message;
+  setTimeout(() => {
+    successMessage.value = null;
+  }, 3000); // หายไปหลังจาก 3 วินาที
+};
 
 const fetchItemById = async () => {
   try {
     error.value = null;
     notFound.value = false;
     const id = route.params.id;
+    
+    if (!id) {
+      throw new Error('No item ID provided');
+    }
+
     const result = await fetcher.saleitems.getSaleItemById(id);
-    if (!result || Object.keys(result).length === 0) {
+    
+    if (!result) {
+      throw new Error('Item not found');
+    }
+
+    if (Object.keys(result).length === 0) {
       notFound.value = true;
     } else {
       item.value = result;
     }
   } catch (err) {
+    console.error('Error fetching item:', err);
     notFound.value = true;
+    error.value = 'Failed to load item details. Please try again.';
   }
 };
 
@@ -31,6 +51,10 @@ const handleClose = () => {
 };
 
 onMounted(() => {
+  if (route.query.message) {
+    showTemporaryMessage(route.query.message);
+    router.replace({ query: { ...route.query, message: undefined } });
+  }
   fetchItemById();
 });
 
@@ -52,25 +76,36 @@ const confirmDelete = async () => {
       showDeleteConfirm.value = false;
       router.push({
         path: '/sale-items',
-        query: { message: 'Item deleted successfully' }
+        query: { message: 'The sale item has been deleted.' }
       });
     } else {
       throw new Error('Delete operation failed');
     }
   } catch (err) {
     console.error('fail to delete:', err);
-    error.value = 'Failed to delete item. Please try again.';
+    if (err.message.includes('404') || err.message.includes('not found')) {
+      error.value = 'The requested sale item does not exist.';
+      notFound.value = true;
+    } else {
+      error.value = 'Failed to delete item. Please try again.';
+    }
     showDeleteConfirm.value = false;
   }
 };
 const cancelDelete = () => {
   showDeleteConfirm.value = false;
 };
+
 </script>
 
 <template>
   <div class="container mx-auto px-4">
     <h1 class="text-3xl font-bold mb-8 text-center">ITB MShop</h1>
+
+    <!-- Success Message -->
+    <div v-if="successMessage" class="mb-4 p-4 bg-green-100 border border-green-400 text-green-700 rounded itbms-message">
+      {{ successMessage }}
+    </div>
 
     <div v-if="notFound" class="fixed inset-0 flex items-center justify-center bg-white bg-opacity-70 backdrop-blur-sm z-50">
       <div class="bg-[#e9d6ce] border border-black p-8 rounded shadow-lg flex flex-col items-center">
@@ -103,7 +138,7 @@ const cancelDelete = () => {
       <span>{{ item?.brandName }} {{ item?.model }} {{ item?.ramGb }}/{{ item?.storageGb }}GB {{ item?.color }}</span>
     </nav>
 
-    <div v-if="error" class="text-center text-red-500 text-xl py-20">
+    <div v-if="error" class="itbms-message  text-center text-red-500 text-xl py-20">
       {{ error }}
     </div>
 

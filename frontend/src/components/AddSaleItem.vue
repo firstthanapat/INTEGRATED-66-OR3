@@ -21,23 +21,16 @@ const form = ref({
   screenSizeInch: '',
   storageGb: '',
   color: '',
-  quantity: 1,
+  quantity: 0,
 });
 
 const originalForm = ref(null);
 
 const isFormValid = computed(() => {
-  const hasRequiredFields = form.value.brand && 
-                          form.value.model && 
-                          form.value.price && 
-                          form.value.description;
-  
-  // If we have required fields but no quantity, keep button disabled
-  if (hasRequiredFields && !form.value.quantity) {
-    return false;
-  }
-
-  return hasRequiredFields && form.value.quantity > 0;
+  return form.value.brand && 
+         form.value.model && 
+         form.value.price && 
+         form.value.description;
 });
 
 const normalizeForm = (form) => ({
@@ -53,13 +46,11 @@ const normalizeForm = (form) => ({
 });
 
 const isFormChanged = computed(() => {
+  // if (!originalForm.value) return true;
   if (!originalForm.value) return !isEditMode.value;
 
   const current = normalizeForm(form.value);
   const original = normalizeForm(originalForm.value);
-
-  // console.log('Current form:', current);
-  // console.log('Original form:', original);
 
   return JSON.stringify(current) !== JSON.stringify(original);
 });
@@ -85,13 +76,26 @@ const fetchSaleItem = async () => {
   try {
     loading.value = true;
     error.value = null;
+    
+    // รอให้ brands ถูกโหลดเสร็จก่อน
+    if (brands.value.length === 0) {
+      await fetchBrands();
+    }
+    
     const data = await fetcher.saleitems.getSaleItemById(route.params.id);
+    if (!data) {
+      throw new Error('Item not found');
+    }
 
     // Find brand id from brandName
     let brandId = '';
     if (data.brandName && brands.value.length > 0) {
       const found = brands.value.find(b => b.name === data.brandName);
-      if (found) brandId = found.id.toString();
+      if (found) {
+        brandId = found.id.toString();
+      } else {
+        console.warn('Brand not found:', data.brandName);
+      }
     }
 
     form.value = {
@@ -107,6 +111,8 @@ const fetchSaleItem = async () => {
     };
     originalForm.value = { ...form.value };
   } catch (err) {
+    console.error('Error fetching sale item:', err);
+    error.value = 'Failed to load sale item. Please try again.';
     router.push({ name: 'sale-items', query: { message: 'The requested sale item does not exist.' } });
   } finally {
     loading.value = false;
@@ -119,8 +125,15 @@ const goToSaleItems = () => {
 
 const addSaleItem = async (payload) => {
   try {
-    await fetcher.saleitems.addSaleItem(payload);
-    router.push({ name: 'sale-items', query: { message: 'The sale item has been successfully added.' } });
+    const response = await fetcher.saleitems.addSaleItem(payload);
+    if (response && response.id) {
+      router.push({ 
+        name: 'sale-items', 
+        query: { message: 'The sale item has been successfully added.' } 
+      });
+    } else {
+      throw new Error('No item ID returned from server');
+    }
   } catch (err) {
     throw new Error('Error adding sale item');
   }
@@ -129,7 +142,11 @@ const addSaleItem = async (payload) => {
 const updateSaleItem = async (id, payload) => {
   try {
     await fetcher.saleitems.updateSaleItem(id, payload);
-    router.push({ name: 'sale-items', query: { message: 'The sale item has been updated.' } });
+    router.push({ 
+      name: 'sale-item-details', 
+      params: { id }, 
+      query: { message: 'The sale item has been updated.' } 
+    });
   } catch (err) {
     throw new Error('Error updating sale item');
   }
@@ -146,7 +163,7 @@ const handleSave = async () => {
       color: form.value.color.trim(),
       price: parseInt(form.value.price),
       ramGb: form.value.ramGb ? parseInt(form.value.ramGb) : null,
-      screenSizeInch: form.value.screenSizeInch ? parseFloat(form.value.screenSizeInch) : null,
+      screenSizeInch: form.value.screenSizeInch ? Number(form.value.screenSizeInch) : null,
       storageGb: form.value.storageGb ? parseInt(form.value.storageGb) : null,
       quantity: parseInt(form.value.quantity) || 1,
       brand: {
@@ -205,24 +222,24 @@ const displayValue = (value) => {
   return value;
 };
 
-// const displayStorage = computed(() => {
-//   if (!form.value.storageGb) return '-';
-//   return `${form.value.storageGb} GB`;
-// });
+const displayStorage = computed(() => {
+  if (!form.value.storageGb) return '-';
+  return `${form.value.storageGb} GB`;
+});
 
-// const displayRam = computed(() => {
-//   if (!form.value.ramGb) return '-';
-//   return `${form.value.ramGb}`;
-// });
+const displayRam = computed(() => {
+  if (!form.value.ramGb) return '-';
+  return `${form.value.ramGb}`;
+});
 
-// const displayScreenSize = computed(() => {
-//   if (!form.value.screenSizeInch) return '-';
-//   return `${form.value.screenSizeInch}`;
-// });
+const displayScreenSize = computed(() => {
+  if (!form.value.screenSizeInch) return '-';
+  return `${form.value.screenSizeInch}`;
+});
 
-// const displayColor = computed(() => {
-//   return displayValue(form.value.color);
-// });
+const displayColor = computed(() => {
+  return displayValue(form.value.color);
+});
 
 onMounted(async () => {
   await fetchBrands();
@@ -250,7 +267,7 @@ onMounted(async () => {
       <span v-else>New Sale Item</span>
     </div>
 
-    <div v-if="error" class="text-red-500 text-center mb-4">{{ error }}</div>
+    <div v-if="error" class="text-red-500 text-center mb-4 itbms-message">{{ error }}</div>
 
     <div class="grid grid-cols-3 gap-6">
       <!-- Main image area -->

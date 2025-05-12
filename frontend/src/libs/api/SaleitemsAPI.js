@@ -88,6 +88,9 @@ export default class SaleItemsAPI {
             const response = await fetch(`${this.baseUrl}/v1/sale-items/${id}`, {
                 method: 'DELETE',
             });
+            if (response.status === 404) {
+                throw new Error('404 - Sale item not found');
+            }
             if (!response.ok) {
                 throw new Error('Failed to delete sale item');
             }
