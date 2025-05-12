@@ -26,4 +26,7 @@ public class SaleitemRequestDTO {
     public void setColor(String color) {
         this.color = color != null ? color.trim() : null;
     }
+    public void setQuantity(Integer quantity) {
+        this.quantity = quantity != null && quantity >= 0 ? quantity : 1;
+    }
 } 

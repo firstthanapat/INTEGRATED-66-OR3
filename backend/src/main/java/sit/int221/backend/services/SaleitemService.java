@@ -8,6 +8,8 @@ import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import sit.int221.backend.dtos.SaleitemRequestDTO;
@@ -43,6 +45,7 @@ public class SaleitemService {
                 .orElseThrow(() -> new ItemNotFoundException("Sale item id " + id + " does not exist"));
     }
 
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
     public Saleitem createSaleItem(SaleitemRequestDTO request) {
         try {
             Brand brand = brandRepository.findById(request.getBrand().getId())
@@ -52,6 +55,11 @@ public class SaleitemService {
             saleitem.setBrand(brand);
             saleitem.setCreatedOn(Instant.now());
             saleitem.setUpdatedOn(Instant.now());
+            
+            // Convert empty string to null for color
+            if (saleitem.getColor() != null && saleitem.getColor().trim().isEmpty()) {
+                saleitem.setColor(null);
+            }
 
             return saleitemRepository.save(saleitem);
         } catch (Exception e) {
@@ -74,12 +82,31 @@ public class SaleitemService {
             existingSaleitem.setModel(request.getModel());
             existingSaleitem.setPrice(request.getPrice());
             existingSaleitem.setDescription(request.getDescription());
-            existingSaleitem.setRamGb(request.getRamGb());
-            existingSaleitem.setScreenSizeInch(request.getScreenSizeInch() != null ? 
-                BigDecimal.valueOf(request.getScreenSizeInch()) : null);
-            existingSaleitem.setStorageGb(request.getStorageGb());
-            existingSaleitem.setColor(request.getColor());
-            existingSaleitem.setQuantity(request.getQuantity());
+
+            // Set RAM to 0 if it's null
+            existingSaleitem.setRamGb(request.getRamGb() != null ? request.getRamGb() : 0);
+
+            // Set Screen size to 0 if it's null
+            existingSaleitem.setScreenSizeInch(request.getScreenSizeInch() != null ?
+                    BigDecimal.valueOf(request.getScreenSizeInch()) : BigDecimal.ZERO);
+
+            // Set Storage to 0 if it's null
+            existingSaleitem.setStorageGb(request.getStorageGb() != null ? request.getStorageGb() : 0);
+
+            // Convert empty string to null for color
+            String color = request.getColor();
+            if (color != null && color.trim().isEmpty()) {
+                color = null;
+            }
+            existingSaleitem.setColor(color);
+
+            // Set quantity to 1 if less than or equal to 0
+            Integer quantity = request.getQuantity();
+            if (quantity == null || quantity <= 0) {
+                quantity = 1;
+            }
+            existingSaleitem.setQuantity(quantity);
+
             existingSaleitem.setUpdatedOn(Instant.now());
 
             return saleitemRepository.save(existingSaleitem);
@@ -91,13 +118,12 @@ public class SaleitemService {
         }
     }
 
+
     public void deleteSaleItemById(Integer id) {
     Saleitem saleitem = saleitemRepository.findById(id)
         .orElseThrow(() -> new ItemNotFoundException("Sale item with id " + id + " not found"));
     saleitemRepository.delete(saleitem);
 }
-
-
 
 
 }

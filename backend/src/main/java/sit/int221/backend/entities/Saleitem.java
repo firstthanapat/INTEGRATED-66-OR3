@@ -1,11 +1,10 @@
 package sit.int221.backend.entities;
 
 import jakarta.persistence.*;
+import jakarta.persistence.Table;
 import lombok.Getter;
 import lombok.Setter;
-import org.hibernate.annotations.ColumnDefault;
-import org.hibernate.annotations.OnDelete;
-import org.hibernate.annotations.OnDeleteAction;
+import org.hibernate.annotations.*;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -52,11 +51,13 @@ public class Saleitem {
     private Integer quantity;
 
 
+
+    @CreationTimestamp
     @Column(name = "createdOn", nullable = false, insertable = false, updatable = false)
     private Instant createdOn;
 
-   
-    @Column(name = "updatedOn", nullable = false, insertable = false, updatable = false)
+    @UpdateTimestamp
+    @Column(name = "updatedOn", nullable = false, insertable = false)
     private Instant updatedOn;
 
 }

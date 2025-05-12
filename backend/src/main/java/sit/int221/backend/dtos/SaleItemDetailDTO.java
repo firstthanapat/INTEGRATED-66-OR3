@@ -21,4 +21,7 @@ public class SaleItemDetailDTO {
     private Instant createdOn;
     private Instant updatedOn;
 
+    public void setQuantity(Integer quantity) {
+        this.quantity = quantity != null && quantity >= 0 ? quantity : 1;
+    }
 }

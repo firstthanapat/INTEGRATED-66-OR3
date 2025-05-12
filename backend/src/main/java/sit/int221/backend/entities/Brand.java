@@ -4,6 +4,8 @@ import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
 import org.hibernate.annotations.ColumnDefault;
+import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.UpdateTimestamp;
 
 import java.time.Instant;
 
@@ -31,11 +33,12 @@ public class Brand {
     private String countryOfOrigin;
 
 
+    @CreationTimestamp
     @Column(name = "createdOn", nullable = false, insertable = false, updatable = false)
     private Instant createdOn;
 
-
-    @Column(name = "updatedOn", nullable = false, insertable = false, updatable = false)
+    @UpdateTimestamp
+    @Column(name = "updatedOn", nullable = false, insertable = false)
     private Instant updatedOn;
 
 }
