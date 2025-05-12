@@ -45,6 +45,32 @@ public class SaleitemService {
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public Saleitem createSaleItem(SaleitemRequestDTO request) {
         try {
+            // Manual validation for required fields
+            if (request.getModel() == null || request.getModel().trim().isEmpty()) {
+                throw new SaleItemCreateException("Model is required");
+            }
+            if (request.getBrand() == null || request.getBrand().getId() == null) {
+                throw new SaleItemCreateException("Brand is required");
+            }
+            if (request.getDescription() == null || request.getDescription().trim().isEmpty()) {
+                throw new SaleItemCreateException("Description is required");
+            }
+            if (request.getPrice() == null || request.getPrice() < 0) {
+                throw new SaleItemCreateException("Price is required and must be >= 0");
+            }
+            if (request.getQuantity() != null && request.getQuantity() < 0) {
+                throw new SaleItemCreateException("Quantity must be >= 0");
+            }
+            if (request.getRamGb() != null && request.getRamGb() < 0) {
+                throw new SaleItemCreateException("RAM must be >= 0");
+            }
+            if (request.getStorageGb() != null && request.getStorageGb() < 0) {
+                throw new SaleItemCreateException("Storage must be >= 0");
+            }
+            if (request.getScreenSizeInch() != null && request.getScreenSizeInch() < 0) {
+                throw new SaleItemCreateException("Screen size must be >= 0");
+            }
+
             Brand brand = brandRepository.findById(request.getBrand().getId())
                     .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Brand not found"));
 
@@ -59,6 +85,8 @@ public class SaleitemService {
             }
 
             return saleitemRepository.save(saleitem);
+        } catch (SaleItemCreateException e) {
+            throw e;
         } catch (Exception e) {
             throw new SaleItemCreateException("Failed to create sale item: " + e.getMessage());
         }
