@@ -20,9 +20,6 @@ import sit.int221.backend.exceptions.SaleItemCreateException;
 import sit.int221.backend.repositories.BrandRepository;
 import sit.int221.backend.repositories.SaleitemRepository;
 
-
-
-
 @Service
 public class SaleitemService {
     @Autowired
@@ -55,7 +52,7 @@ public class SaleitemService {
             saleitem.setBrand(brand);
             saleitem.setCreatedOn(Instant.now());
             saleitem.setUpdatedOn(Instant.now());
-            
+
             // Convert empty string to null for color
             if (saleitem.getColor() != null && saleitem.getColor().trim().isEmpty()) {
                 saleitem.setColor(null);
@@ -75,7 +72,8 @@ public class SaleitemService {
 
             // Check if brand exists
             Brand brand = brandRepository.findById(request.getBrand().getId())
-                    .orElseThrow(() -> new ItemNotFoundException("Brand id " + request.getBrand().getId() + " does not exist"));
+                    .orElseThrow(() -> new ItemNotFoundException(
+                            "Brand id " + request.getBrand().getId() + " does not exist"));
 
             // Update all editable fields
             existingSaleitem.setBrand(brand);
@@ -83,15 +81,30 @@ public class SaleitemService {
             existingSaleitem.setPrice(request.getPrice());
             existingSaleitem.setDescription(request.getDescription());
 
-            // Set RAM to 0 if it's null
-            existingSaleitem.setRamGb(request.getRamGb() != null ? request.getRamGb() : 0);
+            // Set RAM to 0 if null or less than 0
+            Integer ramGb = request.getRamGb();
+            if (ramGb != null && ramGb >= 0) {
+                existingSaleitem.setRamGb(ramGb);
+            } else {
+                existingSaleitem.setRamGb(null);
+            }
 
-            // Set Screen size to 0 if it's null
-            existingSaleitem.setScreenSizeInch(request.getScreenSizeInch() != null ?
-                    BigDecimal.valueOf(request.getScreenSizeInch()) : BigDecimal.ZERO);
+            // Set Screen size to null if null or less than 0
+            Double screenSize = request.getScreenSizeInch();
+            if (screenSize == null || screenSize < 0) {
+                existingSaleitem.setScreenSizeInch(null);
+            } else {
+                existingSaleitem.setScreenSizeInch(BigDecimal.valueOf(screenSize));
+            }
 
-            // Set Storage to 0 if it's null
-            existingSaleitem.setStorageGb(request.getStorageGb() != null ? request.getStorageGb() : 0);
+
+            // Set Storage to 0 if null or less than 0
+            Integer storageGb = request.getStorageGb();
+            if (storageGb != null && storageGb >= 0) {
+                existingSaleitem.setStorageGb(storageGb);
+            } else {
+                existingSaleitem.setStorageGb(null);
+            }
 
             // Convert empty string to null for color
             String color = request.getColor();
@@ -101,11 +114,9 @@ public class SaleitemService {
             existingSaleitem.setColor(color);
 
             // Set quantity to 1 if less than or equal to 0
-            Integer quantity = request.getQuantity();
-            if (quantity == null || quantity <= 0) {
-                quantity = 1;
-            }
-            existingSaleitem.setQuantity(quantity);
+            Integer quantity = request.getQuantity();  // ไม่ต้องตรวจสอบค่า quantity ที่นี่แล้ว
+            existingSaleitem.setQuantity(quantity);  // ตั้งค่าตรงๆ เลย
+
 
             existingSaleitem.setUpdatedOn(Instant.now());
 
@@ -118,12 +129,10 @@ public class SaleitemService {
         }
     }
 
-
     public void deleteSaleItemById(Integer id) {
-    Saleitem saleitem = saleitemRepository.findById(id)
-        .orElseThrow(() -> new ItemNotFoundException("Sale item with id " + id + " not found"));
-    saleitemRepository.delete(saleitem);
-}
-
+        Saleitem saleitem = saleitemRepository.findById(id)
+                .orElseThrow(() -> new ItemNotFoundException("Sale item with id " + id + " not found"));
+        saleitemRepository.delete(saleitem);
+    }
 
 }

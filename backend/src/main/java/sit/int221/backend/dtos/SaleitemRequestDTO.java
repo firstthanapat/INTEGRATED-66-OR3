@@ -27,6 +27,7 @@ public class SaleitemRequestDTO {
         this.color = color != null ? color.trim() : null;
     }
     public void setQuantity(Integer quantity) {
-        this.quantity = quantity != null && quantity >= 0 ? quantity : 1;
+        this.quantity = (quantity != null && quantity >= 0) ? quantity : 1; // ถ้าค่า quantity เป็น null หรือ < 0 ให้ตั้งค่าเป็น 1
     }
+
 } 
