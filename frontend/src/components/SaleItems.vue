@@ -74,7 +74,7 @@ onMounted(() => {
   <div class="p-6 max-w-6xl mx-auto">
     <!-- Header + Add Button -->
     <div class="flex flex-col items-start mb-8">
-      <h1 class="text-3xl font-bold mb-4">ITB MShop</h1>
+      <!-- <h1 class="text-3xl font-bold mb-4">ITB MShop</h1> -->
 
        <!-- Success Message -->
     <div v-if="successMessage" class="mb-4 p-4 bg-green-100 border border-green-400 text-green-700 rounded  itbms-message">
