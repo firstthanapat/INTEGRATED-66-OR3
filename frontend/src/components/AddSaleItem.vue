@@ -21,7 +21,7 @@ const form = ref({
   screenSizeInch: '',
   storageGb: '',
   color: '',
-  quantity: 0,
+  quantity: 1,
 });
 
 const originalForm = ref(null);
@@ -194,7 +194,7 @@ function resetForm() {
     screenSizeInch: '',
     storageGb: '',
     color: '',
-    quantity: 0,
+    quantity: 1,
   };
   originalForm.value = null;
 }
@@ -402,7 +402,7 @@ onMounted(async () => {
             class="itbms-quantity w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500" 
             v-model="form.quantity" 
             type="number" 
-            min="0"
+            min="1"
             required 
             @blur="handleBlur('quantity')"
             @keydown="handleKeyDown($event, 'save-button')"
