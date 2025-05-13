@@ -215,32 +215,6 @@ const handleKeyDown = (event, nextField) => {
   }
 };
 
-const displayValue = (value) => {
-  if (value === null || value === undefined || value === '') {
-    return '-';
-  }
-  return value;
-};
-
-const displayStorage = computed(() => {
-  if (!form.value.storageGb) return '-';
-  return `${form.value.storageGb} GB`;
-});
-
-const displayRam = computed(() => {
-  if (!form.value.ramGb) return '-';
-  return `${form.value.ramGb}`;
-});
-
-const displayScreenSize = computed(() => {
-  if (!form.value.screenSizeInch) return '-';
-  return `${form.value.screenSizeInch}`;
-});
-
-const displayColor = computed(() => {
-  return displayValue(form.value.color);
-});
-
 onMounted(async () => {
   await fetchBrands();
   if (isEditMode.value) {
