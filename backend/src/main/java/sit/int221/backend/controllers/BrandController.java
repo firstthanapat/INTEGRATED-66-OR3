@@ -34,6 +34,12 @@ public class BrandController {
                 .map(brand -> modelMapper.map(brand, BrandDTO.class))
                 .toList();
     }
+    @GetMapping("/v1/brands/all")
+    public List<BrandbyIdDTO> getAllBrandsField() {
+        return brandService.getAllBrands().stream()
+                .map(brand -> modelMapper.map(brand, BrandbyIdDTO.class))
+                .toList();
+    }
     @GetMapping("/v1/brands/{id}")
     public BrandbyIdDTO getBrandById(@PathVariable Integer id) {
         return modelMapper.map(brandService.getBrandById(id), BrandbyIdDTO.class);
