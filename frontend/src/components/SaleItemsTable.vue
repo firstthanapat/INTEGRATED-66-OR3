@@ -10,7 +10,7 @@ const fetchItems = async () => {
   loading.value = true;
   error.value = null;
   try {
-    items.value = await fetcher.saleitems.getSaleItems();
+    items.value = await fetcher.saleitems.getSaleItemsList();
   } catch (err) {
     error.value = 'Failed to fetch sale items';
   } finally {

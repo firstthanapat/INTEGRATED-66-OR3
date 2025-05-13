@@ -38,6 +38,12 @@ public class SaleitemController {
         Saleitem saleitem = saleitemService.getSaleItemById(id);
         return modelMapper.map(saleitem, SaleItemDetailDTO.class);
     }
+    @GetMapping("/v1/sale-items/list")
+    public List<SaleItemDetailDTO> getAllSaleitemList() {
+        return saleitemService.getAllSaleitem().stream()
+                .map(item -> modelMapper.map(item, SaleItemDetailDTO.class))
+                .toList();
+    }
     @PostMapping("/v1/sale-items")
     public ResponseEntity<SaleItemDetailDTO> createSaleItem(@RequestBody SaleitemRequestDTO saleitemRequestDTO) {
         Saleitem savedSaleitem = saleitemService.createSaleItem(saleitemRequestDTO);

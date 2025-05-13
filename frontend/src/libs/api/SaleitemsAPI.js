@@ -16,6 +16,20 @@ export default class SaleItemsAPI {
         }
     }
 
+     async getSaleItemsList() {
+        try {
+            const response = await fetch(`${this.baseUrl}/v1/sale-items/list`);
+            if (!response.ok) {
+                throw new Error('Failed to fetch sale items');
+            }
+            const data = await response.json();
+            return data;
+        } catch (error) {
+            console.error('Error fetching sale items:', error);
+            throw error;
+        }
+    }
+
     async getSaleItemById(id) {
         try {
             const response = await fetch(`${this.baseUrl}/v1/sale-items/${id}`);
