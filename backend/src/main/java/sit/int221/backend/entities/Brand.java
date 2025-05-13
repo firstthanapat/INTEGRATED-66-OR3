@@ -27,7 +27,7 @@ public class Brand {
 
     @ColumnDefault("1")
     @Column(name = "isActive", nullable = false)
-    private Boolean isActive = false;
+    private Boolean isActive = true;
 
     @Column(name = "countryOfOrigin", length = 80)
     private String countryOfOrigin;
