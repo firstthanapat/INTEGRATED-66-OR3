@@ -28,10 +28,14 @@ onMounted(() => {
  
 <template>
   <div class="max-w-6xl mx-auto mt-8">
-    <div class="flex justify-between items-center mb-6">
-      <h1 class="text-2xl font-bold text-gray-800">Brand Management</h1>
-      <button class="bg-blue-600 text-white px-4 py-2 rounded shadow hover:bg-blue-700 transition">Add Brand</button>
-    </div>
+   <div class="flex items-center justify-between mb-6">
+  <p class="text-xl font-bold text-gray-800">
+    <router-link to="/sale-items/list" class="text-blue-600 hover:underline">Home</router-link>&gt;Brand Management
+  </p>
+  <button class="bg-blue-600 text-white px-4 py-2 rounded shadow hover:bg-blue-700 transition">Add Brand</button>
+</div>
+
+
     
     <div v-if="loading" class="text-center py-8 text-blue-600 font-semibold">Loading...</div>
     <div v-else-if="error" class="text-center py-8 text-red-500 font-semibold">{{ error }}</div>
