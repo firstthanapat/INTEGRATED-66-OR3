@@ -200,7 +200,9 @@ function resetForm() {
 }
 
 const handleBlur = (field) => {
-  if (typeof form.value[field] === 'string') {
+  if (field === 'quantity') {
+    form.value[field] = form.value[field] ? parseInt(form.value[field]) : 1;
+  } else if (typeof form.value[field] === 'string') {
     form.value[field] = form.value[field].trim();
   }
 };
@@ -380,6 +382,7 @@ onMounted(async () => {
             required 
             @blur="handleBlur('quantity')"
             @keydown="handleKeyDown($event, 'save-button')"
+            @focus="form.quantity = ''"
           />
         </div>
 
