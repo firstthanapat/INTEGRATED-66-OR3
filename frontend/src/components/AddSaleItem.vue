@@ -124,6 +124,10 @@ const goToSaleItems = () => {
   router.push('/sale-items');
 };
 
+const goToSaleItemDetails = () => {
+  router.push({ name: 'sale-item-details', params: { id: route.params.id } });
+};
+
 const addSaleItem = async (payload) => {
   try {
     const response = await fetcher.saleitems.addSaleItem(payload);
@@ -240,7 +244,7 @@ onMounted(async () => {
         <button class="itbms-home-button text-blue-500 underline" @click="goToSaleItems">Home</button>
         <span>&gt;</span>
         <template v-if="isEditMode">
-          <button class="itbms-back-button text-blue-500 underline" @click="goToSaleItems">{{ form.brand ? brands.find(b => b.id.toString() === form.brand)?.name : '' }} {{ form.model }} {{ form.ramGb }}/{{ form.storageGb }}GB {{ form.color }}</button>
+          <button class="itbms-back-button text-blue-500 underline" @click="goToSaleItemDetails">{{ form.brand ? brands.find(b => b.id.toString() === form.brand)?.name : '' }} {{ form.model }} {{ form.ramGb }}/{{ form.storageGb }}GB {{ form.color }}</button>
         </template>
         <span v-else>New Sale Item</span>
       </div>
@@ -363,21 +367,6 @@ onMounted(async () => {
             />
           </div>
 
-<<<<<<< Updated upstream
-        <div>
-          <label class="block text-sm font-medium text-gray-700 mb-1" for="quantity">Quantity <span class="text-red-500">*</span></label>
-          <input 
-            class="itbms-quantity w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500" 
-            v-model="form.quantity" 
-            type="number" 
-            min="1"
-            required 
-            @blur="handleBlur('quantity')"
-            @keydown="handleKeyDown($event, 'save-button')"
-            @focus="form.quantity = ''"
-          />
-        </div>
-=======
           <div>
             <label class="block text-sm font-medium text-gray-700 mb-1" for="color">Color</label>
             <input 
@@ -388,7 +377,6 @@ onMounted(async () => {
               @keydown="handleKeyDown($event, 'quantity')"
             />
           </div>
->>>>>>> Stashed changes
 
           <div>
             <label class="block text-sm font-medium text-gray-700 mb-1" for="quantity">Quantity <span class="text-red-500">*</span></label>
