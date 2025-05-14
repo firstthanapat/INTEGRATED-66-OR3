@@ -28,4 +28,26 @@ export default class BrandsAPI {
             throw error;
         }
     }
+
+    async createBrand(data) {
+    try {
+        const response = await fetch(`${this.baseUrl}/v1/brands`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(data)
+        });
+
+        if (!response.ok) {
+            const errorData = await response.json();
+            throw new Error(errorData.message || 'Failed to create brand');
+        }
+
+        return await response.json(); // หรือ return true ถ้าไม่ต้องการ response
+    } catch (error) {
+        console.error('Error creating brand:', error);
+        throw error;
+    }
+    }
 }
