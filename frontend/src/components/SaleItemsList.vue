@@ -33,7 +33,10 @@ const addSaleItem = () => {
 };
 
 const editSaleItem = (id) => {
-  router.push(`/sale-items/${id}/edit`);
+  router.push({
+    path: `/sale-items/${id}/edit`,
+    query: { from: 'list' }
+  });
 };
 
 const confirmDelete = (item) => {

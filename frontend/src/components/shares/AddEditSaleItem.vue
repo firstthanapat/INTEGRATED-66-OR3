@@ -124,7 +124,11 @@ const handleGoBack = () => {
   if (route.query.from === 'list') {
     router.push('/sale-items/list');
   } else {
-    router.push('/sale-items');
+    if (isEditMode.value) {
+      goToSaleItemDetails();
+    } else {
+      router.push('/sale-items');
+    }
   }
 };
 
@@ -159,11 +163,19 @@ const addSaleItem = async (payload) => {
 const updateSaleItem = async (id, payload) => {
   try {
     await fetcher.saleitems.updateSaleItem(id, payload);
-    router.push({ 
-      name: 'sale-item-details', 
-      params: { id }, 
-      query: { message: 'The sale item has been updated.' } 
-    });
+    // เช็คว่ามี query from=list มาจากหน้า list หรือไม่
+    if (route.query.from === 'list') {
+      router.push({ 
+        path: '/sale-items/list', 
+        query: { message: 'The sale item has been updated.' } 
+      });
+    } else {
+      router.push({ 
+        name: 'sale-item-details', 
+        params: { id }, 
+        query: { message: 'The sale item has been updated.' } 
+      });
+    }
   } catch (err) {
     throw new Error('Error updating sale item');
   }
