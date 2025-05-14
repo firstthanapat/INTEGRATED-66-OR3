@@ -25,7 +25,7 @@ const fetchItems = async () => {
 };
 
 const addBrand = () => {
-  router.push('/sale-items/list/brand');
+  router.push('/sale-items/list/brands');
 };
 
 const addSaleItem = () => {

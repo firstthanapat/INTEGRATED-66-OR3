@@ -50,4 +50,24 @@ export default class BrandsAPI {
         throw error;
     }
     }
+    async updateBrand(id, data) {
+        try {
+            const response = await fetch(`${this.baseUrl}/v1/brands/${id}`, {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(data)
+            });
+
+            if (!response.ok) {
+                throw new Error('Failed to update brand');
+            }
+            return await response.json();
+        } catch (error) {
+            console.error('Error updating brand:', error);
+            throw error;
+        }
+    }
+
 }

@@ -2,14 +2,12 @@
 import { ref, onMounted } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import fetcher from '@/libs/fetcher';
-import BrandForm from '@/components/brands/BrandForm.vue';
 
 const router = useRouter();
 const route = useRoute();
 const brands = ref([]);
 const loading = ref(false);
 const error = ref(null);
-const showForm = ref(false);
 const successMessage = ref(null);
 
 const showTemporaryMessage = (message) => {
@@ -32,16 +30,8 @@ const fetchBrands = async () => {
   }
 };
 
-const addBrand = async (data) => {
-  try {
-    await fetcher.brands.createBrand(data);
-    showForm.value = false;
-    await fetchBrands();
-    showTemporaryMessage('Brand has been successfully added.');
-  } catch (err) {
-    console.error('Failed to create brand:', err);
-    error.value = 'Failed to create brand';
-  }
+const handleAddNew = () => {
+  router.push('/sale-items/brands/add');
 };
 
 onMounted(() => {
@@ -84,7 +74,7 @@ onMounted(() => {
         <router-link to="/sale-items/list" class="text-blue-600 hover:underline">Sale Items List</router-link>&gt;Brand Management
       </p>
       <button
-        @click="showForm = true"
+        @click="handleAddNew"
         class="bg-blue-600 text-white px-4 py-2 rounded shadow hover:bg-blue-700 transition"
       >
         Add Brand
@@ -115,13 +105,19 @@ onMounted(() => {
             <td class="py-2 px-3">{{ brand.createdOn }}</td>
             <td class="py-2 px-3">{{ brand.updatedOn }}</td>
             <td class="py-2 px-3 flex gap-2 justify-center">
-              <button class="inline-flex items-center px-4 py-2 text-sm font-medium rounded-md text-white bg-blue-500 hover:bg-blue-600 shadow-md hover:shadow-lg transition-all duration-200">
+              <button 
+                @click="handleEdit(brand.id)"
+                class="inline-flex items-center px-4 py-2 text-sm font-medium rounded-md text-white bg-blue-500 hover:bg-blue-600 shadow-md hover:shadow-lg transition-all duration-200"
+              >
                 <svg class="h-4 w-4 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
                 </svg>
                 Edit
               </button>
-              <button class="inline-flex items-center px-4 py-2 text-sm font-medium rounded-md text-white bg-red-500 hover:bg-red-600 shadow-md hover:shadow-lg transition-all duration-200">
+              <button 
+                @click="handleDelete(brand.id)"
+                class="inline-flex items-center px-4 py-2 text-sm font-medium rounded-md text-white bg-red-500 hover:bg-red-600 shadow-md hover:shadow-lg transition-all duration-200"
+              >
                 <svg class="h-4 w-4 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
                 </svg>
@@ -133,9 +129,6 @@ onMounted(() => {
       </table>
       <div v-if="brands.length === 0" class="text-center text-gray-400 py-8">No brands found.</div>
     </div>
-
-    <!-- Add Brand Modal -->
-    <BrandForm v-if="showForm" @submit="addBrand" @cancel="showForm = false" />
   </div>
 </template>
 
