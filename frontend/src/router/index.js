@@ -1,9 +1,9 @@
 import { createRouter, createWebHistory } from 'vue-router';
 import LoadingPage from '../views/Home.vue';
-import SaleItems from '../components/SaleItems.vue';
-import SaleItemsDetails from '@/components/SaleItemsDetails.vue';
-import AddSaleItem from '@/components/AddSaleItem.vue';
-import SaleItemsTable from '@/components/SaleItemsTable.vue';
+import SaleItems from '../components/SaleItemsGallery.vue';
+import SaleItemsDetails from '@/components/shares/SaleItemsDetails.vue';
+import AddSaleItem from '@/components/shares/AddEditSaleItem.vue';
+import SaleItemsList from '@/components/SaleItemsList.vue';
 import BrandList from '@/components/BrandList.vue';
 
 const router = createRouter({
@@ -14,7 +14,7 @@ const router = createRouter({
     { path: '/sale-items/:id', name: 'sale-item-details', component: SaleItemsDetails },
     { path: '/sale-items/add', name: 'add-sale-item', component: AddSaleItem },
     { path: '/sale-items/:id/edit', name: 'edit-sale-item', component: AddSaleItem },
-    { path: '/sale-items/list', name: 'list-sale-item', component: SaleItemsTable },
+    { path: '/sale-items/list', name: 'list-sale-item', component: SaleItemsList },
     { path: '/sale-items/list/brand', name: 'list-brand-item', component: BrandList}
   ]
 });

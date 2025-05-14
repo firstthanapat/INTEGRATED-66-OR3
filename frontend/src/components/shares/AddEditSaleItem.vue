@@ -60,7 +60,7 @@ const fetchBrands = async () => {
   try {
     loading.value = true;
     error.value = null;
-    const data = await fetcher.saleitems.getBrands();
+    const data = await fetcher.brands.getBrands();
     brands.value = data.sort((a, b) =>
       a.name.localeCompare(b.name, undefined, { sensitivity: 'base' })
     );
@@ -120,8 +120,12 @@ const fetchSaleItem = async () => {
   }
 };
 
-const goToSaleItems = () => {
-  router.push('/sale-items');
+const handleGoBack = () => {
+  if (route.query.from === 'list') {
+    router.push('/sale-items/list');
+  } else {
+    router.push('/sale-items');
+  }
 };
 
 const goToSaleItemDetails = () => {
@@ -129,20 +133,28 @@ const goToSaleItemDetails = () => {
 };
 
 const addSaleItem = async (payload) => {
-  try {
-    const response = await fetcher.saleitems.addSaleItem(payload);
-    if (response && response.id) {
-      router.push({ 
-        name: 'sale-items', 
-        query: { message: 'The sale item has been successfully added.' } 
-      });
-    } else {
-      throw new Error('No item ID returned from server');
-    }
-  } catch (err) {
-    throw new Error('Error adding sale item');
-  }
-};
+     try {
+       const response = await fetcher.saleitems.addSaleItem(payload);
+       if (response && response.id) {
+         // เช็คว่ามี query from=list มาจากหน้า list หรือไม่
+         if (route.query.from === 'list') {
+           router.push({ 
+             path: '/sale-items/list', 
+             query: { message: 'The sale item has been successfully added.' } 
+           });
+         } else {
+           router.push({ 
+             name: 'sale-items', 
+             query: { message: 'The sale item has been successfully added.' } 
+           });
+         }
+       } else {
+         throw new Error('No item ID returned from server');
+       }
+     } catch (err) {
+       throw new Error('Error adding sale item');
+     }
+   };
 
 const updateSaleItem = async (id, payload) => {
   try {
@@ -241,7 +253,7 @@ onMounted(async () => {
 
       <!-- Breadcrumb -->
       <div class="flex items-center space-x-2 text-gray-700 mb-4">
-        <button class="itbms-home-button text-blue-500 underline" @click="goToSaleItems">Home</button>
+        <button class="itbms-home-button text-blue-500 underline" @click="handleGoBack">{{route.query.from === 'list' ? 'Sale Items List' : 'Home'}}</button>
         <span>&gt;</span>
         <template v-if="isEditMode">
           <button class="itbms-back-button text-blue-500 underline" @click="goToSaleItemDetails">{{ form.brand ? brands.find(b => b.id.toString() === form.brand)?.name : '' }} {{ form.model }} {{ form.ramGb }}/{{ form.storageGb }}GB {{ form.color }}</button>
@@ -408,7 +420,7 @@ onMounted(async () => {
             <button 
               class="itbms-cancel-button px-6 py-2 bg-gray-300 text-gray-700 rounded-md hover:bg-gray-400 focus:outline-none focus:ring-2 focus:ring-gray-500 focus:ring-offset-2 transition-colors" 
               type="button" 
-              @click="goToSaleItems"
+              @click="handleGoBack"
             >
               Cancel
             </button>
