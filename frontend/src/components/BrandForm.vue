@@ -1,6 +1,57 @@
+<script setup>
+import { ref, watch, computed } from 'vue';
+
+const props = defineProps({
+  brand: {
+    type: Object,
+    default: null
+  }
+});
+const emit = defineEmits(['submit', 'cancel']);
+
+const isEdit = computed(() => !!props.brand);
+
+const form = ref({
+  name: '',
+  websiteUrl: '',
+  countryOfOrigin: '',
+  isActive: true
+});
+
+// เมื่อรับข้อมูล brand เข้ามา ให้เติมลง form
+watch(
+  () => props.brand,
+  (val) => {
+    if (val) {
+      form.value = {
+        name: val.name || '',
+        websiteUrl: val.websiteUrl || '',
+        countryOfOrigin: val.countryOfOrigin || '',
+        isActive: val.isActive ?? true
+      };
+    }
+  },
+  { immediate: true }
+);
+
+const submit = () => {
+  if (!form.value.name.trim()) {
+    alert('Brand name is required');
+    return;
+  }
+
+  emit('submit', {
+    name: form.value.name.trim(),
+    websiteUrl: form.value.websiteUrl?.trim() || '',
+    countryOfOrigin: form.value.countryOfOrigin?.trim() || '',
+    isActive: form.value.isActive
+  });
+};
+</script>
+
 <template>
-  <div class="fixed inset-0 bg-black bg-opacity-40 flex items-center justify-center z-50">
-    <div class="bg-white rounded-xl shadow-xl w-full max-w-md p-6 animate-fade-in border-4 border-blue-100">
+  <div class="fixed inset-0 flex items-center justify-center z-50">
+    <div class="bg-white rounded-xl shadow-xl w-full max-w-xl p-8 animate-fade-in border-2 border-blue-200 mx-4">
       <h2 class="text-2xl font-bold text-blue-600 mb-4">
         {{ isEdit ? 'Edit Brand' : 'Add New Brand' }}
       </h2>
@@ -66,56 +117,6 @@
   </div>
 </template>
 
-<script setup>
-import { ref, watch, computed } from 'vue';
-
-const props = defineProps({
-  brand: {
-    type: Object,
-    default: null
-  }
-});
-const emit = defineEmits(['submit', 'cancel']);
-
-const isEdit = computed(() => !!props.brand);
-
-const form = ref({
-  name: '',
-  websiteUrl: '',
-  countryOfOrigin: '',
-  isActive: true
-});
-
-// เมื่อรับข้อมูล brand เข้ามา ให้เติมลง form
-watch(
-  () => props.brand,
-  (val) => {
-    if (val) {
-      form.value = {
-        name: val.name || '',
-        websiteUrl: val.websiteUrl || '',
-        countryOfOrigin: val.countryOfOrigin || '',
-        isActive: val.isActive ?? true
-      };
-    }
-  },
-  { immediate: true }
-);
-
-const submit = () => {
-  if (!form.value.name.trim()) {
-    alert('Brand name is required');
-    return;
-  }
-
-  emit('submit', {
-    name: form.value.name.trim(),
-    websiteUrl: form.value.websiteUrl?.trim() || '',
-    countryOfOrigin: form.value.countryOfOrigin?.trim() || '',
-    isActive: form.value.isActive
-  });
-};
-</script>
 
 <style scoped>
 @keyframes fade-in {
