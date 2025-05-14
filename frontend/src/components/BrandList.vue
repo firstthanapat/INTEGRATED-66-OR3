@@ -12,7 +12,7 @@ const fetchBrands = async () => {
   try {
     loading.value = true;
     error.value = null;
-    brands.value = await fetcher.saleitems.getBrandsAll();
+    brands.value = await fetcher.brands.getBrandsAll();
   } catch (err) {
     error.value = 'Failed to load brands';
     console.error('Error loading brands:', err);
