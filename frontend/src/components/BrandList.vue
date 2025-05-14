@@ -1,14 +1,23 @@
 <script setup>
 import { ref, onMounted } from 'vue';
-import { useRouter } from 'vue-router';
+import { useRouter, useRoute } from 'vue-router';
 import fetcher from '@/libs/fetcher';
 import BrandForm from '@/components/BrandForm.vue';
 
 const router = useRouter();
+const route = useRoute();
 const brands = ref([]);
 const loading = ref(false);
 const error = ref(null);
 const showForm = ref(false);
+const successMessage = ref(null);
+
+const showTemporaryMessage = (message) => {
+  successMessage.value = message;
+  setTimeout(() => {
+    successMessage.value = null;
+  }, 3000);
+};
 
 const fetchBrands = async () => {
   try {
@@ -28,22 +37,51 @@ const addBrand = async (data) => {
     await fetcher.brands.createBrand(data);
     showForm.value = false;
     await fetchBrands();
+    showTemporaryMessage('Brand has been successfully added.');
   } catch (err) {
     console.error('Failed to create brand:', err);
-    alert('Failed to create brand');
+    error.value = 'Failed to create brand';
   }
 };
 
 onMounted(() => {
+  if (route.query.message) {
+    showTemporaryMessage(route.query.message);
+    router.replace({ query: {} });
+  }
   fetchBrands();
 });
 </script>
 
 <template>
   <div class="max-w-6xl mx-auto mt-8">
+    <!-- Success Message -->
+    <div v-if="successMessage" class="fixed top-4 right-4 z-50 animate-fade-in-down">
+      <div class="bg-white rounded-lg shadow-lg border-l-4 border-blue-500 p-4 flex items-center">
+        <div class="flex-shrink-0">
+          <svg class="h-6 w-6 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+          </svg>
+        </div>
+        <div class="ml-3">
+          <p class="text-sm font-medium text-gray-900">{{ successMessage }}</p>
+        </div>
+        <div class="ml-auto pl-3">
+          <div class="-mx-1.5 -my-1.5">
+            <button @click="successMessage = null" class="inline-flex rounded-md p-1.5 text-gray-400 hover:text-gray-500 focus:outline-none">
+              <span class="sr-only">ปิด</span>
+              <svg class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                <path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd" />
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <div class="flex items-center justify-between mb-6">
       <p class="text-xl font-bold text-gray-800">
-        <router-link to="/sale-items/list" class="text-blue-600 hover:underline">Home</router-link>&gt;Brand Management
+        <router-link to="/sale-items/list" class="text-blue-600 hover:underline">Sale Items List</router-link>&gt;Brand Management
       </p>
       <button
         @click="showForm = true"
@@ -77,8 +115,8 @@ onMounted(() => {
             <td class="py-2 px-3">{{ brand.createdOn }}</td>
             <td class="py-2 px-3">{{ brand.updatedOn }}</td>
             <td class="py-2 px-3 flex gap-2 justify-center">
-              <button class="bg-yellow-400 hover:bg-yellow-500 text-white px-2 py-1 rounded">E</button>
-              <button class="bg-red-500 hover:bg-red-600 text-white px-2 py-1 rounded">D</button>
+              <button class="bg-yellow-400 hover:bg-yellow-500 text-white px-2 py-1 rounded">Edit</button>
+              <button class="bg-red-500 hover:bg-red-600 text-white px-2 py-1 rounded">Delete</button>
             </td>
           </tr>
         </tbody>
@@ -90,3 +128,19 @@ onMounted(() => {
     <BrandForm v-if="showForm" @submit="addBrand" @cancel="showForm = false" />
   </div>
 </template>
+
+<style scoped>
+@keyframes fade-in-down {
+  from {
+    opacity: 0;
+    transform: translateY(-20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.animate-fade-in-down {
+  animation: fade-in-down 0.2s ease-out;
+}
+</style>

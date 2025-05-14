@@ -1,3 +1,37 @@
+<script setup>
+import { ref } from 'vue';
+import { useRouter } from 'vue-router';
+import fetcher from '@/libs/fetcher';
+
+const router = useRouter();
+
+const form = ref({
+  name: '',
+  websiteUrl: '',
+  countryOfOrigin: '',
+  isActive: true
+});
+
+const submit = async () => {
+  if (!form.value.name.trim()) {
+    alert("Brand name is required");
+    return;
+  }
+
+  try {
+    await fetcher.brands.createBrand(form.value);
+    alert('Brand added successfully!');
+    router.push('/sale-items/list/brand');
+  } catch (err) {
+    alert('Failed to add brand');
+    console.error(err);
+  }
+};
+
+const goBack = () => {
+  router.push('/sale-items/list/brand');
+};
+</script>
 <template>
   <div class="min-h-screen bg-blue-50 flex items-center justify-center p-4">
     <div class="w-full max-w-lg bg-white p-8 rounded-xl shadow-lg border border-blue-200">
@@ -64,37 +98,4 @@
   </div>
 </template>
 
-<script setup>
-import { ref } from 'vue';
-import { useRouter } from 'vue-router';
-import fetcher from '@/libs/fetcher';
 
-const router = useRouter();
-
-const form = ref({
-  name: '',
-  websiteUrl: '',
-  countryOfOrigin: '',
-  isActive: true
-});
-
-const submit = async () => {
-  if (!form.value.name.trim()) {
-    alert("Brand name is required");
-    return;
-  }
-
-  try {
-    await fetcher.brands.createBrand(form.value);
-    alert('Brand added successfully!');
-    router.push('/sale-items/list/brand');
-  } catch (err) {
-    alert('Failed to add brand');
-    console.error(err);
-  }
-};
-
-const goBack = () => {
-  router.push('/sale-items/list/brand');
-};
-</script>

@@ -36,7 +36,6 @@ watch(
 
 const submit = () => {
   if (!form.value.name.trim()) {
-    alert('Brand name is required');
     return;
   }
 
@@ -116,7 +115,6 @@ const submit = () => {
     </div>
   </div>
 </template>
-
 
 <style scoped>
 @keyframes fade-in {

@@ -9,9 +9,6 @@ const goHome = () => router.push('/');
     <nav class="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
       <!-- Logo -->
       <div class="flex items-center gap-2 cursor-pointer" @click="goHome">
-        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7h18M3 12h18M3 17h18" />
-        </svg>
         <span class="text-white text-2xl font-bold tracking-wide">ITB MSHOP</span>
       </div>
 
