@@ -59,21 +59,23 @@ onMounted(() => {
       <table class="min-w-full bg-white rounded-lg shadow overflow-hidden">
         <thead class="bg-blue-600 text-white">
           <tr>
-            <th class="py-2 px-3">Id</th>
             <th class="py-2 px-3">Name</th>
             <th class="py-2 px-3">Website URL</th>
             <th class="py-2 px-3">Status</th>
             <th class="py-2 px-3">Country of Origin</th>
+            <th class="py-2 px-3">CreateOn</th>
+            <th class="py-2 px-3">UpdateOn</th>
             <th class="py-2 px-3">Action</th>
           </tr>
         </thead>
         <tbody>
           <tr v-for="brand in brands" :key="brand.id" class="hover:bg-blue-50 transition">
-            <td class="py-2 px-3">{{ brand.id }}</td>
             <td class="py-2 px-3">{{ brand.name }}</td>
             <td class="py-2 px-3">{{ brand.websiteUrl }}</td>
             <td class="py-2 px-3">{{ brand.isActive ? 'Active' : 'Inactive' }}</td>
             <td class="py-2 px-3">{{ brand.countryOfOrigin }}</td>
+            <td class="py-2 px-3">{{ brand.createdOn }}</td>
+            <td class="py-2 px-3">{{ brand.updatedOn }}</td>
             <td class="py-2 px-3 flex gap-2 justify-center">
               <button class="bg-yellow-400 hover:bg-yellow-500 text-white px-2 py-1 rounded">E</button>
               <button class="bg-red-500 hover:bg-red-600 text-white px-2 py-1 rounded">D</button>

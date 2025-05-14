@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import sit.int221.backend.dtos.BrandDTO;
 import sit.int221.backend.dtos.BrandRequestDTO;
+import sit.int221.backend.dtos.BrandResponseDTO;
 import sit.int221.backend.dtos.BrandbyIdDTO;
 import sit.int221.backend.entities.Brand;
 import sit.int221.backend.services.BrandService;
@@ -35,9 +36,9 @@ public class BrandController {
                 .toList();
     }
     @GetMapping("/v1/brands/all")
-    public List<BrandbyIdDTO> getAllBrandsField() {
+    public List<BrandResponseDTO> getAllBrandsField() {
         return brandService.getAllBrands().stream()
-                .map(brand -> modelMapper.map(brand, BrandbyIdDTO.class))
+                .map(brand -> modelMapper.map(brand, BrandResponseDTO.class))
                 .toList();
     }
     @GetMapping("/v1/brands/{id}")
