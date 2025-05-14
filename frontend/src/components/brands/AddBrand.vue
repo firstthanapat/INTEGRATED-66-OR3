@@ -9,7 +9,6 @@ const error = ref(null);
 
 const formData = ref({
   name: '',
-  description: '',
   websiteUrl: '',
   countryOfOrigin: '',
   isActive: true
@@ -44,7 +43,7 @@ const handleCancel = () => {
     <div class="max-w-7xl mx-auto">
       <!-- Navigation -->
       <nav class="text-sm mb-6">
-        <router-link to="/sale-items/brands" class="text-blue-600 hover:underline">Brands</router-link>
+        <router-link to="/sale-items/list/brands" class="text-blue-600 hover:underline">Brands</router-link>
         <span class="mx-2">&gt;</span>
         <span class="text-blue-800">Add New Brand</span>
       </nav>
@@ -81,17 +80,6 @@ const handleCancel = () => {
                   class="w-full px-4 py-2 border border-blue-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400"
                   placeholder="e.g. Samsung"
                 />
-              </div>
-
-              <div>
-                <label for="description" class="block text-sm font-medium text-blue-800 mb-1">Description</label>
-                <textarea
-                  id="description"
-                  v-model="formData.description"
-                  rows="3"
-                  class="w-full px-4 py-2 border border-blue-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400"
-                  placeholder="Enter brand description"
-                ></textarea>
               </div>
 
               <div>

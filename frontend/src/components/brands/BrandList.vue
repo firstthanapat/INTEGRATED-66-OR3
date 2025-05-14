@@ -31,7 +31,10 @@ const fetchBrands = async () => {
 };
 
 const handleAddNew = () => {
-  router.push('/sale-items/brands/add');
+  router.push(`/sale-items/brands/add`);
+};
+const handleEdit = (id) => {
+  router.push(`/sale-items/brands/${id}/edit`);
 };
 
 onMounted(() => {

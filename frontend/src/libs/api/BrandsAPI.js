@@ -70,4 +70,18 @@ export default class BrandsAPI {
         }
     }
 
+    async getBrandById(id) {
+        try {
+            const response = await fetch(`${this.baseUrl}/v1/brands/${id}`);
+            if (!response.ok) {
+                throw new Error('Failed to fetch brand');
+            }
+            const data = await response.json();
+            return data;
+        } catch (error) {
+            console.error('Error fetching brand:', error);
+            throw error;
+        }
+    }
+
 }
