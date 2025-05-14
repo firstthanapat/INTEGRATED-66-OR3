@@ -1,11 +1,11 @@
 import { createRouter, createWebHistory } from 'vue-router';
 import LoadingPage from '../views/Home.vue';
-import SaleItems from '../components/SaleItemsGallery.vue';
+import SaleItems from '../components/saleitems/SaleItemsGallery.vue';
 import SaleItemsDetails from '@/components/shares/SaleItemsDetails.vue';
 import AddSaleItem from '@/components/shares/AddEditSaleItem.vue';
-import SaleItemsList from '@/components/SaleItemsList.vue';
-import BrandList from '@/components/BrandList.vue';
-import AddBrand from '@/components/AddBrand.vue';
+import SaleItemsList from '@/components/saleitems/SaleItemsList.vue';
+import BrandList from '@/components/brands/BrandList.vue';
+import AddBrand from '@/components/brands/AddBrand.vue';
 
 
 const router = createRouter({

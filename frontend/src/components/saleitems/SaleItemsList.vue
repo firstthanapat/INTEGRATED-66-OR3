@@ -88,9 +88,9 @@ watch(
 <template>
   <div class="itbms-sale-items-container max-w-6xl mx-auto mt-8">
     <div v-if="message" class="fixed top-4 right-4 z-50 animate-fade-in-down">
-      <div class="bg-white rounded-lg shadow-lg border-l-4 border-green-500 p-4 flex items-center">
+      <div class="bg-white rounded-lg shadow-lg border-l-4 border-blue-500 p-4 flex items-center">
         <div class="flex-shrink-0">
-          <svg class="h-6 w-6 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <svg class="h-6 w-6 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
           </svg>
         </div>
@@ -109,24 +109,27 @@ watch(
         </div>
       </div>
     </div>
-    <!-- Delete Confirmation Modal -->
-    <!-- ใหม่: ไม่มี overlay ดำ, modal กล่องลอยกลางจอ -->
-    <div v-if="showDeleteModal"
-      class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 bg-white rounded-lg p-6 max-w-md w-full shadow-lg z-50 border border-gray-200">
-      <h3 class="text-xl font-semibold text-gray-900 mb-4">Confirm Delete</h3>
-      <p class="text-gray-600 mb-6">
-        Are you sure you want to delete this sale item?
-        <span class="block font-medium mt-2">
-          {{ itemToDelete?.brandName }} - {{ itemToDelete?.model }}
-        </span>
-      </p>
-      <div class="flex justify-end gap-4">
-        <button @click="cancelDelete" class="px-4 py-2 bg-gray-200 text-gray-800 rounded hover:bg-gray-300 transition">
-          Cancel
-        </button>
-        <button @click="handleDelete" class="px-4 py-2 bg-red-500 text-white rounded hover:bg-red-600 transition">
-          Delete
-        </button>
+    <!-- Delete Confirmation Dialog -->
+    <div v-if="showDeleteModal" class="fixed inset-0 flex items-center justify-center z-[9999]">
+      <!-- Overlay -->
+      <div class="absolute inset-0 bg-black/50"></div>
+      <!-- Modal -->
+      <div class="bg-white rounded-lg shadow-lg w-[400px] p-6 relative z-10">
+        <h3 class="text-lg font-medium text-center mb-4">Confirm Delete</h3>
+        <p class="text-gray-600 text-center mb-3">Are you sure you want to delete this sale item?</p>
+        <div class="bg-blue-50 p-3 rounded-md mb-6">
+          <p class="text-blue-800 font-medium text-center">{{ itemToDelete?.brandName }} - {{ itemToDelete?.model }}</p>
+        </div>
+        <div class="flex justify-center gap-4">
+          <button @click="cancelDelete" 
+            class="px-6 py-2 bg-blue-500 text-white rounded-md hover:bg-blue-600 transition-colors">
+            Cancel
+          </button>
+          <button @click="handleDelete"
+            class="px-6 py-2 bg-red-500 text-white rounded-md hover:bg-red-600 transition-colors">
+            Delete
+          </button>
+        </div>
       </div>
     </div>
 
@@ -167,11 +170,21 @@ watch(
             <td class="itbms-screenSizeInch py-2 px-3">{{ item.screenSizeInch || '-' }}</td>
             <td class="itbms-price py-2 px-3">{{ item.price }}</td>
             <td class="itbms-quantity py-2 px-3">{{ item.quantity }}</td>
-            <td class="itbms-actions py-2 px-3 flex gap-2">
+            <td class="itbms-actions py-2 px-3 space-x-2">
               <button @click="editSaleItem(item.id)"
-                class="itbms-edit-button bg-yellow-400 hover:bg-yellow-500 text-white px-2 py-1 rounded">Edit</button>
+                class="inline-flex items-center px-4 py-2 text-sm font-medium rounded-md text-white bg-blue-500 hover:bg-blue-600 shadow-md hover:shadow-lg transition-all duration-200">
+                <svg class="h-4 w-4 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                </svg>
+                Edit
+              </button>
               <button @click="confirmDelete(item)"
-                class="itbms-delete-button bg-red-500 hover:bg-red-600 text-white px-2 py-1 rounded">Delete</button>
+                class="inline-flex items-center px-4 py-2 text-sm font-medium rounded-md text-white bg-red-500 hover:bg-red-600 shadow-md hover:shadow-lg transition-all duration-200">
+                <svg class="h-4 w-4 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                </svg>
+                Delete
+              </button>
             </td>
           </tr>
         </tbody>
