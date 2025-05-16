@@ -8,6 +8,7 @@ import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
 import java.time.Instant;
+import java.util.List;
 
 @Getter
 @Setter
@@ -40,5 +41,11 @@ public class Brand {
     @UpdateTimestamp
     @Column(name = "updatedOn", nullable = false, insertable = false)
     private Instant updatedOn;
+
+    @OneToMany(mappedBy = "brand")
+    private List<Saleitem> saleitems;
+
+    @Transient
+    private Integer noOfSaleItems;
 
 }

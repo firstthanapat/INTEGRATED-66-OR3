@@ -10,6 +10,7 @@ import sit.int221.backend.dtos.BrandRequestDTO;
 import sit.int221.backend.entities.Brand;
 import sit.int221.backend.exceptions.BrandNotFoundException;
 import sit.int221.backend.exceptions.DuplicateBrandNameException;
+import sit.int221.backend.exceptions.ItemNotFoundException;
 import sit.int221.backend.repositories.BrandRepository;
 
 @Service
@@ -18,12 +19,16 @@ public class BrandService {
     private BrandRepository brandRepository;
 
     public List<Brand> getAllBrands() {
-        return brandRepository.findAll();
+        List<Brand> brands = brandRepository.findAll();
+        brands.forEach(brand -> brand.setNoOfSaleItems(brand.getSaleitems().size()));
+        return brands;
     }
 
     public Brand getBrandById(Integer id) {
-        return brandRepository.findById(id)
+        Brand brand = brandRepository.findById(id)
                 .orElseThrow(() -> new BrandNotFoundException("Brand id " + id + " does not exist"));
+        brand.setNoOfSaleItems(brand.getSaleitems().size());
+        return brand;
     }
 
     public Brand createBrand(Brand brand) {
@@ -61,6 +66,11 @@ public class BrandService {
 
     return brandRepository.save(existing);
 }
+    public void deleteBrand(Integer id) {
+        Brand brand = brandRepository.findById(id)
+                .orElseThrow(() -> new ItemNotFoundException("Sale item with id " + id + " not found"));
+        brandRepository.delete(brand);
+    }
 
 
 
