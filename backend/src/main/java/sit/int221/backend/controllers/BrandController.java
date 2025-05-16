@@ -49,7 +49,10 @@ public class BrandController {
         return ResponseEntity.ok(response);
     }
 
-
-
+    @DeleteMapping("/v1/brands/{id}")
+    public ResponseEntity<Void> deleteBrand(@PathVariable Integer id) {
+        brandService.deleteBrand(id);
+        return ResponseEntity.noContent().build();
+    }
 
 }

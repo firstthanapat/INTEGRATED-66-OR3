@@ -11,6 +11,7 @@ import sit.int221.backend.entities.Brand;
 import sit.int221.backend.exceptions.BrandNotFoundException;
 import sit.int221.backend.exceptions.DuplicateBrandNameException;
 import sit.int221.backend.exceptions.ItemNotFoundException;
+import sit.int221.backend.exceptions.BrandHasSaleItemsException;
 import sit.int221.backend.repositories.BrandRepository;
 
 @Service
@@ -68,7 +69,12 @@ public class BrandService {
 }
     public void deleteBrand(Integer id) {
         Brand brand = brandRepository.findById(id)
-                .orElseThrow(() -> new ItemNotFoundException("Sale item with id " + id + " not found"));
+                .orElseThrow(() -> new BrandNotFoundException("Brand id " + id + " not found"));
+                
+        if (!brand.getSaleitems().isEmpty()) {
+            throw new BrandHasSaleItemsException("Brand has sale item(s)");
+        }
+        
         brandRepository.delete(brand);
     }
 
