@@ -13,6 +13,4 @@ public class BrandResponseDTO {
     private String websiteUrl;
     private String countryOfOrigin;
     private Boolean isActive;
-    private Instant createdOn;
-    private Instant updatedOn;
 }

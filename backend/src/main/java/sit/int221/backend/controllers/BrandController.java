@@ -29,29 +29,24 @@ public class BrandController {
                 .map(brand -> modelMapper.map(brand, BrandDTO.class))
                 .toList();
     }
-    @GetMapping("/v1/brands/all")
-    public List<BrandResponseDTO> getAllBrandsField() {
-        return brandService.getAllBrands().stream()
-                .map(brand -> modelMapper.map(brand, BrandResponseDTO.class))
-                .toList();
-    }
     @GetMapping("/v1/brands/{id}")
     public BrandbyIdDTO getBrandById(@PathVariable Integer id) {
         return modelMapper.map(brandService.getBrandById(id), BrandbyIdDTO.class);
     }
+
     @PostMapping("/v1/brands")
-    public ResponseEntity<BrandbyIdDTO> createBrand(@RequestBody BrandRequestDTO brandRequestDTO) {
+    public ResponseEntity<BrandResponseDTO> createBrand(@RequestBody BrandRequestDTO brandRequestDTO) {
         Brand brand = modelMapper.map(brandRequestDTO, Brand.class);
         Brand savedBrand = brandService.createBrand(brand);
-        BrandbyIdDTO response = modelMapper.map(savedBrand, BrandbyIdDTO.class);
+        BrandResponseDTO response = modelMapper.map(savedBrand, BrandResponseDTO.class);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
-    
+
     @PutMapping("/v1/brands/{id}")
-    public ResponseEntity<BrandbyIdDTO> updateBrand(@PathVariable Integer id, @RequestBody BrandRequestDTO brandRequestDTO) {
+    public ResponseEntity<BrandResponseDTO> updateBrand(@PathVariable Integer id, @RequestBody BrandRequestDTO brandRequestDTO) {
         Brand updatedBrand = brandService.updateBrand(id, brandRequestDTO);
-        BrandbyIdDTO response = modelMapper.map(updatedBrand, BrandbyIdDTO.class);
-    return ResponseEntity.ok(response);
+        BrandResponseDTO response = modelMapper.map(updatedBrand, BrandResponseDTO.class);
+        return ResponseEntity.ok(response);
     }
 
 

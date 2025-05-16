@@ -16,15 +16,16 @@
         </p>
         <router-link 
           to="/sale-items"
-          class="inline-block px-6 py-3 bg-blue-600 text-white text-base font-semibold rounded-xl shadow-md transition hover:bg-blue-700 hover:-translate-y-1 hover:shadow-lg"
+          class=" itbms-shopnow inline-block px-6 py-3 bg-blue-600 text-white text-base font-semibold rounded-xl shadow-md transition hover:bg-blue-700 hover:-translate-y-1 hover:shadow-lg"
         >
           Shop Now
         </router-link>
         <router-link 
           to="/sale-items/list"
-          class="inline-block px-6 py-3 bg-blue-600 text-white text-base font-semibold rounded-xl shadow-md transition hover:bg-blue-700 hover:-translate-y-1 hover:shadow-lg"
+          class="itbms-seller
+                inline-block px-6 py-3 bg-blue-600 text-white text-base font-semibold rounded-xl shadow-md transition hover:bg-blue-700 hover:-translate-y-1 hover:shadow-lg"
         >
-          sale item list (ขึ้เกียจพิมpath)
+          SELLER
         </router-link>
       </div>
 

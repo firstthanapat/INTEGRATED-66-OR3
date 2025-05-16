@@ -21,7 +21,7 @@ const fetchBrands = async () => {
   try {
     loading.value = true;
     error.value = null;
-    brands.value = await fetcher.brands.getBrandsAll();
+    brands.value = await fetcher.brands.getBrands();
   } catch (err) {
     error.value = 'Failed to load brands';
     console.error('Error loading brands:', err);
@@ -90,23 +90,15 @@ onMounted(() => {
       <table class="min-w-full bg-white rounded-lg shadow overflow-hidden">
         <thead class="bg-blue-600 text-white">
           <tr>
+            <th class="py-2 px-3">Id</th>
             <th class="py-2 px-3">Name</th>
-            <th class="py-2 px-3">Website URL</th>
-            <th class="py-2 px-3">Status</th>
-            <th class="py-2 px-3">Country of Origin</th>
-            <th class="py-2 px-3">CreateOn</th>
-            <th class="py-2 px-3">UpdateOn</th>
             <th class="py-2 px-3">Action</th>
           </tr>
         </thead>
         <tbody>
           <tr v-for="brand in brands" :key="brand.id" class="hover:bg-blue-50 transition">
+            <td class="py-2 px-3">{{ brand.id }}</td>
             <td class="py-2 px-3">{{ brand.name }}</td>
-            <td class="py-2 px-3">{{ brand.websiteUrl }}</td>
-            <td class="py-2 px-3">{{ brand.isActive ? 'Active' : 'Inactive' }}</td>
-            <td class="py-2 px-3">{{ brand.countryOfOrigin }}</td>
-            <td class="py-2 px-3">{{ brand.createdOn }}</td>
-            <td class="py-2 px-3">{{ brand.updatedOn }}</td>
             <td class="py-2 px-3 flex gap-2 justify-center">
               <button 
                 @click="handleEdit(brand.id)"
