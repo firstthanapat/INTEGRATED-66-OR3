@@ -9,12 +9,22 @@ const brands = ref([]);
 const loading = ref(false);
 const error = ref(null);
 const successMessage = ref(null);
+const errorMessage = ref(null);
+const selectedBrand = ref(null);
+const showDeleteModal = ref(false);
 
 const showTemporaryMessage = (message) => {
   successMessage.value = message;
   setTimeout(() => {
     successMessage.value = null;
   }, 3000);
+};
+
+const showTemporaryError = (message) => {
+  errorMessage.value = message;
+  setTimeout(() => {
+    errorMessage.value = null;
+  }, 4000);
 };
 
 const fetchBrands = async () => {
@@ -33,8 +43,28 @@ const fetchBrands = async () => {
 const handleAddNew = () => {
   router.push(`/sale-items/brands/add`);
 };
+
 const handleEdit = (id) => {
   router.push(`/sale-items/brands/${id}/edit`);
+};
+
+const confirmDelete = (brand) => {
+  selectedBrand.value = brand;
+  showDeleteModal.value = true;
+};
+
+const handleDeleteConfirmed = async () => {
+  if (!selectedBrand.value) return;
+  try {
+    await fetcher.brands.delete(selectedBrand.value.id);
+    brands.value = brands.value.filter(b => b.id !== selectedBrand.value.id);
+    showTemporaryMessage('The brand has been deleted.');
+  } catch (err) {
+    showTemporaryError(`Delete ${selectedBrand.value.name} is not allowed`);
+  } finally {
+    showDeleteModal.value = false;
+    selectedBrand.value = null;
+  }
 };
 
 onMounted(() => {
@@ -47,34 +77,64 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="max-w-6xl mx-auto mt-8">
-    <!-- Success Message -->
-    <div v-if="successMessage" class="fixed top-4 right-4 z-50 animate-fade-in-down">
-      <div class="bg-white rounded-lg shadow-lg border-l-4 border-blue-500 p-4 flex items-center">
-        <div class="flex-shrink-0">
-          <svg class="h-6 w-6 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
-          </svg>
+  <div class="relative max-w-6xl mx-auto mt-8 bg-[#e0f7fa] p-6 rounded-lg shadow-md">
+    
+   
+    <div v-if="showDeleteModal" class="fixed inset-0 z-50 flex items-center justify-center">
+      <div class="absolute inset-0 bg-black/20 backdrop-blur-sm z-0"></div>
+      <div class="relative z-10 bg-white p-6 rounded-lg shadow-lg w-[400px] text-center">
+        <h3 class="text-lg font-bold text-gray-800 mb-2">Confirm Delete</h3>
+        <p class="text-gray-700 mb-4">Are you sure you want to delete this brand?</p>
+        <div class="bg-blue-50 text-blue-700 font-medium py-2 px-4 rounded mb-4">
+          {{ selectedBrand?.name }}
         </div>
-        <div class="ml-3">
-          <p class="text-sm font-medium text-gray-900">{{ successMessage }}</p>
-        </div>
-        <div class="ml-auto pl-3">
-          <div class="-mx-1.5 -my-1.5">
-            <button @click="successMessage = null" class="inline-flex rounded-md p-1.5 text-gray-400 hover:text-gray-500 focus:outline-none">
-              <span class="sr-only">ปิด</span>
-              <svg class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
-                <path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd" />
-              </svg>
-            </button>
-          </div>
+        <div class="flex justify-center gap-4">
+          <button @click="showDeleteModal = false"
+                  class="bg-gray-300 hover:bg-gray-400 text-gray-800 font-medium py-2 px-4 rounded">
+            Cancel
+          </button>
+          <button @click="handleDeleteConfirmed"
+                  class="bg-red-600 hover:bg-red-700 text-white font-medium py-2 px-4 rounded">
+            Delete
+          </button>
         </div>
       </div>
     </div>
 
+    
+    <div v-if="successMessage" class="fixed top-4 right-4 z-50 animate-fade-in-down">
+      <div class="bg-white rounded-lg shadow-lg border-l-4 border-blue-500 p-4 flex items-center">
+        <svg class="h-6 w-6 text-blue-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+        </svg>
+        <p class="text-sm font-medium text-gray-900">{{ successMessage }}</p>
+        <button @click="successMessage = null" class="ml-auto text-gray-400 hover:text-gray-600">
+          <svg class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+            <path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    
+    <div v-if="errorMessage" class="fixed top-4 right-4 z-50 animate-fade-in-down">
+      <div class="bg-white rounded-lg shadow-lg border-l-4 border-red-500 p-4 flex items-center">
+        <svg class="h-6 w-6 text-red-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+        </svg>
+        <p class="text-sm font-medium text-gray-900">{{ errorMessage }}</p>
+        <button @click="errorMessage = null" class="ml-auto text-gray-400 hover:text-gray-600">
+          <svg class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+            <path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Header -->
     <div class="flex items-center justify-between mb-6">
-      <p class="text-xl font-bold text-gray-800">
-        <router-link to="/sale-items/list" class="text-blue-600 hover:underline">Sale Items List</router-link>&gt;Brand Management
+      <p class="text-xl font-bold text-black">
+        <router-link to="/sale-items/list" class="text-blue-700 hover:underline">Sale Items List</router-link> &gt; Brand Management
       </p>
       <button
         @click="handleAddNew"
@@ -84,38 +144,31 @@ onMounted(() => {
       </button>
     </div>
 
+    <!-- Loading/Error/Table -->
     <div v-if="loading" class="text-center py-8 text-blue-600 font-semibold">Loading...</div>
     <div v-else-if="error" class="text-center py-8 text-red-500 font-semibold">{{ error }}</div>
     <div v-else>
       <table class="min-w-full bg-white rounded-lg shadow overflow-hidden">
         <thead class="bg-blue-600 text-white">
           <tr>
-            <th class="py-2 px-3">Id</th>
+            <th class="py-2 px-3">ID</th>
             <th class="py-2 px-3">Name</th>
-            <th class="py-2 px-3">Action</th>
+            <th class="py-2 px-3">Actions</th>
           </tr>
         </thead>
         <tbody>
-          <tr v-for="brand in brands" :key="brand.id" class="hover:bg-blue-50 transition">
-            <td class="py-2 px-3">{{ brand.id }}</td>
-            <td class="py-2 px-3">{{ brand.name }}</td>
+          <tr v-for="brand in brands" :key="brand.id" class="hover:bg-blue-50 transition text-black">
+            <td class="py-2 px-3 text-center">{{ brand.id }}</td>
+            <td class="py-2 px-3 text-center">{{ brand.name }}</td>
             <td class="py-2 px-3 flex gap-2 justify-center">
               <button 
                 @click="handleEdit(brand.id)"
-                class="inline-flex items-center px-4 py-2 text-sm font-medium rounded-md text-white bg-blue-500 hover:bg-blue-600 shadow-md hover:shadow-lg transition-all duration-200"
-              >
-                <svg class="h-4 w-4 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                </svg>
+                class="inline-flex items-center px-4 py-2 text-sm font-medium rounded-md text-white bg-blue-500 hover:bg-blue-600 shadow-md transition-all duration-200">
                 Edit
               </button>
               <button 
-                @click="handleDelete(brand.id)"
-                class="inline-flex items-center px-4 py-2 text-sm font-medium rounded-md text-white bg-red-500 hover:bg-red-600 shadow-md hover:shadow-lg transition-all duration-200"
-              >
-                <svg class="h-4 w-4 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                </svg>
+                @click="confirmDelete(brand)"
+                class="inline-flex items-center px-4 py-2 text-sm font-medium rounded-md text-white bg-red-500 hover:bg-red-600 shadow-md transition-all duration-200">
                 Delete
               </button>
             </td>
@@ -131,7 +184,7 @@ onMounted(() => {
 @keyframes fade-in-down {
   from {
     opacity: 0;
-    transform: translateY(-20px);
+    transform: translateY(-10px);
   }
   to {
     opacity: 1;
@@ -139,6 +192,6 @@ onMounted(() => {
   }
 }
 .animate-fade-in-down {
-  animation: fade-in-down 0.2s ease-out;
+  animation: fade-in-down 0.3s ease-out;
 }
 </style>
