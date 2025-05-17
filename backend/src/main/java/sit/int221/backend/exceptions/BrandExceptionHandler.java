@@ -32,4 +32,13 @@ public class BrandExceptionHandler {
         );
         return new ResponseEntity<>(error, HttpStatus.NOT_FOUND);
     }
+
+    @ExceptionHandler(BrandHasSaleItemsException.class)
+    public ResponseEntity<ErrorResponse> handleBrandHasSaleItemsException(BrandHasSaleItemsException ex) {
+        ErrorResponse error = new ErrorResponse(
+                HttpStatus.BAD_REQUEST.value(),
+                ex.getMessage()
+        );
+        return new ResponseEntity<>(error, HttpStatus.BAD_REQUEST);
+    }
 }
