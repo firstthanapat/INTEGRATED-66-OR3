@@ -22,7 +22,7 @@ const form = ref({
   screenSizeInch: '',
   storageGb: '',
   color: '',
-  quantity: 1,
+  quantity: '',
 });
 
 const originalForm = ref(null);
@@ -31,7 +31,8 @@ const isFormValid = computed(() => {
   return form.value.brand && 
          form.value.model && 
          form.value.price && 
-         form.value.description;
+         form.value.description &&
+         form.value.quantity;
 });
 
 const normalizeForm = (form) => ({
@@ -43,7 +44,7 @@ const normalizeForm = (form) => ({
   ramGb: form.ramGb !== '' ? parseInt(form.ramGb) : null,
   screenSizeInch: form.screenSizeInch !== '' ? parseFloat(form.screenSizeInch) : null,
   storageGb: form.storageGb !== '' ? parseInt(form.storageGb) : null,
-  quantity: parseInt(form.quantity),
+  quantity: form.quantity !== '' ? parseInt(form.quantity) : 1,
 });
 
 const isFormChanged = computed(() => {
@@ -108,7 +109,7 @@ const fetchSaleItem = async () => {
       screenSizeInch: data.screenSizeInch?.toString() || '',
       storageGb: data.storageGb?.toString() || '',
       color: data.color || '',
-      quantity: data.quantity?.toString() || '1',
+      quantity: data.quantity ? data.quantity.toString() : '',
     };
     originalForm.value = { ...form.value };
   } catch (err) {
@@ -194,7 +195,7 @@ const handleSave = async () => {
       ramGb: form.value.ramGb ? parseInt(form.value.ramGb) : null,
       screenSizeInch: form.value.screenSizeInch ? Number(form.value.screenSizeInch) : null,
       storageGb: form.value.storageGb ? parseInt(form.value.storageGb) : null,
-      quantity: parseInt(form.value.quantity) || 1,
+      quantity: parseInt(form.value.quantity || '1'),
       brand: {
         id: parseInt(form.value.brand)
       }
@@ -223,14 +224,22 @@ function resetForm() {
     screenSizeInch: '',
     storageGb: '',
     color: '',
-    quantity: 1,
+    quantity: '',
   };
   originalForm.value = null;
 }
 
+const handleFocus = (field) => {
+  if (field === 'quantity') {
+    form.value[field] = '';
+  }
+};
+
 const handleBlur = (field) => {
   if (field === 'quantity') {
-    form.value[field] = form.value[field] ? parseInt(form.value[field]) : 1;
+    if (!form.value[field] || form.value[field] === '') {
+      form.value[field] = '1';
+    }
   } else if (typeof form.value[field] === 'string') {
     form.value[field] = form.value[field].trim();
   }
@@ -410,6 +419,7 @@ onMounted(async () => {
               type="number" 
               min="0"
               required 
+              @focus="handleFocus('quantity')"
               @blur="handleBlur('quantity')"
               @keydown="handleKeyDown($event, 'save-button')"
             />

@@ -112,13 +112,13 @@ const cancelDelete = () => {
           <p class="text-blue-800 font-medium text-center">{{ item?.brandName }} - {{ item?.model }}</p>
         </div>
         <div class="flex justify-center gap-4">
+            <button @click="confirmDelete"
+            class="px-6 py-2 bg-red-500 text-white rounded-md hover:bg-red-600 transition-colors">
+            Delete
+          </button>
           <button @click="cancelDelete" 
             class="px-6 py-2 bg-blue-500 text-white rounded-md hover:bg-blue-600 transition-colors">
             Cancel
-          </button>
-          <button @click="confirmDelete"
-            class="px-6 py-2 bg-red-500 text-white rounded-md hover:bg-red-600 transition-colors">
-            Delete
           </button>
         </div>
       </div>
@@ -134,7 +134,7 @@ const cancelDelete = () => {
             </svg>
           </div>
           <div class="ml-3">
-            <p class="text-sm font-medium text-gray-900">{{ successMessage }}</p>
+            <p class="text-sm font-medium text-gray-900 itbms-message ">{{ successMessage }}</p>
           </div>
           <div class="ml-auto pl-3">
             <div class="-mx-1.5 -my-1.5">
