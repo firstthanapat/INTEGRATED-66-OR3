@@ -142,7 +142,7 @@ watch(
         Brand</button>
     </div>
     <div v-if="loading" class="itbms-loading text-center py-8 text-blue-600 font-semibold">Loading...</div>
-    <div v-else-if="error" class="itbms-message py-8 text-red-500 font-semibold justify-center">{{ error }}</div>
+    <div v-else-if="error" class="itbms-message py-8 text-red-500 font-semibold text-center">{{ error }}</div>
     <div v-else>
       <table class="itbms-table min-w-full bg-white rounded-lg shadow overflow-hidden">
         <thead class="itbms-thead bg-blue-600 text-white">
@@ -161,15 +161,15 @@ watch(
         </thead>
         <tbody>
           <tr v-for="item in items" :key="item.id" class="itbms-row hover:bg-blue-50 transition">
-            <td class="itbms-id py-2 px-3">{{ item.id }}</td>
-            <td class="itbms-brand py-2 px-3">{{ item.brandName }}</td>
-            <td class="itbms-model py-2 px-3">{{ item.model }}</td>
+            <td class="itbms-id py-2 px-3">{{ item.id || '-' }}</td>
+            <td class="itbms-brand py-2 px-3">{{ item.brandName || '-' }}</td>
+            <td class="itbms-model py-2 px-3">{{ item.model || '-' }}</td>
             <td class="itbms-ramGb py-2 px-3">{{ item.ramGb || '-' }}</td>
             <td class="itbms-storageGb py-2 px-3">{{ item.storageGb || '-' }}</td>
             <td class="itbms-color py-2 px-3">{{ item.color || '-' }}</td>
             <td class="itbms-screenSizeInch py-2 px-3">{{ item.screenSizeInch || '-' }}</td>
-            <td class="itbms-price py-2 px-3">{{ item.price }}</td>
-            <td class="itbms-quantity py-2 px-3">{{ item.quantity }}</td>
+            <td class="itbms-price py-2 px-3">{{ item.price ? item.price.toLocaleString() : '-' }}</td>
+            <td class="itbms-quantity py-2 px-3">{{ item.quantity || '-' }}</td>
             <td class="itbms-actions py-2 px-3 space-x-2">
               <button @click="editSaleItem(item.id)"
                 class="inline-flex items-center px-4 py-2 text-sm font-medium rounded-md text-white bg-blue-500 hover:bg-blue-600 shadow-md hover:shadow-lg transition-all duration-200 itbms-edit-button">

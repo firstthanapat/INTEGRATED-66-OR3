@@ -1,5 +1,6 @@
 <script setup>
 import { defineProps, defineEmits } from 'vue';
+import { computed, ref, watch, onMounted } from 'vue';
 
 const props = defineProps({
   formData: {
@@ -18,11 +19,53 @@ const props = defineProps({
 
 const emit = defineEmits(['update:formData', 'submit', 'cancel']);
 
+// Store original values
+const originalValues = ref(null);
+
+// Initialize original values when component is mounted
+onMounted(() => {
+  originalValues.value = {
+    name: props.formData.name,
+    websiteUrl: props.formData.websiteUrl,
+    countryOfOrigin: props.formData.countryOfOrigin,
+    isActive: props.formData.isActive
+  };
+});
+
+const hasChanges = computed(() => {
+  if (!originalValues.value) return false;
+  
+  return (
+    props.formData.name !== originalValues.value.name ||
+    props.formData.websiteUrl !== originalValues.value.websiteUrl ||
+    props.formData.countryOfOrigin !== originalValues.value.countryOfOrigin ||
+    props.formData.isActive !== originalValues.value.isActive
+  );
+});
+
+const isFormValid = computed(() => {
+  return props.formData.name && props.formData.name.trim() !== '' && hasChanges.value;
+});
+
 const updateFormData = (field, value) => {
   emit('update:formData', { ...props.formData, [field]: value });
 };
 
+const handleBlur = (field) => {
+  const trimmedValue = props.formData[field]?.trim() || '';
+  updateFormData(field, trimmedValue);
+};
+
 const handleSubmit = () => {
+  // Trim all text fields before submitting
+  const trimmedFormData = {
+    ...props.formData,
+    name: props.formData.name?.trim() || '',
+    websiteUrl: props.formData.websiteUrl?.trim() || '',
+    countryOfOrigin: props.formData.countryOfOrigin?.trim() || '',
+    isActive: props.formData.isActive
+  };
+  emit('update:formData', trimmedFormData);
   emit('submit');
 };
 
@@ -59,6 +102,7 @@ const handleCancel = () => {
             id="name"
             :value="formData.name"
             @input="updateFormData('name', $event.target.value)"
+            @blur="handleBlur('name')"
             required
             class="w-full px-4 py-2 border border-blue-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400 itbms-name"
             placeholder="e.g. Samsung"
@@ -72,6 +116,7 @@ const handleCancel = () => {
             id="websiteUrl"
             :value="formData.websiteUrl"
             @input="updateFormData('websiteUrl', $event.target.value)"
+            @blur="handleBlur('websiteUrl')"
             class="w-full px-4 py-2 border border-blue-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400  itbms-websiteUrl"
             placeholder="https://example.com"
           >
@@ -84,6 +129,7 @@ const handleCancel = () => {
             id="countryOfOrigin"
             :value="formData.countryOfOrigin"
             @input="updateFormData('countryOfOrigin', $event.target.value)"
+            @blur="handleBlur('countryOfOrigin')"
             class="w-full px-4 py-2 border border-blue-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400  itbms-countryOfOrigin"
             placeholder="e.g. South Korea"
           >
@@ -104,8 +150,8 @@ const handleCancel = () => {
       <div class="flex justify-end space-x-3 mt-8">
         <button
           type="submit"
-          class="px-5 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition itbms-save-button"
-          :disabled="isLoading"
+          class="px-5 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition itbms-save-button disabled:opacity-50 disabled:cursor-not-allowed"
+          :disabled="isLoading || !isFormValid"
         >
           {{ isLoading ? 'Saving...' : 'Save' }}
         </button>
