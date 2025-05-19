@@ -288,7 +288,7 @@ onMounted(async () => {
         <!-- Main image area -->
         <div v-if="isEditMode" class="col-span-1">
           <div class="itbms-row">
-            <img :src="'/images/iphone15promax.png'" :alt="form.model" class="w-full object-contain" />
+            <img src="/images/iphone15promax.png" :alt="form.model" class="w-full object-contain" />
             <div class="flex justify-center gap-4 mt-4">
               <img v-for="i in 4" :key="i" src="/images/iphone15promax.png" class="w-20 h-20 object-contain cursor-pointer" />
             </div>
