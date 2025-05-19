@@ -89,13 +89,13 @@ onMounted(() => {
           {{ selectedBrand?.name }}
         </div>
         <div class="flex justify-center gap-4">
-          <button @click="showDeleteModal = false"
-                  class="bg-gray-300 hover:bg-gray-400 text-gray-800 font-medium py-2 px-4 rounded">
-            Cancel
-          </button>
           <button @click="handleDeleteConfirmed"
-                  class="bg-red-600 hover:bg-red-700 text-white font-medium py-2 px-4 rounded">
+                  class="bg-red-600 hover:bg-red-700 text-white font-medium py-2 px-4 rounded itms-confirm-button">
             Delete
+          </button>
+          <button @click="showDeleteModal = false"
+                  class="bg-gray-300 hover:bg-gray-400 text-gray-800 font-medium py-2 px-4 rounded itbms-cancel-button">
+            Cancel
           </button>
         </div>
       </div>
@@ -107,7 +107,7 @@ onMounted(() => {
         <svg class="h-6 w-6 text-blue-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
         </svg>
-        <p class="text-sm font-medium text-gray-900">{{ successMessage }}</p>
+        <p class="text-sm font-medium text-gray-900  itbms-message">{{ successMessage }}</p>
         <button @click="successMessage = null" class="ml-auto text-gray-400 hover:text-gray-600">
           <svg class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
             <path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd" />

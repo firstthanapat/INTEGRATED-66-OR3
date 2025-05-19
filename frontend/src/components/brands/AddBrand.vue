@@ -24,7 +24,7 @@ const handleSubmit = async () => {
     
     router.push({
       path: '/sale-items/list/brands',
-      query: { message: 'Brand has been successfully created.' }
+      query: { message: 'The brand has been added.' }
     });
   } catch (err) {
     console.error('Error creating brand:', err);

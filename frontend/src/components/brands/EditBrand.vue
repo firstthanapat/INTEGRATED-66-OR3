@@ -72,7 +72,7 @@ const handleSubmit = async () => {
     
     router.push({
       path: '/sale-items/list/brands',
-      query: { message: 'Brand updated successfully' }
+      query: { message: 'The brand has been updated.' }
     });
   } catch (err) {
     console.error('Error updating brand:', err);
