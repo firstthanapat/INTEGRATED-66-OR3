@@ -22,7 +22,7 @@ const form = ref({
   screenSizeInch: '',
   storageGb: '',
   color: '',
-  quantity: '',
+  quantity: '1',
 });
 
 const originalForm = ref(null);
@@ -224,7 +224,7 @@ function resetForm() {
     screenSizeInch: '',
     storageGb: '',
     color: '',
-    quantity: '',
+    quantity: '1',
   };
   originalForm.value = null;
 }
@@ -260,7 +260,7 @@ onMounted(async () => {
   if (isEditMode.value) {
     await fetchSaleItem();
   } else {
-    resetForm();
+    form.value.quantity = '1';
   }
 });
 </script>
