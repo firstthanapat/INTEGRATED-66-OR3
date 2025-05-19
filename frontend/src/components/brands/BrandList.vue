@@ -74,7 +74,7 @@ const confirmDelete = async () => {
     showTemporaryMessage('The brand has been deleted.');
     canDelete.value = false;
   } catch (err) {
-    showTemporaryError('Failed to delete brand. Please try again.');
+    showTemporaryError('An error has occurred, the brand does not exist.');
   } finally {
     showDeleteModal.value = false;
     selectedBrand.value = null;
