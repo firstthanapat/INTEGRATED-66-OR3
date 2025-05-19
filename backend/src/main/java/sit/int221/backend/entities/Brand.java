@@ -46,6 +46,6 @@ public class Brand {
     private List<Saleitem> saleitems;
 
     @Transient
-    private Integer noOfSaleItems;
+    private Integer noOfSaleItems = 0;
 
 }

@@ -39,6 +39,14 @@ public class BrandService {
         }
 
         try {
+            // Check if id is provided and available
+            if (brand.getId() != null) {
+                if (brandRepository.existsById(brand.getId())) {
+                    throw new DuplicateBrandNameException("Brand id " + brand.getId() + " already exists");
+                }
+            } else {
+                brand.setId(null); // Force generate new id if not provided
+            }
             return brandRepository.save(brand);
         } catch (Exception e) {
             throw new RuntimeException("Failed to create brand", e);
@@ -46,27 +54,31 @@ public class BrandService {
     }
 
     public Brand updateBrand(Integer id, BrandRequestDTO dto) {
-    Brand existing = brandRepository.findById(id)
-            .orElseThrow(() -> new BrandNotFoundException("Brand not found"));
+        Brand existing = brandRepository.findById(id)
+                .orElseThrow(() -> new BrandNotFoundException("Brand not found"));
 
-    // ตรวจสอบชื่อซ้ำแบบ case insensitive ด้วย existsByName + filter 
-    if (!existing.getName().equalsIgnoreCase(dto.getName())) {
-        List<Brand> brands = brandRepository.findAll();
-        boolean duplicate = brands.stream()
-            .anyMatch(b -> b.getName().equalsIgnoreCase(dto.getName()));
-        if (duplicate) {
-            throw new DuplicateBrandNameException("Duplicate name");
+        // ตรวจสอบชื่อซ้ำแบบ case insensitive ด้วย existsByName + filter 
+        if (!existing.getName().equalsIgnoreCase(dto.getName())) {
+            List<Brand> brands = brandRepository.findAll();
+            boolean duplicate = brands.stream()
+                .anyMatch(b -> b.getName().equalsIgnoreCase(dto.getName()));
+            if (duplicate) {
+                throw new DuplicateBrandNameException("Duplicate name");
+            }
         }
+
+        // Update
+        existing.setName(dto.getName().trim());
+        existing.setWebsiteUrl(dto.getWebsiteUrl() != null ? dto.getWebsiteUrl().trim() : null);
+        existing.setIsActive(dto.getIsActive());
+        existing.setCountryOfOrigin(dto.getCountryOfOrigin() != null ? dto.getCountryOfOrigin().trim() : null);
+
+        Brand updatedBrand = brandRepository.save(existing);
+        // Recalculate noOfSaleItems
+        updatedBrand.setNoOfSaleItems(updatedBrand.getSaleitems().size());
+        return updatedBrand;
     }
 
-    // Update
-    existing.setName(dto.getName().trim());
-    existing.setWebsiteUrl(dto.getWebsiteUrl() != null ? dto.getWebsiteUrl().trim() : null);
-    existing.setIsActive(dto.getIsActive());
-    existing.setCountryOfOrigin(dto.getCountryOfOrigin() != null ? dto.getCountryOfOrigin().trim() : null);
-
-    return brandRepository.save(existing);
-}
     public void deleteBrand(Integer id) {
         Brand brand = brandRepository.findById(id)
                 .orElseThrow(() -> new BrandNotFoundException("Brand id " + id + " not found"));

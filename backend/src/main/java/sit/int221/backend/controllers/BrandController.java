@@ -11,7 +11,6 @@ import org.springframework.web.bind.annotation.*;
 import sit.int221.backend.dtos.BrandDTO;
 import sit.int221.backend.dtos.BrandRequestDTO;
 import sit.int221.backend.dtos.BrandResponseDTO;
-import sit.int221.backend.dtos.BrandbyIdDTO;
 import sit.int221.backend.entities.Brand;
 import sit.int221.backend.services.BrandService;
 
@@ -30,8 +29,8 @@ public class BrandController {
                 .toList();
     }
     @GetMapping("/v1/brands/{id}")
-    public BrandbyIdDTO getBrandById(@PathVariable Integer id) {
-        return modelMapper.map(brandService.getBrandById(id), BrandbyIdDTO.class);
+    public BrandResponseDTO getBrandById(@PathVariable Integer id) {
+        return modelMapper.map(brandService.getBrandById(id), BrandResponseDTO.class);
     }
 
     @PostMapping("/v1/brands")
