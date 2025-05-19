@@ -18,7 +18,7 @@ const fetchItems = async () => {
   try {
     items.value = await fetcher.saleitems.getSaleItemsList();
   } catch (err) {
-    error.value = 'Failed to fetch sale items';
+    error.value = 'no sale item';
   } finally {
     loading.value = false;
   }
@@ -95,7 +95,7 @@ watch(
           </svg>
         </div>
         <div class="ml-3">
-          <p class="text-sm font-medium text-gray-900">{{ message }}</p>
+          <p class="text-sm font-medium text-gray-900  itbms-message">{{ message }}</p>
         </div>
         <div class="ml-auto pl-3">
           <div class="-mx-1.5 -my-1.5">
@@ -116,7 +116,7 @@ watch(
       <!-- Modal -->
       <div class="bg-white rounded-lg shadow-lg w-[400px] p-6 relative z-10">
         <h3 class="text-lg font-medium text-center mb-4">Confirm Delete</h3>
-        <p class="text-gray-600 text-center mb-3">Are you sure you want to delete this sale item?</p>
+        <p class="text-gray-600 text-center mb-3  itbms-message">Are you sure you want to delete this sale item?</p>
         <div class="bg-blue-50 p-3 rounded-md mb-6">
           <p class="text-blue-800 font-medium text-center">{{ itemToDelete?.brandName }} - {{ itemToDelete?.model }}</p>
         </div>
@@ -142,7 +142,7 @@ watch(
         Brand</button>
     </div>
     <div v-if="loading" class="itbms-loading text-center py-8 text-blue-600 font-semibold">Loading...</div>
-    <div v-else-if="error" class="itbms-error text-center py-8 text-red-500 font-semibold">{{ error }}</div>
+    <div v-else-if="error" class="itbms-message py-8 text-red-500 font-semibold justify-center">{{ error }}</div>
     <div v-else>
       <table class="itbms-table min-w-full bg-white rounded-lg shadow overflow-hidden">
         <thead class="itbms-thead bg-blue-600 text-white">
@@ -172,14 +172,14 @@ watch(
             <td class="itbms-quantity py-2 px-3">{{ item.quantity }}</td>
             <td class="itbms-actions py-2 px-3 space-x-2">
               <button @click="editSaleItem(item.id)"
-                class="inline-flex items-center px-4 py-2 text-sm font-medium rounded-md text-white bg-blue-500 hover:bg-blue-600 shadow-md hover:shadow-lg transition-all duration-200">
+                class="inline-flex items-center px-4 py-2 text-sm font-medium rounded-md text-white bg-blue-500 hover:bg-blue-600 shadow-md hover:shadow-lg transition-all duration-200 itbms-edit-button">
                 <svg class="h-4 w-4 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
                 </svg>
                 Edit
               </button>
               <button @click="confirmDelete(item)"
-                class="inline-flex items-center px-4 py-2 text-sm font-medium rounded-md text-white bg-red-500 hover:bg-red-600 shadow-md hover:shadow-lg transition-all duration-200">
+                class="inline-flex items-center px-4 py-2 text-sm font-medium rounded-md text-white bg-red-500 hover:bg-red-600 shadow-md hover:shadow-lg transition-all duration-200 itbms-delete-button">
                 <svg class="h-4 w-4 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
                 </svg>

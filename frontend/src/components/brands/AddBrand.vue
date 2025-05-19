@@ -44,7 +44,9 @@ const handleCancel = () => {
     <div class="max-w-7xl mx-auto">
       <!-- Navigation -->
       <nav class="text-sm mb-6">
-        <router-link to="/sale-items/list/brands" class="text-blue-600 hover:underline">Brands</router-link>
+        <router-link to="/sale-items/list" class="text-blue-600 hover:underline  Itbms-item-list">Sale Item List</router-link>
+        <span class="mx-2">&gt;</span>
+        <router-link to="/sale-items/list/brands" class="text-blue-600 hover:underline  itbms-manage-brand">Brands</router-link>
         <span class="mx-2">&gt;</span>
         <span class="text-blue-800">Add New Brand</span>
       </nav>

@@ -60,7 +60,7 @@ const handleCancel = () => {
             :value="formData.name"
             @input="updateFormData('name', $event.target.value)"
             required
-            class="w-full px-4 py-2 border border-blue-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400"
+            class="w-full px-4 py-2 border border-blue-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400 itbms-name"
             placeholder="e.g. Samsung"
           >
         </div>
@@ -72,7 +72,7 @@ const handleCancel = () => {
             id="websiteUrl"
             :value="formData.websiteUrl"
             @input="updateFormData('websiteUrl', $event.target.value)"
-            class="w-full px-4 py-2 border border-blue-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400"
+            class="w-full px-4 py-2 border border-blue-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400  itbms-websiteUrl"
             placeholder="https://example.com"
           >
         </div>
@@ -84,7 +84,7 @@ const handleCancel = () => {
             id="countryOfOrigin"
             :value="formData.countryOfOrigin"
             @input="updateFormData('countryOfOrigin', $event.target.value)"
-            class="w-full px-4 py-2 border border-blue-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400"
+            class="w-full px-4 py-2 border border-blue-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400  itbms-countryOfOrigin"
             placeholder="e.g. South Korea"
           >
         </div>
@@ -95,7 +95,7 @@ const handleCancel = () => {
             id="isActive" 
             :checked="formData.isActive"
             @change="updateFormData('isActive', $event.target.checked)"
-            class="w-4 h-4 accent-blue-600" 
+            class="w-4 h-4 accent-blue-600 itbms-isActive" 
           >
           <label for="isActive" class="text-sm text-blue-800">Is Active</label>
         </div>
@@ -104,7 +104,7 @@ const handleCancel = () => {
       <div class="flex justify-end space-x-3 mt-8">
         <button
           type="submit"
-          class="px-5 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition"
+          class="px-5 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition itbms-save-button"
           :disabled="isLoading"
         >
           {{ isLoading ? 'Saving...' : 'Save' }}
@@ -112,7 +112,7 @@ const handleCancel = () => {
         <button
           type="button"
           @click="handleCancel"
-          class="px-5 py-2 bg-gray-300 text-gray-700 rounded-lg hover:bg-gray-400 transition"
+          class="px-5 py-2 bg-gray-300 text-gray-700 rounded-lg hover:bg-gray-400 transition  itbms-cancel-button"
           :disabled="isLoading"
         >
           Cancel

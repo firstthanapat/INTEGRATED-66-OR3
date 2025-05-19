@@ -122,7 +122,7 @@ onMounted(() => {
         <svg class="h-6 w-6 text-red-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
         </svg>
-        <p class="text-sm font-medium text-gray-900">{{ errorMessage }}</p>
+        <p class="text-sm font-medium text-gray-900 itbms-message">{{ errorMessage }}</p>
         <button @click="errorMessage = null" class="ml-auto text-gray-400 hover:text-gray-600">
           <svg class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
             <path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd" />
@@ -134,11 +134,11 @@ onMounted(() => {
     <!-- Header -->
     <div class="flex items-center justify-between mb-6">
       <p class="text-xl font-bold text-black">
-        <router-link to="/sale-items/list" class="text-blue-700 hover:underline">Sale Items List</router-link> &gt; Brand Management
+        <router-link to="/sale-items/list" class="text-blue-700 hover:underline itbms-list-button">Sale Items List</router-link> &gt; Brand Management
       </p>
       <button
         @click="handleAddNew"
-        class="bg-blue-600 text-white px-4 py-2 rounded shadow hover:bg-blue-700 transition"
+        class="bg-blue-600 text-white px-4 py-2 rounded shadow hover:bg-blue-700 transition itbms-add-button"
       >
         Add Brand
       </button>
@@ -157,18 +157,18 @@ onMounted(() => {
           </tr>
         </thead>
         <tbody>
-          <tr v-for="brand in brands" :key="brand.id" class="hover:bg-blue-50 transition text-black">
-            <td class="py-2 px-3 text-center">{{ brand.id }}</td>
-            <td class="py-2 px-3 text-center">{{ brand.name }}</td>
+          <tr v-for="brand in brands" :key="brand.id" class="hover:bg-blue-50 transition text-black itbms-row">
+            <td class="py-2 px-3 text-center itbms-id">{{ brand.id }}</td>
+            <td class="py-2 px-3 text-center itbms-name">{{ brand.name }}</td>
             <td class="py-2 px-3 flex gap-2 justify-center">
               <button 
                 @click="handleEdit(brand.id)"
-                class="inline-flex items-center px-4 py-2 text-sm font-medium rounded-md text-white bg-blue-500 hover:bg-blue-600 shadow-md transition-all duration-200">
+                class="inline-flex items-center px-4 py-2 text-sm font-medium rounded-md text-white bg-blue-500 hover:bg-blue-600 shadow-md transition-all duration-200 itbms-edit-button">
                 Edit
               </button>
               <button 
                 @click="confirmDelete(brand)"
-                class="inline-flex items-center px-4 py-2 text-sm font-medium rounded-md text-white bg-red-500 hover:bg-red-600 shadow-md transition-all duration-200">
+                class="inline-flex items-center px-4 py-2 text-sm font-medium rounded-md text-white bg-red-500 hover:bg-red-600 shadow-md transition-all duration-200 itbms-delete-button">
                 Delete
               </button>
             </td>
