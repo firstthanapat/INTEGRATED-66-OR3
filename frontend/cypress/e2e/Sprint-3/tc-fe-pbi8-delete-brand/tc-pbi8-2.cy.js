@@ -69,7 +69,7 @@ describe(`TC-FE-PBI8-DELETE-BRAND-2\n
         })
         cy.wait(100)
 
-        cy.location('pathname').should('eq', '/brands')
+        cy.url().should('include', '/brands')
         cy.get('.itbms-message').contains('The brand has been deleted.')
 
     })

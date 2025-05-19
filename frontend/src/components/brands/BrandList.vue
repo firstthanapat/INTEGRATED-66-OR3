@@ -12,6 +12,9 @@ const successMessage = ref(null);
 const errorMessage = ref(null);
 const selectedBrand = ref(null);
 const showDeleteModal = ref(false);
+const checkDelete = ref(false);
+const canDelete = ref(false);
+const cannotDelete = ref(false);
 
 const showTemporaryMessage = (message) => {
   successMessage.value = message;
@@ -25,6 +28,7 @@ const showTemporaryError = (message) => {
   setTimeout(() => {
     errorMessage.value = null;
   }, 4000);
+  
 };
 
 const fetchBrands = async () => {
@@ -48,19 +52,29 @@ const handleEdit = (id) => {
   router.push(`/brands/${id}/edit`);
 };
 
-const confirmDelete = (brand) => {
+const handeDelete = (brand) => {
   selectedBrand.value = brand;
-  showDeleteModal.value = true;
+  console.log(brand.noOfSaleItems);
+  if (brand.noOfSaleItems > 0) {
+    cannotDelete.value = true;
+    console.log(cannotDelete.value);
+    console.log(canDelete.value);
+  } else {
+    canDelete.value = true;
+    console.log(canDelete.value);
+    showDeleteModal.value = true;
+  }
 };
 
-const handleDeleteConfirmed = async () => {
+const confirmDelete = async () => {
   if (!selectedBrand.value) return;
   try {
     await fetcher.brands.delete(selectedBrand.value.id);
     brands.value = brands.value.filter(b => b.id !== selectedBrand.value.id);
     showTemporaryMessage('The brand has been deleted.');
+    canDelete.value = false;
   } catch (err) {
-    showTemporaryError(`Delete ${selectedBrand.value.name} is not allowed. There are sale items with ${selectedBrand.value.name} brand.`);
+    showTemporaryError('Failed to delete brand. Please try again.');
   } finally {
     showDeleteModal.value = false;
     selectedBrand.value = null;
@@ -80,26 +94,45 @@ onMounted(() => {
   <div class="relative max-w-6xl mx-auto mt-8 bg-[#e0f7fa] p-6 rounded-lg shadow-md">
     
    
-    <div v-if="showDeleteModal" class="fixed inset-0 z-50 flex items-center justify-center">
+    <div v-if="canDelete === true" class="fixed inset-0 z-50 flex items-center justify-center">
       <div class="absolute inset-0 bg-black/20 backdrop-blur-sm z-0"></div>
       <div class="relative z-10 bg-white p-6 rounded-lg shadow-lg w-[400px] text-center">
         <h3 class="text-lg font-bold text-gray-800 mb-2">Confirm Delete</h3>
         <!-- <p class="text-gray-700 mb-4 itbms-message">Are you sure you want to delete this brand?</p> -->
         <div class="bg-blue-50 text-blue-700 font-medium py-2 px-4 rounded mb-4 ">
-         <p class="text-gray-700 mb-4 itbms-message">Do you want to delete <strong>{{ selectedBrand?.name }}</strong> brand?</p>
+         <p class="itbms-message text-gray-700 mb-4 ">Do you want to delete <strong>{{ selectedBrand?.name }}</strong> brand?</p>
         </div>
         <div class="flex justify-center gap-4">
-          <button @click="handleDeleteConfirmed"
+          <button @click="confirmDelete"
                   class="bg-red-600 hover:bg-red-700 text-white font-medium py-2 px-4 rounded itbms-confirm-button">
             Delete
           </button>
-          <button @click="showDeleteModal = false"
+          <button @click="canDelete = false"
                   class="bg-gray-300 hover:bg-gray-400 text-gray-800 font-medium py-2 px-4 rounded itbms-cancel-button">
             Cancel
           </button>
         </div>
       </div>
     </div>
+
+    <!-- Not Allowed Modal -->
+<div v-if="cannotDelete === true" class="fixed inset-0 z-50 flex items-center justify-center">
+  <div class="absolute inset-0 bg-black/20 backdrop-blur-sm z-0"></div>
+  <div class="relative z-10 bg-white p-6 rounded-lg shadow-lg w-[400px] text-center">
+    <div class="flex flex-col items-center mb-4">
+      <div class="bg-red-100 rounded-full p-3 mb-2">
+        <svg class="h-8 w-8 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M21 12c0 4.97-4.03 9-9 9s-9-4.03-9-9 4.03-9 9-9 9 4.03 9 9z" />
+        </svg>
+      </div>
+      <h3 class="text-xl font-bold text-gray-800 mb-2">Not Allowed</h3>
+      <p class="itbms-message text-gray-600 mb-4">Delete {{selectedBrand.name}} is not allowed. There are sale items with {{selectedBrand.name}} brand.</p>
+    </div>
+    <button @click="cannotDelete = false" class="itbms-cancel-button bg-gray-300 hover:bg-gray-400 text-gray-800 font-medium py-2 px-4 rounded">
+      Cancel
+    </button>
+  </div>
+</div>
 
     
     <div v-if="successMessage" class="fixed top-4 right-4 z-50 animate-fade-in-down">
@@ -163,11 +196,11 @@ onMounted(() => {
             <td class="py-2 px-3 flex gap-2 justify-center">
               <button 
                 @click="handleEdit(brand.id)"
-                class="inline-flex items-center px-4 py-2 text-sm font-medium rounded-md text-white bg-blue-500 hover:bg-blue-600 shadow-md transition-all duration-200 itbms-edit-button">
+                class="itbms-edit-button inline-flex items-center px-4 py-2 text-sm font-medium rounded-md text-white bg-blue-500 hover:bg-blue-600 shadow-md transition-all duration-200 ">
                 Edit
               </button>
               <button 
-                @click="confirmDelete(brand)"
+                @click="handeDelete(brand)"
                 class="inline-flex items-center px-4 py-2 text-sm font-medium rounded-md text-white bg-red-500 hover:bg-red-600 shadow-md transition-all duration-200 itbms-delete-button">
                 Delete
               </button>
