@@ -23,7 +23,7 @@ const handleSubmit = async () => {
     await fetcher.brands.createBrand(formData.value);
     
     router.push({
-      path: '/sale-items/list/brands',
+      path: '/brands',
       query: { message: 'The brand has been added.' }
     });
   } catch (err) {
@@ -35,7 +35,7 @@ const handleSubmit = async () => {
 };
 
 const handleCancel = () => {
-  router.push('/sale-items/list/brands');
+  router.push('/brands');
 };
 </script>
 
@@ -46,7 +46,7 @@ const handleCancel = () => {
       <nav class="text-sm mb-6">
         <router-link to="/sale-items/list" class="text-blue-600 hover:underline  Itbms-item-list">Sale Item List</router-link>
         <span class="mx-2">&gt;</span>
-        <router-link to="/sale-items/list/brands" class="text-blue-600 hover:underline  itbms-manage-brand">Brands</router-link>
+        <router-link to="/sale-items/brands" class="text-blue-600 hover:underline  itbms-manage-brand">Brands</router-link>
         <span class="mx-2">&gt;</span>
         <span class="text-blue-800">Add New Brand</span>
       </nav>

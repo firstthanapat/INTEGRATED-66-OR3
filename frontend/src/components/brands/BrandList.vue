@@ -41,11 +41,11 @@ const fetchBrands = async () => {
 };
 
 const handleAddNew = () => {
-  router.push(`/sale-items/brands/add`);
+  router.push(`/brands/add`);
 };
 
 const handleEdit = (id) => {
-  router.push(`/sale-items/brands/${id}/edit`);
+  router.push(`/brands/${id}/edit`);
 };
 
 const confirmDelete = (brand) => {
@@ -60,7 +60,7 @@ const handleDeleteConfirmed = async () => {
     brands.value = brands.value.filter(b => b.id !== selectedBrand.value.id);
     showTemporaryMessage('The brand has been deleted.');
   } catch (err) {
-    showTemporaryError(`Delete ${selectedBrand.value.name} is not allowed`);
+    showTemporaryError(`Delete ${selectedBrand.value.name} is not allowed. There are sale items with ${selectedBrand.value.name} brand.`);
   } finally {
     showDeleteModal.value = false;
     selectedBrand.value = null;
@@ -84,13 +84,13 @@ onMounted(() => {
       <div class="absolute inset-0 bg-black/20 backdrop-blur-sm z-0"></div>
       <div class="relative z-10 bg-white p-6 rounded-lg shadow-lg w-[400px] text-center">
         <h3 class="text-lg font-bold text-gray-800 mb-2">Confirm Delete</h3>
-        <p class="text-gray-700 mb-4">Are you sure you want to delete this brand?</p>
-        <div class="bg-blue-50 text-blue-700 font-medium py-2 px-4 rounded mb-4">
-          {{ selectedBrand?.name }}
+        <!-- <p class="text-gray-700 mb-4 itbms-message">Are you sure you want to delete this brand?</p> -->
+        <div class="bg-blue-50 text-blue-700 font-medium py-2 px-4 rounded mb-4 ">
+         <p class="text-gray-700 mb-4 itbms-message">Do you want to delete <strong>{{ selectedBrand?.name }}</strong> brand?</p>
         </div>
         <div class="flex justify-center gap-4">
           <button @click="handleDeleteConfirmed"
-                  class="bg-red-600 hover:bg-red-700 text-white font-medium py-2 px-4 rounded itms-confirm-button">
+                  class="bg-red-600 hover:bg-red-700 text-white font-medium py-2 px-4 rounded itbms-confirm-button">
             Delete
           </button>
           <button @click="showDeleteModal = false"

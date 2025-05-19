@@ -25,7 +25,7 @@ const fetchItems = async () => {
 };
 
 const addBrand = () => {
-  router.push('/sale-items/list/brands');
+  router.push('/brands');
 };
 
 const addSaleItem = () => {
@@ -116,18 +116,18 @@ watch(
       <!-- Modal -->
       <div class="bg-white rounded-lg shadow-lg w-[400px] p-6 relative z-10">
         <h3 class="text-lg font-medium text-center mb-4">Confirm Delete</h3>
-        <p class="text-gray-600 text-center mb-3  itbms-message">Are you sure you want to delete this sale item?</p>
-        <div class="bg-blue-50 p-3 rounded-md mb-6">
+        <p class="text-gray-600 text-center mb-3  itbms-message">Do you want to delete this sale item?</p>
+        <!-- <div class="bg-blue-50 p-3 rounded-md mb-6">
           <p class="text-blue-800 font-medium text-center">{{ itemToDelete?.brandName }} - {{ itemToDelete?.model }}</p>
-        </div>
+        </div> -->
         <div class="flex justify-center gap-4">
-          <button @click="cancelDelete" 
-            class="px-6 py-2 bg-blue-500 text-white rounded-md hover:bg-blue-600 transition-colors">
-            Cancel
-          </button>
           <button @click="handleDelete"
-            class="px-6 py-2 bg-red-500 text-white rounded-md hover:bg-red-600 transition-colors">
+            class="px-6 py-2 bg-red-500 text-white rounded-md hover:bg-red-600 transition-colors itbms-confirm-button">
             Delete
+          </button>
+          <button @click="cancelDelete" 
+            class="px-6 py-2 bg-blue-500 text-white rounded-md hover:bg-blue-600 transition-colors itbms-cancel-button">
+            Cancel
           </button>
         </div>
       </div>

@@ -17,9 +17,9 @@ const router = createRouter({
     { path: '/sale-items/add', name: 'add-sale-item', component: AddSaleItem },
     { path: '/sale-items/:id/edit', name: 'edit-sale-item', component: AddSaleItem },
     { path: '/sale-items/list', name: 'list-sale-item', component: SaleItemsList },
-    { path: '/sale-items/list/brands', name: 'list-brand-item', component: BrandList},
-     { path: '/sale-items/brands/add', name: 'add-brand-item', component: AddBrand },
-     { path: '/sale-items/brands/:id/edit', name: 'edit-brand', component: EditBrand }
+    { path: '/brands', name: 'list-brand-item', component: BrandList},
+     { path: '/brands/add', name: 'add-brand-item', component: AddBrand },
+     { path: '/brands/:id/edit', name: 'edit-brand', component: EditBrand }
   
   ]
 });

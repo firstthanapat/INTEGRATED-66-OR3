@@ -40,7 +40,7 @@ const fetchBrandById = async () => {
     const result = await fetcher.brands.getBrandById(id);
     
     if (!result) {
-      throw new Error('Brand not found');
+      throw new Error('The brand does not exist.');
     }
 
     if (Object.keys(result).length === 0) {
@@ -57,7 +57,7 @@ const fetchBrandById = async () => {
   } catch (err) {
     console.error('Error fetching brand:', err);
     notFound.value = true;
-    error.value = 'Failed to load brand data. Please try again.';
+    error.value = 'The brand does not exist.';
   } finally {
     isLoading.value = false;
   }
@@ -71,7 +71,7 @@ const handleSubmit = async () => {
     await fetcher.brands.updateBrand(route.params.id, formData.value);
     
     router.push({
-      path: '/sale-items/list/brands',
+      path: '/brands',
       query: { message: 'The brand has been updated.' }
     });
   } catch (err) {
@@ -83,7 +83,7 @@ const handleSubmit = async () => {
 };
 
 const handleCancel = () => {
-  router.push('/sale-items/list/brands');
+  router.push('/brands');
 };
 
 onMounted(() => {
@@ -100,7 +100,9 @@ onMounted(() => {
     <div class="max-w-7xl mx-auto">
       <!-- Navigation -->
       <nav class="text-sm mb-6">
-        <router-link to="/sale-items/list/brands" class="text-blue-600 hover:underline">Brands</router-link>
+        <router-link to="/sale-items/list" class="text-blue-600 hover:underline  Itbms-item-list">Sale Item List</router-link>
+        <span class="mx-2">&gt;</span>
+        <router-link to="/brands" class="text-blue-600 hover:underline">Brands</router-link>
         <span class="mx-2">&gt;</span>
         <span class="text-blue-800">Edit Brand: {{ brand?.name }}</span>
       </nav>
@@ -111,8 +113,8 @@ onMounted(() => {
       <!-- Not Found Message -->
       <div v-if="notFound" class="fixed inset-0 flex items-center justify-center bg-white bg-opacity-70 backdrop-blur-sm z-50">
         <div class="bg-[#e9d6ce] border border-black p-8 rounded shadow-lg flex flex-col items-center">
-          <div class="text-2xl text-blue-700 mb-4 text-center">
-            Brand not found
+          <div class="text-2xl text-blue-700 mb-4 text-center itbms-message">
+            The brand does not exist.
           </div>
           <button
             class="text-blue-700 bg-[#bfc2c7] px-8 py-2 rounded text-xl border border-blue-700 hover:bg-blue-200"

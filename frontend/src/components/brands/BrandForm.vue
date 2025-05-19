@@ -84,7 +84,7 @@ const handleCancel = () => {
         </svg>
       </div>
       <div class="ml-3">
-        <p class="text-sm text-red-700">{{ error }}</p>
+        <p class="text-sm text-red-700 itbms-message">{{ error }}</p>
       </div>
     </div>
   </div>
