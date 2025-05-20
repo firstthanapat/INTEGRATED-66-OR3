@@ -180,7 +180,7 @@ const cancelDelete = () => {
       <div v-if="!notFound && item" class="grid grid-cols-1 md:grid-cols-2 gap-8">
         <!-- Left: Image -->
         <div class="itbms-row">
-          <img :src="'/images/iphone15promax.png'" :alt="item.model" class="w-full object-contain" />
+          <img src="/images/iphone15promax.png" :alt="item.model" class="w-full object-contain" />
           <div class="flex justify-center gap-4 mt-4">
             <img v-for="i in 4" :key="i" src="/images/iphone15promax.png" class="w-20 h-20 object-contain cursor-pointer" />
           </div>
