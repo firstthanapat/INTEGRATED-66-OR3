@@ -10,11 +10,57 @@ const items = ref([]);
 const error = ref(null);
 const successMessage = ref('');
 
+const sortField = ref('brandName');
+const sortDirection = ref('asc');
+const pageSize = ref(5);
+const page = ref(0);
+const allBrands = ref([]);
+const selectedBrands = ref([]);
+const brandInput = ref('');
+const showBrandDropdown = ref(false);
+
+const addBrandFilter = () => {
+  const val = brandInput.value.trim();
+  if (val && !selectedBrands.value.includes(val) && allBrands.value.includes(val)) {
+    selectedBrands.value.push(val);
+  }
+  brandInput.value = '';
+};
+
 const fetchItems = async () => {
   try {
     error.value = null;
-    items.value = await fetcher.saleitems.getSaleItems();
-    console.log(items)
+    const res = await fetcher.saleitems.getSaleItems({
+      page: page.value,
+      size: pageSize.value,
+      sortField: sortField.value,
+      sortDirection: sortDirection.value,
+      filterBrands: selectedBrands.value
+    });
+    items.value = res;
+    allBrands.value = [...new Set(res.map(i => i.brandName))];
+
+    if (sortField.value === 'brandName') {
+      items.value.sort((a, b) => {
+        if (!a.brandName) return 1;
+        if (!b.brandName) return -1;
+        if (sortDirection.value === 'asc') {
+          return a.brandName.localeCompare(b.brandName);
+        } else {
+          return b.brandName.localeCompare(a.brandName);
+        }
+      });
+    } else if (sortField.value === 'createdOn') {
+      items.value.sort((a, b) => {
+        if (!a.createdOn) return 1;
+        if (!b.createdOn) return -1;
+        if (sortDirection.value === 'asc') {
+          return new Date(a.createdOn) - new Date(b.createdOn);
+        } else {
+          return new Date(b.createdOn) - new Date(a.createdOn);
+        }
+      });
+    }
   } catch (error) {
     console.error('Error loading sale items:', error);
     error.value = 'Cannot call API from backend';
@@ -27,47 +73,55 @@ const formatPrice = (price) => {
 };
 
 const handleAddSaleItem = () => {
-  router.push('/sale-items/add'); // to add page
+  router.push('/sale-items/add');
 };
 
 const handleSaleItemAdded = () => {
   if (route.query.message) {
     successMessage.value = route.query.message;
     console.log("success message:", route.query.message);
-    // Clear message after 3 seconds
     setTimeout(() => {
       successMessage.value = '';
-      // Remove query parameter after message is cleared
       router.replace({ query: {} });
     }, 3000);
   }
 };
 
-// Watch for route query changes
 watch(
   () => route.query,
   (newQuery) => {
     if (newQuery.message) {
       handleSaleItemAdded();
-      // Refresh the items list when we get a message
       fetchItems();
     }
   },
   { immediate: true }
 );
 
-// Also watch for route path changes
 watch(
   () => route.path,
   () => {
-    // Refresh items when navigating back to this page
     fetchItems();
   }
 );
 
+watch([sortField, sortDirection, pageSize, selectedBrands], () => {
+  fetchItems();
+});
+
 onMounted(() => {
   fetchItems();
 });
+
+const selectBrand = (brand) => {
+  selectedBrands.value = [brand];
+  showBrandDropdown.value = false;
+};
+
+const clearBrandFilter = () => {
+  selectedBrands.value = [];
+  showBrandDropdown.value = false;
+};
 </script>
 
 <template>
@@ -111,7 +165,105 @@ onMounted(() => {
       </button>
     </div>
 
-   
+    <!-- Toolbar Filter/Show size/Sort -->
+    <div class="flex items-center w-full bg-white rounded-lg shadow px-4 py-2 mb-6 gap-2">
+      <!-- Filter by brand (button + dropdown) -->
+      <div class="relative flex items-center">
+        <button
+          class="itbms-brand-filter-button flex items-center px-3 py-1 rounded border border-gray-300 bg-white hover:bg-blue-100"
+          @click="showBrandDropdown = !showBrandDropdown"
+          :aria-expanded="showBrandDropdown"
+          type="button"
+        >
+          <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2a1 1 0 01-1 1H4a1 1 0 01-1-1V4zm0 6h18M4 10v10a1 1 0 001 1h14a1 1 0 001-1V10"></path>
+          </svg>
+          <span>Filter</span>
+        </button>
+        <!-- Dropdown -->
+        <div
+          v-if="showBrandDropdown"
+          class="absolute left-0 mt-2 w-48 bg-white border border-gray-200 rounded shadow-lg z-50"
+        >
+          <div
+            v-for="brand in allBrands"
+            :key="brand"
+            @click="selectBrand(brand)"
+            class="px-4 py-2 cursor-pointer hover:bg-blue-100"
+          >
+            {{ brand }}
+          </div>
+          <div class="border-t my-1"></div>
+          <div
+            @click="clearBrandFilter"
+            class="px-4 py-2 text-red-500 cursor-pointer hover:bg-red-100"
+          >
+            Clear
+          </div>
+        </div>
+      </div>
+
+      <!-- Filtered items chips -->
+      <div v-if="selectedBrands.length" class="flex items-center ml-2">
+        <span
+          v-for="brand in selectedBrands"
+          :key="brand"
+          class="itbms-filter-item bg-blue-100 text-blue-700 px-2 py-1 rounded flex items-center mr-1"
+        >
+          {{ brand }}
+          <button
+            class="itbms-filter-item-clear ml-1 text-blue-500 hover:text-red-500"
+            @click="clearBrandFilter"
+            title="Remove"
+          >
+            <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
+              <path fill-rule="evenodd" d="M6.293 6.293a1 1 0 011.414 0L10 8.586l2.293-2.293a1 1 0 111.414 1.414L11.414 10l2.293 2.293a1 1 0 01-1.414 1.414L10 11.414l-2.293 2.293a1 1 0 01-1.414-1.414L8.586 10 6.293 7.707a1 1 0 010-1.414z" clip-rule="evenodd"/>
+            </svg>
+          </button>
+        </span>
+      </div>
+
+      <!-- Page size -->
+      <div class="flex items-center ml-4">
+        <span class="text-gray-500 mr-1">Show</span>
+        <select
+          v-model="pageSize"
+          class="itbms-page-size border rounded px-2 py-1 font-semibold"
+        >
+          <option :value="5">5</option>
+          <option :value="10">10</option>
+          <option :value="20">20</option>
+        </select>
+      </div>
+
+      <!-- Sort buttons -->
+      <div class="flex items-center ml-4">
+        <button
+          class="itbms-brand-asc px-3 py-1 rounded-l border border-gray-300"
+          :class="sortField==='brandName' && sortDirection==='asc' ? 'bg-gray-400 text-white font-bold' : 'bg-white hover:bg-gray-100'"
+          @click="sortField='brandName'; sortDirection='asc'"
+          type="button"
+        >
+          A-Z
+        </button>
+        <button
+          class="itbms-brand-desc px-3 py-1 border-t border-b border-gray-300"
+          :class="sortField==='brandName' && sortDirection==='desc' ? 'bg-gray-400 text-white font-bold' : 'bg-white hover:bg-gray-100'"
+          @click="sortField='brandName'; sortDirection='desc'"
+          type="button"
+        >
+          Z-A
+        </button>
+        <button
+          class="itbms-brand-none px-3 py-1 rounded-r border border-gray-300"
+          :class="sortField==='createdOn' ? 'bg-gray-400 text-white font-bold' : 'bg-white hover:bg-gray-100'"
+          @click="sortField='createdOn'; sortDirection='asc'"
+          type="button"
+        >
+          No sort
+        </button>
+      </div>
+    </div>
 
     <!-- Error -->
     <div v-if="error" class="text-center text-red-500 text-xl py-20">
@@ -154,8 +306,5 @@ onMounted(() => {
         </div>
       </router-link>
     </div>
-
-    <!-- Add Sale Item Component -->
- 
   </div>
 </template>

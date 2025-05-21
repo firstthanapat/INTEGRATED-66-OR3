@@ -4,17 +4,26 @@ import java.util.List;
 
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.web.bind.annotation.*;
-import org.springframework.http.ResponseEntity;
 import org.springframework.http.HttpStatus;
-
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.CrossOrigin;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
+
 import sit.int221.backend.dtos.SaleItemDetailDTO;
 import sit.int221.backend.dtos.SaleitemDTO;
+import sit.int221.backend.dtos.SaleitemRequestDTO;
 import sit.int221.backend.entities.Saleitem;
 import sit.int221.backend.exceptions.ItemNotFoundException;
 import sit.int221.backend.services.SaleitemService;
-import sit.int221.backend.dtos.SaleitemRequestDTO;
 
 @CrossOrigin(origins = "*", allowedHeaders = "*")
 @RestController
@@ -71,5 +80,18 @@ public ResponseEntity<Void> deleteSaleItem(@PathVariable Integer id) {
         throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Sale item does not exist"); 
     }
 }
+
+    @GetMapping("/v2/sale-items")
+    public ResponseEntity<?> getSaleItemsV2(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "85") int size,
+            @RequestParam(defaultValue = "createdOn") String sortField,
+            @RequestParam(defaultValue = "asc") String sortDirection,
+            @RequestParam(required = false) List<String> filterBrands
+    ) {
+        // Call service to get paginated, filtered, sorted result
+        var result = saleitemService.getSaleItemsV2(page, size, sortField, sortDirection, filterBrands);
+        return ResponseEntity.ok(result);
+    }
 
 }

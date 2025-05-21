@@ -3,15 +3,22 @@ package sit.int221.backend.services;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
+import java.util.stream.Collectors;
 
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import sit.int221.backend.dtos.SaleItemDetailDTO;
 import sit.int221.backend.dtos.SaleitemRequestDTO;
 import sit.int221.backend.entities.Brand;
 import sit.int221.backend.entities.Saleitem;
@@ -161,6 +168,49 @@ public class SaleitemService {
         Saleitem saleitem = saleitemRepository.findById(id)
                 .orElseThrow(() -> new ItemNotFoundException("Sale item with id " + id + " not found"));
         saleitemRepository.delete(saleitem);
+    }
+
+    public Object getSaleItemsV2(int page, int size, String sortField, String sortDirection, List<String> filterBrands) {
+        Sort sort;
+        if (sortField != null && !sortField.equals("id")) {
+            // Sort by field ที่เลือก แล้วต่อด้วย id ascending เสมอ
+            sort = Sort.by(
+                new Sort.Order(Sort.Direction.fromString(sortDirection), sortField),
+                new Sort.Order(Sort.Direction.ASC, "id")
+            );
+        } else {
+            // ถ้า sortField เป็น id หรือไม่ได้ส่งมา ให้ sort ตาม id อย่างเดียว
+            sort = Sort.by(new Sort.Order(Sort.Direction.fromString(sortDirection), "id"));
+        }
+        Pageable pageable = PageRequest.of(page, size, sort);
+
+        Specification<Saleitem> spec = (root, query, cb) -> {
+            if (filterBrands != null && !filterBrands.isEmpty()) {
+                return root.get("brand").get("name").in(filterBrands);
+            }
+            return cb.conjunction();
+        };
+
+        Page<Saleitem> result = saleitemRepository.findAll(spec, pageable);
+        List<SaleItemDetailDTO> content = result.getContent().stream()
+                .map(item -> {
+                    SaleItemDetailDTO dto = modelMapper.map(item, SaleItemDetailDTO.class);
+                    dto.setBrandName(item.getBrand().getName());
+                    return dto;
+                })
+                .collect(Collectors.toList());
+
+        // Build response schema
+        java.util.Map<String, Object> response = new java.util.LinkedHashMap<>();
+        response.put("content", content);
+        response.put("last", result.isLast());
+        response.put("first", result.isFirst());
+        response.put("totalPages", result.getTotalPages());
+        response.put("totalElements", result.getTotalElements());
+        response.put("size", result.getSize());
+        response.put("sort", sortField + " " + sortDirection.toUpperCase());
+        response.put("page", result.getNumber());
+        return response;
     }
 
 }
