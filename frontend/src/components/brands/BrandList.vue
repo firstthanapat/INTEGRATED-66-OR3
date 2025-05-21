@@ -52,17 +52,18 @@ const handleEdit = (id) => {
   router.push(`/brands/${id}/edit`);
 };
 
-const handeDelete = (brand) => {
+const handeDelete = async (brand) => {
   selectedBrand.value = brand;
-  console.log(brand.noOfSaleItems);
-  if (brand.noOfSaleItems > 0) {
-    cannotDelete.value = true;
-    console.log(cannotDelete.value);
-    console.log(canDelete.value);
-  } else {
-    canDelete.value = true;
-    console.log(canDelete.value);
-    showDeleteModal.value = true;
+  try {
+    const brandDetails = await fetcher.brands.getBrandById(brand.id);
+    if (brandDetails.noOfSaleItems > 0) {
+      cannotDelete.value = true;
+    } else {
+      canDelete.value = true;
+      showDeleteModal.value = true;
+    }
+  } catch (err) {
+    showTemporaryError('can not find branddetail');
   }
 };
 
