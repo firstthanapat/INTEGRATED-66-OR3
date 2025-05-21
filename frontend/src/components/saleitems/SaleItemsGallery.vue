@@ -10,8 +10,8 @@ const items = ref([]);
 const error = ref(null);
 const successMessage = ref('');
 
-const sortField = ref('brandName');
-const sortDirection = ref('asc');
+const sortField = ref('createdOn');
+const sortDirection = ref('none');
 const pageSize = ref(5);
 const page = ref(0);
 const allBrands = ref([]);
@@ -257,7 +257,7 @@ const clearBrandFilter = () => {
         <button
           class="itbms-brand-none px-3 py-1 rounded-r border border-gray-300"
           :class="sortField==='createdOn' ? 'bg-gray-400 text-white font-bold' : 'bg-white hover:bg-gray-100'"
-          @click="sortField='createdOn'; sortDirection='asc'"
+          @click="sortField='createdOn'; sortDirection='none'"
           type="button"
         >
           No sort

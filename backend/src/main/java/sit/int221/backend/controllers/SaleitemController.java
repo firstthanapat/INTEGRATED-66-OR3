@@ -85,7 +85,7 @@ public ResponseEntity<Void> deleteSaleItem(@PathVariable Integer id) {
     public ResponseEntity<?> getSaleItemsV2(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "85") int size,
-            @RequestParam(defaultValue = "createdOn") String sortField,
+            @RequestParam(defaultValue = "brand.name") String sortField,
             @RequestParam(defaultValue = "asc") String sortDirection,
             @RequestParam(required = false) List<String> filterBrands
     ) {
