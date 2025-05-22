@@ -1,12 +1,13 @@
 <script setup>
-import { ref, onMounted, watch } from 'vue';
+import { ref, onMounted, watch, computed, nextTick } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import fetcher from '@/libs/fetcher';
 
 const router = useRouter();
 const route = useRoute();
 
-const items = ref([]);
+const allItems = ref([]); // รายการสินค้าทั้งหมด
+const items = ref([]);    // รายการสินค้าที่ถูกกรองแล้ว
 const error = ref(null);
 const successMessage = ref('');
 
@@ -18,49 +19,88 @@ const allBrands = ref([]);
 const selectedBrands = ref([]);
 const brandInput = ref('');
 const showBrandDropdown = ref(false);
+const brandInputRef = ref(null);
+const isShowAll = ref(false);
 
-const addBrandFilter = () => {
-  const val = brandInput.value.trim();
-  if (val && !selectedBrands.value.includes(val) && allBrands.value.includes(val)) {
-    selectedBrands.value.push(val);
+const addBrandFilter = (brand) => {
+  if (brand && !selectedBrands.value.includes(brand) && allBrands.value.includes(brand)) {
+    selectedBrands.value.push(brand);
+    applyFilter();
   }
+  isShowAll.value = false;
   brandInput.value = '';
+  showBrandDropdown.value = false;
+};
+
+const removeBrand = (brand) => {
+  selectedBrands.value = selectedBrands.value.filter(b => b !== brand);
+  applyFilter();
+};
+
+const clearBrandFilter = () => {
+  selectedBrands.value = [];
+  isShowAll.value = true;
+  brandInput.value = '';
+  showBrandDropdown.value = false;
+  applyFilter();
+};
+
+const filteredBrands = computed(() => {
+  if (!brandInput.value) return allBrands.value.filter(b => !selectedBrands.value.includes(b));
+  return allBrands.value.filter(b => b.toLowerCase().includes(brandInput.value.toLowerCase()) && !selectedBrands.value.includes(b));
+});
+
+const handleBrandInputEnter = () => {
+  if (filteredBrands.value.length) addBrandFilter(filteredBrands.value[0]);
+};
+
+const focusInput = () => {
+  nextTick(() => {
+    brandInputRef.value && brandInputRef.value.focus();
+  });
+};
+
+
+
+const applyFilter = () => {
+  let filtered = [...allItems.value];
+
+  if (selectedBrands.value.length > 0) {
+    filtered = filtered.filter(item =>
+      selectedBrands.value.some(
+        b => b && item.brandName && b.trim().toLowerCase() === item.brandName.trim().toLowerCase()
+      )
+    );
+  }
+
+  if (sortField.value === 'brandName') {
+    filtered.sort((a, b) => {
+      if (!a.brandName) return 1;
+      if (!b.brandName) return -1;
+      return sortDirection.value === 'asc'
+        ? a.brandName.localeCompare(b.brandName)
+        : b.brandName.localeCompare(a.brandName);
+    });
+  } else if (sortField.value === 'createdOn') {
+    filtered.sort((a, b) => {
+      if (!a.createdOn) return 1;
+      if (!b.createdOn) return -1;
+      return sortDirection.value === 'asc'
+        ? new Date(a.createdOn) - new Date(b.createdOn)
+        : new Date(b.createdOn) - new Date(a.createdOn);
+    });
+  }
+
+  items.value = filtered;
 };
 
 const fetchItems = async () => {
   try {
     error.value = null;
-    const res = await fetcher.saleitems.getSaleItems({
-      page: page.value,
-      size: pageSize.value,
-      sortField: sortField.value,
-      sortDirection: sortDirection.value,
-      filterBrands: selectedBrands.value
-    });
-    items.value = res;
+    const res = await fetcher.saleitems.getSaleItemsList();
+    allItems.value = res;
     allBrands.value = [...new Set(res.map(i => i.brandName))];
-
-    if (sortField.value === 'brandName') {
-      items.value.sort((a, b) => {
-        if (!a.brandName) return 1;
-        if (!b.brandName) return -1;
-        if (sortDirection.value === 'asc') {
-          return a.brandName.localeCompare(b.brandName);
-        } else {
-          return b.brandName.localeCompare(a.brandName);
-        }
-      });
-    } else if (sortField.value === 'createdOn') {
-      items.value.sort((a, b) => {
-        if (!a.createdOn) return 1;
-        if (!b.createdOn) return -1;
-        if (sortDirection.value === 'asc') {
-          return new Date(a.createdOn) - new Date(b.createdOn);
-        } else {
-          return new Date(b.createdOn) - new Date(a.createdOn);
-        }
-      });
-    }
+    applyFilter();
   } catch (error) {
     console.error('Error loading sale items:', error);
     error.value = 'Cannot call API from backend';
@@ -68,8 +108,8 @@ const fetchItems = async () => {
 };
 
 const formatPrice = (price) => {
-  if (!price) return '-'
-  return price.toLocaleString()
+  if (!price) return '-';
+  return price.toLocaleString();
 };
 
 const handleAddSaleItem = () => {
@@ -106,22 +146,12 @@ watch(
 );
 
 watch([sortField, sortDirection, pageSize, selectedBrands], () => {
-  fetchItems();
+  applyFilter();
 });
 
 onMounted(() => {
   fetchItems();
 });
-
-const selectBrand = (brand) => {
-  selectedBrands.value = [brand];
-  showBrandDropdown.value = false;
-};
-
-const clearBrandFilter = () => {
-  selectedBrands.value = [];
-  showBrandDropdown.value = false;
-};
 </script>
 
 <template>
@@ -168,59 +198,44 @@ const clearBrandFilter = () => {
     <!-- Toolbar Filter/Show size/Sort -->
     <div class="flex items-center w-full bg-white rounded-lg shadow px-4 py-2 mb-6 gap-2">
       <!-- Filter by brand (button + dropdown) -->
-      <div class="relative flex items-center">
+      <div class="relative flex items-center w-full max-w-lg itbms-brand-filter-container">
+        <div class="flex flex-wrap items-center gap-1 px-2 py-1 border rounded w-full itbms-brand-filter bg-white min-h-[42px]" @click="focusInput">
+          <span v-for="brand in selectedBrands" :key="brand" class="itbms-filter-item bg-blue-100 text-blue-700 px-2 py-1 rounded flex items-center">
+            {{ brand }}
+            <button class="itbms-filter-item-clear ml-1 text-blue-500 hover:text-red-500" @click.stop="removeBrand(brand)" title="Remove">
+              <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
+                <path fill-rule="evenodd" d="M6.293 6.293a1 1 0 011.414 0L10 8.586l2.293-2.293a1 1 0 111.414 1.414L11.414 10l2.293 2.293a1 1 0 01-1.414 1.414L10 11.414l-2.293 2.293a1 1 0 01-1.414-1.414L8.586 10 6.293 7.707a1 1 0 010-1.414z" clip-rule="evenodd"/>
+              </svg>
+            </button>
+          </span>
+          <input
+            ref="brandInputRef"
+            v-model="brandInput"
+            @focus="showBrandDropdown = true"
+            @input="showBrandDropdown = true"
+            placeholder="Filter by brand(s)"
+            class="flex-1 border-0 outline-none min-w-[120px] bg-transparent"
+            @keydown.enter.prevent="handleBrandInputEnter"
+            autocomplete="off"
+          />
+        </div>
         <button
-          class="itbms-brand-filter-button flex items-center px-3 py-1 rounded border border-gray-300 bg-white hover:bg-blue-100"
+          class="itbms-brand-filter-button flex items-center px-3 py-2 ml-2 rounded border border-gray-300 bg-white hover:bg-blue-100"
           @click="showBrandDropdown = !showBrandDropdown"
           :aria-expanded="showBrandDropdown"
           type="button"
         >
-          <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2a1 1 0 01-1 1H4a1 1 0 01-1-1V4zm0 6h18M4 10v10a1 1 0 001 1h14a1 1 0 001-1V10"></path>
           </svg>
-          <span>Filter</span>
         </button>
-        <!-- Dropdown -->
-        <div
-          v-if="showBrandDropdown"
-          class="absolute left-0 mt-2 w-48 bg-white border border-gray-200 rounded shadow-lg z-50"
-        >
-          <div
-            v-for="brand in allBrands"
-            :key="brand"
-            @click="selectBrand(brand)"
-            class="px-4 py-2 cursor-pointer hover:bg-blue-100"
-          >
-            {{ brand }}
+        <button @click="clearBrandFilter" class="itbms-brand-filter-clear ml-2 px-3 py-2 border rounded bg-gray-100 hover:bg-red-100">Clear</button>
+        <div v-if="showBrandDropdown" class="absolute left-0 mt-12 w-full bg-white border border-gray-200 rounded shadow-lg z-50 max-h-60 overflow-auto">
+          <div v-if="filteredBrands.length">
+            <div v-for="brand in filteredBrands" :key="brand" @click="addBrandFilter(brand)" class="px-4 py-2 cursor-pointer hover:bg-blue-100">{{ brand }}</div>
           </div>
-          <div class="border-t my-1"></div>
-          <div
-            @click="clearBrandFilter"
-            class="px-4 py-2 text-red-500 cursor-pointer hover:bg-red-100"
-          >
-            Clear
-          </div>
+          <div v-else class="px-4 py-2 text-gray-400">No brands found</div>
         </div>
-      </div>
-
-      <!-- Filtered items chips -->
-      <div v-if="selectedBrands.length" class="flex items-center ml-2">
-        <span
-          v-for="brand in selectedBrands"
-          :key="brand"
-          class="itbms-filter-item bg-blue-100 text-blue-700 px-2 py-1 rounded flex items-center mr-1"
-        >
-          {{ brand }}
-          <button
-            class="itbms-filter-item-clear ml-1 text-blue-500 hover:text-red-500"
-            @click="clearBrandFilter"
-            title="Remove"
-          >
-            <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
-              <path fill-rule="evenodd" d="M6.293 6.293a1 1 0 011.414 0L10 8.586l2.293-2.293a1 1 0 111.414 1.414L11.414 10l2.293 2.293a1 1 0 01-1.414 1.414L10 11.414l-2.293 2.293a1 1 0 01-1.414-1.414L8.586 10 6.293 7.707a1 1 0 010-1.414z" clip-rule="evenodd"/>
-            </svg>
-          </button>
-        </span>
       </div>
 
       <!-- Page size -->
