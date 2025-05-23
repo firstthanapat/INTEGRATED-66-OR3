@@ -32,7 +32,7 @@ const isFormValid = computed(() => {
          form.value.model && 
          form.value.price && 
          form.value.description &&
-         form.value.quantity;
+         form.value.quantity !== '';
 });
 
 const normalizeForm = (form) => ({
@@ -195,7 +195,7 @@ const handleSave = async () => {
       ramGb: form.value.ramGb ? parseInt(form.value.ramGb) : null,
       screenSizeInch: form.value.screenSizeInch ? Number(form.value.screenSizeInch) : null,
       storageGb: form.value.storageGb ? parseInt(form.value.storageGb) : null,
-      quantity: parseInt(form.value.quantity || '1'),
+      quantity: form.value.quantity === '' ? 1 : parseInt(form.value.quantity),
       brand: {
         id: parseInt(form.value.brand)
       }
@@ -237,8 +237,10 @@ const handleFocus = (field) => {
 
 const handleBlur = (field) => {
   if (field === 'quantity') {
-    if (!form.value[field] || form.value[field] === '') {
+    if (form.value[field] === '') {
       form.value[field] = '1';
+    } else if (parseInt(form.value[field]) < 0) {
+      form.value[field] = '0';
     }
   } else if (typeof form.value[field] === 'string') {
     form.value[field] = form.value[field].trim();
