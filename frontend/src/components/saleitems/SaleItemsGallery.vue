@@ -12,7 +12,7 @@ const error = ref(null);
 const successMessage = ref('');
 
 const sortField = ref('createdOn');
-const sortDirection = ref('none');
+const sortDirection = ref('asc');
 const pageSize = ref(5);
 const page = ref(0);
 const allBrands = ref([]);
@@ -272,7 +272,7 @@ onMounted(() => {
         <button
           class="itbms-brand-none px-3 py-1 rounded-r border border-gray-300"
           :class="sortField==='createdOn' ? 'bg-gray-400 text-white font-bold' : 'bg-white hover:bg-gray-100'"
-          @click="sortField='createdOn'; sortDirection='none'"
+          @click="sortField='createdOn'; sortDirection='asc'"
           type="button"
         >
           No sort
