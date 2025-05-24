@@ -350,13 +350,8 @@ function getPageNumbers(page, totalPages) {
         </button>
         <button
           class="itbms-brand-none px-3 py-1 rounded-r border border-gray-300"
-<<<<<<< Updated upstream
           :class="sortField==='createdOn' ? 'bg-gray-400 text-white font-bold' : 'bg-white hover:bg-gray-100'"
           @click="sortField='createdOn'; sortDirection='asc'"
-=======
-          :class="sortField==='' ? 'bg-gray-400 text-white font-bold' : 'bg-white hover:bg-gray-100'"
-          @click="sortField=''; sortDirection='asc'"
->>>>>>> Stashed changes
           type="button"
         >
           No sort
