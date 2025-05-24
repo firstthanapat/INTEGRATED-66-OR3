@@ -10,15 +10,9 @@ const items = ref([]); // รายการสินค้าหน้านี
 const error = ref(null);
 const successMessage = ref('');
 
-<<<<<<< Updated upstream
 const sortField = ref('createdOn');
 const sortDirection = ref('asc');
 const pageSize = ref(5);
-=======
-const sortField = ref('');
-const sortDirection = ref('asc');
-const pageSize = ref(10);
->>>>>>> Stashed changes
 const page = ref(0);
 const totalPages = ref(1);
 const totalElements = ref(0);
