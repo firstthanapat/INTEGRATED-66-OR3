@@ -2,10 +2,11 @@ package sit.int221.backend.exceptions;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import sit.int221.backend.dtos.ErrorResponse;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+
+import sit.int221.backend.dtos.ErrorResponse;
 
 @RestControllerAdvice
 public class BrandExceptionHandler {
@@ -17,12 +18,12 @@ public class BrandExceptionHandler {
         return new ResponseEntity<>(error, HttpStatus.BAD_REQUEST);
     }
 
-    @ExceptionHandler(Exception.class)
-    @ResponseStatus(HttpStatus.INTERNAL_SERVER_ERROR)
-    public ResponseEntity<ErrorResponse> handleServerError(Exception ex) {
-        ErrorResponse error = new ErrorResponse(HttpStatus.INTERNAL_SERVER_ERROR.value(), "Failed to create brand");
-        return new ResponseEntity<>(error, HttpStatus.INTERNAL_SERVER_ERROR);
-    }
+    // @ExceptionHandler(Exception.class)
+    // @ResponseStatus(HttpStatus.INTERNAL_SERVER_ERROR)
+    // public ResponseEntity<ErrorResponse> handleServerError(Exception ex) {
+    //     ErrorResponse error = new ErrorResponse(HttpStatus.INTERNAL_SERVER_ERROR.value(), "Failed to create brand");
+    //     return new ResponseEntity<>(error, HttpStatus.INTERNAL_SERVER_ERROR);
+    // }
     @ExceptionHandler(BrandNotFoundException.class)
     public ResponseEntity<ErrorResponse> handleBrandNotFoundException(BrandNotFoundException ex) {
         ErrorResponse error = new ErrorResponse(

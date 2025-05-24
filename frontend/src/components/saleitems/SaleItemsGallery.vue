@@ -6,15 +6,22 @@ import fetcher from '@/libs/fetcher';
 const router = useRouter();
 const route = useRoute();
 
-const allItems = ref([]); // รายการสินค้าทั้งหมด
-const items = ref([]);    // รายการสินค้าที่ถูกกรองแล้ว
+const items = ref([]); // รายการสินค้าหน้านี้
 const error = ref(null);
 const successMessage = ref('');
 
+<<<<<<< Updated upstream
 const sortField = ref('createdOn');
 const sortDirection = ref('asc');
 const pageSize = ref(5);
+=======
+const sortField = ref('');
+const sortDirection = ref('asc');
+const pageSize = ref(10);
+>>>>>>> Stashed changes
 const page = ref(0);
+const totalPages = ref(1);
+const totalElements = ref(0);
 const allBrands = ref([]);
 const selectedBrands = ref([]);
 const brandInput = ref('');
@@ -22,10 +29,47 @@ const showBrandDropdown = ref(false);
 const brandInputRef = ref(null);
 const isShowAll = ref(false);
 
+const PAGE_SIZE_OPTIONS = [5, 10, 20];
+
+const STORAGE_KEY = 'saleitems_gallery_settings';
+let isFetching = false;
+
+function saveSettings() {
+  try {
+    const settings = {
+      sortField: sortField.value,
+      sortDirection: sortDirection.value,
+      selectedBrands: selectedBrands.value,
+      page: page.value,
+      pageSize: pageSize.value
+    };
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
+  } catch (e) {
+    console.error('Failed to save settings:', e);
+  }
+}
+
+function loadSettings() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const s = JSON.parse(raw);
+      if (s.sortField !== undefined) sortField.value = s.sortField;
+      if (s.sortDirection !== undefined) sortDirection.value = s.sortDirection;
+      if (Array.isArray(s.selectedBrands)) selectedBrands.value = s.selectedBrands;
+      if (typeof s.page === 'number') page.value = s.page;
+      if (typeof s.pageSize === 'number') pageSize.value = s.pageSize;
+    }
+  } catch (e) {
+    console.error('Failed to load settings:', e);
+  }
+}
+
 const addBrandFilter = (brand) => {
   if (brand && !selectedBrands.value.includes(brand) && allBrands.value.includes(brand)) {
     selectedBrands.value.push(brand);
-    applyFilter();
+    page.value = 0;
+    fetchItems();
   }
   isShowAll.value = false;
   brandInput.value = '';
@@ -34,7 +78,8 @@ const addBrandFilter = (brand) => {
 
 const removeBrand = (brand) => {
   selectedBrands.value = selectedBrands.value.filter(b => b !== brand);
-  applyFilter();
+  page.value = 0;
+  fetchItems();
 };
 
 const clearBrandFilter = () => {
@@ -42,7 +87,8 @@ const clearBrandFilter = () => {
   isShowAll.value = true;
   brandInput.value = '';
   showBrandDropdown.value = false;
-  applyFilter();
+  page.value = 0;
+  fetchItems();
 };
 
 const filteredBrands = computed(() => {
@@ -60,50 +106,44 @@ const focusInput = () => {
   });
 };
 
-
-
-const applyFilter = () => {
-  let filtered = [...allItems.value];
-
-  if (selectedBrands.value.length > 0) {
-    filtered = filtered.filter(item =>
-      selectedBrands.value.some(
-        b => b && item.brandName && b.trim().toLowerCase() === item.brandName.trim().toLowerCase()
-      )
-    );
+const fetchAllBrands = async () => {
+  try {
+    let pageNum = 0, brandsSet = new Set(), hasMore = true;
+    while (hasMore) {
+      const res = await fetcher.saleitems.getSaleItemsPaginated({ page: pageNum, size: 50 });
+      res.content.forEach(item => {
+        if (item.brandName) brandsSet.add(item.brandName);
+      });
+      hasMore = pageNum < res.totalPages - 1;
+      pageNum++;
+    }
+    allBrands.value = Array.from(brandsSet);
+  } catch (e) {
+    allBrands.value = [];
   }
-
-  if (sortField.value === 'brandName') {
-    filtered.sort((a, b) => {
-      if (!a.brandName) return 1;
-      if (!b.brandName) return -1;
-      return sortDirection.value === 'asc'
-        ? a.brandName.localeCompare(b.brandName)
-        : b.brandName.localeCompare(a.brandName);
-    });
-  } else if (sortField.value === 'createdOn') {
-    filtered.sort((a, b) => {
-      if (!a.createdOn) return 1;
-      if (!b.createdOn) return -1;
-      return sortDirection.value === 'asc'
-        ? new Date(a.createdOn) - new Date(b.createdOn)
-        : new Date(b.createdOn) - new Date(a.createdOn);
-    });
-  }
-
-  items.value = filtered;
 };
 
 const fetchItems = async () => {
+  if (isFetching) return;
   try {
+    isFetching = true;
     error.value = null;
-    const res = await fetcher.saleitems.getSaleItemsList();
-    allItems.value = res;
-    allBrands.value = [...new Set(res.map(i => i.brandName))];
-    applyFilter();
-  } catch (error) {
-    console.error('Error loading sale items:', error);
+    const res = await fetcher.saleitems.getSaleItemsPaginated({
+      page: page.value,
+      size: pageSize.value,
+      filterBrands: selectedBrands.value,
+      sortField: sortField.value,
+      sortDirection: sortDirection.value
+    });
+    items.value = res.content;
+    totalPages.value = res.totalPages;
+    totalElements.value = res.totalElements;
+    pageSize.value = res.size;
+    page.value = res.page;
+  } catch (err) {
     error.value = 'Cannot call API from backend';
+  } finally {
+    isFetching = false;
   }
 };
 
@@ -119,7 +159,6 @@ const handleAddSaleItem = () => {
 const handleSaleItemAdded = () => {
   if (route.query.message) {
     successMessage.value = route.query.message;
-    console.log("success message:", route.query.message);
     setTimeout(() => {
       successMessage.value = '';
       router.replace({ query: {} });
@@ -138,20 +177,63 @@ watch(
   { immediate: true }
 );
 
-watch(
-  () => route.path,
-  () => {
-    fetchItems();
-  }
-);
-
-watch([sortField, sortDirection, pageSize, selectedBrands], () => {
-  applyFilter();
-});
-
-onMounted(() => {
+watch([sortField, sortDirection], () => {
+  page.value = 0;
+  saveSettings();
   fetchItems();
 });
+
+watch(pageSize, () => {
+  page.value = 0;
+  saveSettings();
+  fetchItems();
+});
+
+watch(selectedBrands, () => {
+  page.value = 0;
+  saveSettings();
+  fetchItems();
+}, { deep: true });
+
+watch(page, () => {
+  saveSettings();
+  fetchItems();
+});
+
+onMounted(async () => {
+  loadSettings();
+  await fetchAllBrands();
+  await fetchItems();
+});
+
+const goToPage = (p) => {
+  if (p >= 0 && p < totalPages.value) {
+    page.value = p;
+    fetchItems();
+  }
+};
+
+const handleSizeChange = (e) => {
+  const newSize = Number(e.target.value);
+  if (newSize !== pageSize.value) {
+    pageSize.value = newSize;
+  }
+};
+
+const openBrandDropdown = () => {
+  showBrandDropdown.value = true;
+};
+const closeBrandDropdown = () => {
+  showBrandDropdown.value = false;
+};
+
+function getPageNumbers(page, totalPages) {
+  if (totalPages <= 10) return Array.from({ length: totalPages }, (_, i) => i);
+  if (page < 5) return Array.from({ length: 10 }, (_, i) => i);
+  if (page > totalPages - 6) return Array.from({ length: 10 }, (_, i) => totalPages - 10 + i);
+  return Array.from({ length: 10 }, (_, i) => page - 4 + i);
+}
+
 </script>
 
 <template>
@@ -199,24 +281,22 @@ onMounted(() => {
     <div class="flex items-center w-full bg-white rounded-lg shadow px-4 py-2 mb-6 gap-2">
       <!-- Filter by brand (button + dropdown) -->
       <div class="relative flex items-center w-full max-w-lg itbms-brand-filter-container">
-        <div class="flex flex-wrap items-center gap-1 px-2 py-1 border rounded w-full itbms-brand-filter bg-white min-h-[42px]" @click="focusInput">
+        <div class="flex flex-wrap items-center gap-1 px-2 py-1 border rounded w-full itbms-brand-filter bg-white min-h-[42px]">
           <span v-for="brand in selectedBrands" :key="brand" class="itbms-filter-item bg-blue-100 text-blue-700 px-2 py-1 rounded flex items-center">
             {{ brand }}
             <button class="itbms-filter-item-clear ml-1 text-blue-500 hover:text-red-500" @click.stop="removeBrand(brand)" title="Remove">
               <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
-                <path fill-rule="evenodd" d="M6.293 6.293a1 1 0 011.414 0L10 8.586l2.293-2.293a1 1 0 111.414 1.414L11.414 10l2.293 2.293a1 1 0 01-1.414 1.414L10 11.414l-2.293 2.293a1 1 0 01-1.414-1.414L8.586 10 6.293 7.707a1 1 0 010-1.414z" clip-rule="evenodd"/>
+                <path fill-rule="evenodd" d="M6.293 6.293a1 1 0 011.414 0L10 8.586l2.293-2.293a1 1 0 111.414 1.414L11.414 10l2.293 2.293a1 1 0 01-1.414 1.414L10 11.414l-2.293 4.293a1 1 0 01-1.414-1.414L8.586 10 6.293 7.707a1 1 0 010-1.414z" clip-rule="evenodd"/>
               </svg>
             </button>
           </span>
           <input
-            ref="brandInputRef"
-            v-model="brandInput"
-            @focus="showBrandDropdown = true"
-            @input="showBrandDropdown = true"
+            type="text"
             placeholder="Filter by brand(s)"
             class="flex-1 border-0 outline-none min-w-[120px] bg-transparent"
-            @keydown.enter.prevent="handleBrandInputEnter"
+            readonly
             autocomplete="off"
+            style="background: transparent;"
           />
         </div>
         <button
@@ -243,11 +323,10 @@ onMounted(() => {
         <span class="text-gray-500 mr-1">Show</span>
         <select
           v-model="pageSize"
+          @change="handleSizeChange"
           class="itbms-page-size border rounded px-2 py-1 font-semibold"
         >
-          <option :value="5">5</option>
-          <option :value="10">10</option>
-          <option :value="20">20</option>
+          <option v-for="opt in PAGE_SIZE_OPTIONS" :key="opt" :value="opt">{{ opt }}</option>
         </select>
       </div>
 
@@ -271,8 +350,13 @@ onMounted(() => {
         </button>
         <button
           class="itbms-brand-none px-3 py-1 rounded-r border border-gray-300"
+<<<<<<< Updated upstream
           :class="sortField==='createdOn' ? 'bg-gray-400 text-white font-bold' : 'bg-white hover:bg-gray-100'"
           @click="sortField='createdOn'; sortDirection='asc'"
+=======
+          :class="sortField==='' ? 'bg-gray-400 text-white font-bold' : 'bg-white hover:bg-gray-100'"
+          @click="sortField=''; sortDirection='asc'"
+>>>>>>> Stashed changes
           type="button"
         >
           No sort
@@ -320,6 +404,23 @@ onMounted(() => {
           <span class="itbms-price-unit text-base font-normal text-gray-500">BAHT</span>
         </div>
       </router-link>
+    </div>
+
+    <!-- Pagination -->
+    <div v-if="totalElements > pageSize" class="flex justify-center items-center gap-1 mt-8">
+      <button @click="goToPage(0)" :disabled="page === 0" class="itbms-page-first px-2 py-1 border rounded disabled:opacity-50">First</button>
+      <button @click="goToPage(page-1)" :disabled="page === 0" class="itbms-page-prev px-2 py-1 border rounded disabled:opacity-50">Prev</button>
+      <button
+        v-for="p in getPageNumbers(page, totalPages)"
+        :key="p"
+        @click="goToPage(p)"
+        :disabled="page === p"
+        :class="['itbms-page-' + p, 'px-2 py-1 border rounded', page === p ? 'bg-blue-500 text-white font-bold' : 'bg-white hover:bg-blue-100']"
+      >
+        {{ p + 1 }}
+      </button>
+      <button @click="goToPage(page+1)" :disabled="page === totalPages-1" class="itbms-page-next px-2 py-1 border rounded disabled:opacity-50">Next</button>
+      <button @click="goToPage(totalPages-1)" :disabled="page === totalPages-1" class="itbms-page-last px-2 py-1 border rounded disabled:opacity-50">Last</button>
     </div>
   </div>
 </template>

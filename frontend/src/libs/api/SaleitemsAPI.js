@@ -103,4 +103,25 @@ export default class SaleItemsAPI {
         }
     }
    
+    async getSaleItemsPaginated({ page = 0, size = 10, filterBrands = [], sortField = '', sortDirection = 'asc' } = {}) {
+        try {
+            const params = new URLSearchParams();
+            params.append('page', page);
+            params.append('size', size);
+            if (filterBrands.length > 0) {
+                filterBrands.forEach(b => params.append('filterBrands', b));
+            }
+            if (sortField) params.append('sortField', sortField);
+            if (sortDirection) params.append('sortDirection', sortDirection);
+            const response = await fetch(`${this.baseUrl}/v2/sale-items?${params.toString()}`);
+            if (!response.ok) {
+                throw new Error('Failed to fetch sale items (paginated)');
+            }
+            const data = await response.json();
+            return data;
+        } catch (error) {
+            console.error('Error fetching paginated sale items:', error);
+            throw error;
+        }
+    }
 }

@@ -1,11 +1,16 @@
 package sit.int221.backend.exceptions;
 
+import java.time.LocalDateTime;
+import java.util.HashMap;
+import java.util.Map;
+
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ResponseStatus;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
 
 import sit.int221.backend.dtos.ErrorResponse;
 
@@ -31,7 +36,25 @@ public class GlobalExceptionHandler {
         return new ResponseEntity<>(error, HttpStatus.INTERNAL_SERVER_ERROR);
     }
 
+    @ExceptionHandler(MissingServletRequestParameterException.class)
+@ResponseStatus(HttpStatus.BAD_REQUEST)
+public ResponseEntity<Map<String, Object>> handleMissingParams(MissingServletRequestParameterException ex) {
+    Map<String, Object> error = new HashMap<>();
+    error.put("status", HttpStatus.BAD_REQUEST.value());
+    error.put("message", "Missing required parameter: " + ex.getParameterName());
+    error.put("timestamp", LocalDateTime.now().toString());
+    return new ResponseEntity<>(error, HttpStatus.BAD_REQUEST);
+}
 
+@ExceptionHandler(IllegalArgumentException.class)
+@ResponseStatus(HttpStatus.BAD_REQUEST)
+public ResponseEntity<ErrorResponse> handleIllegalArgument(IllegalArgumentException ex) {
+    ErrorResponse error = new ErrorResponse(
+            HttpStatus.BAD_REQUEST.value(),
+            ex.getMessage()
+    );
+    return new ResponseEntity<>(error, HttpStatus.BAD_REQUEST);
+}
 
 }
 

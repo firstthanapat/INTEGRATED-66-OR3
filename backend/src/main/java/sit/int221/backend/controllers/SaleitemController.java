@@ -80,18 +80,27 @@ public ResponseEntity<Void> deleteSaleItem(@PathVariable Integer id) {
         throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Sale item does not exist"); 
     }
 }
-
-    @GetMapping("/v2/sale-items")
-    public ResponseEntity<?> getSaleItemsV2(
-            @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "85") int size,
-            @RequestParam(defaultValue = "createdOn") String sortField,
-            @RequestParam(defaultValue = "asc") String sortDirection,
-            @RequestParam(required = false) List<String> filterBrands
-    ) {
-        // Call service to get paginated, filtered, sorted result
+@GetMapping("/v2/sale-items")
+public ResponseEntity<?> getSaleItemsV2(
+        @RequestParam(required = false) Integer page,
+        @RequestParam(defaultValue = "10") int size,
+        @RequestParam(defaultValue = "createdOn") String sortField,
+        @RequestParam(defaultValue = "asc") String sortDirection,
+        @RequestParam(required = false) List<String> filterBrands
+) {
+    if (page == null) {
+        throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Missing required parameter: page");
+    }
+    try {
         var result = saleitemService.getSaleItemsV2(page, size, sortField, sortDirection, filterBrands);
         return ResponseEntity.ok(result);
+    } catch (Exception e) {
+        throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Failed to fetch sale items");
     }
+}
+
+
+
+
 
 }
