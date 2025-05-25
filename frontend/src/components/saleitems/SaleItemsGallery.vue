@@ -69,7 +69,10 @@ const addBrandFilter = (brand) => {
   }
   isShowAll.value = false;
   brandInput.value = '';
-  showBrandDropdown.value = false;
+  showBrandDropdown.value = true;
+  nextTick(() => {
+    brandInputRef.value && brandInputRef.value.focus();
+  });
 };
 
 const removeBrand = (brand) => {
