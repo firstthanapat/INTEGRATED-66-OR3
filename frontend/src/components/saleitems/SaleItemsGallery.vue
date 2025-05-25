@@ -12,7 +12,7 @@ const successMessage = ref('');
 
 const sortField = ref('createdOn');
 const sortDirection = ref('asc');
-const pageSize = ref(5);
+const pageSize = ref(10);
 const page = ref(0);
 const totalPages = ref(1);
 const totalElements = ref(0);
