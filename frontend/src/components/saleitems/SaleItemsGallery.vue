@@ -102,17 +102,10 @@ const focusInput = () => {
 
 const fetchAllBrands = async () => {
   try {
-    let pageNum = 0, brandsSet = new Set(), hasMore = true;
-    while (hasMore) {
-      const res = await fetcher.saleitems.getSaleItemsPaginated({ page: pageNum, size: 50 });
-      res.content.forEach(item => {
-        if (item.brandName) brandsSet.add(item.brandName);
-      });
-      hasMore = pageNum < res.totalPages - 1;
-      pageNum++;
-    }
-    allBrands.value = Array.from(brandsSet);
+    const brands = await fetcher.brands.getBrands();
+    allBrands.value = brands.map(brand => brand.name);
   } catch (e) {
+    console.error('Error fetching brands:', e);
     allBrands.value = [];
   }
 };
@@ -273,9 +266,9 @@ function getPageNumbers(page, totalPages) {
 
     <!-- Toolbar Filter/Show size/Sort -->
     <div class="flex items-center w-full bg-white rounded-lg shadow px-4 py-2 mb-6 gap-2">
-      <!-- Filter by brand (button + dropdown) -->
-      <div class="relative flex items-center w-full max-w-lg itbms-brand-filter-container">
-        <div class="flex flex-wrap items-center gap-1 px-2 py-1 border rounded w-full itbms-brand-filter bg-white min-h-[42px]">
+      <!-- Filter by brand(s) -->
+      <div class="relative flex items-center w-full max-w-lg">
+        <div class="flex flex-wrap items-center gap-1 px-2 py-1 border rounded w-full bg-white min-h-[42px] itbms-brand-filter">
           <span v-for="brand in selectedBrands" :key="brand" class="itbms-filter-item bg-blue-100 text-blue-700 px-2 py-1 rounded flex items-center">
             {{ brand }}
             <button class="itbms-filter-item-clear ml-1 text-blue-500 hover:text-red-500" @click.stop="removeBrand(brand)" title="Remove">
@@ -288,14 +281,17 @@ function getPageNumbers(page, totalPages) {
             type="text"
             placeholder="Filter by brand(s)"
             class="flex-1 border-0 outline-none min-w-[120px] bg-transparent"
-            readonly
+            v-model="brandInput"
+            @click="openBrandDropdown"
+            @keyup.enter="handleBrandInputEnter"
+            ref="brandInputRef"
             autocomplete="off"
             style="background: transparent;"
           />
         </div>
         <button
           class="itbms-brand-filter-button flex items-center px-3 py-2 ml-2 rounded border border-gray-300 bg-white hover:bg-blue-100"
-          @click="showBrandDropdown = !showBrandDropdown"
+          @click.stop="showBrandDropdown = !showBrandDropdown"
           :aria-expanded="showBrandDropdown"
           type="button"
         >
@@ -304,7 +300,11 @@ function getPageNumbers(page, totalPages) {
           </svg>
         </button>
         <button @click="clearBrandFilter" class="itbms-brand-filter-clear ml-2 px-3 py-2 border rounded bg-gray-100 hover:bg-red-100">Clear</button>
-        <div v-if="showBrandDropdown" class="absolute left-0 mt-12 w-full bg-white border border-gray-200 rounded shadow-lg z-50 max-h-60 overflow-auto">
+        <div 
+          v-if="showBrandDropdown" 
+          ref="dropdownRef"
+          class="absolute left-0 mt-12 w-full bg-white border border-gray-200 rounded shadow-lg z-50 max-h-60 overflow-auto"
+        >
           <div v-if="filteredBrands.length">
             <div v-for="brand in filteredBrands" :key="brand" @click="addBrandFilter(brand)" class="px-4 py-2 cursor-pointer hover:bg-blue-100">{{ brand }}</div>
           </div>
