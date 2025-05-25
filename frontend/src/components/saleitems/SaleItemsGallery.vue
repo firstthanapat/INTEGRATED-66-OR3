@@ -230,7 +230,7 @@ function getPageNumbers(page, totalPages) {
       <!-- <h1 class="text-3xl font-bold mb-4">ITB MShop</h1> -->
 
        <!-- Success Message -->
-      <div v-if="successMessage" class="fixed top-4 right-4 z-50 animate-fade-in-down">
+      <div v-if="successMessage" class=" fixed top-4 right-4 z-50 animate-fade-in-down">
         <div class="bg-white rounded-lg shadow-lg border-l-4 border-blue-500 p-4 flex items-center">
           <div class="flex-shrink-0">
             <svg class="h-6 w-6 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -238,7 +238,7 @@ function getPageNumbers(page, totalPages) {
             </svg>
           </div>
           <div class="ml-3">
-            <p class="text-sm font-medium text-gray-900">{{ successMessage }}</p>
+            <p class="text-sm font-medium text-gray-900 itbms-message ">{{ successMessage }}</p>
           </div>
           <div class="ml-auto pl-3">
             <div class="-mx-1.5 -my-1.5">
@@ -354,7 +354,7 @@ function getPageNumbers(page, totalPages) {
     </div>
 
     <!-- Error -->
-    <div v-if="error" class="text-center text-red-500 text-xl py-20">
+    <div v-if="error" class="text-center text-red-500 text-xl py-20 itbms-message">
       {{ error }}
     </div>
 
