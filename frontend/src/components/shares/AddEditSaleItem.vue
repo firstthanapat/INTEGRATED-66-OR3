@@ -25,10 +25,74 @@ const form = ref({
   quantity: '1',
 });
 
+const errors = ref({
+  brand: '',
+  model: '',
+  price: '',
+  description: '',
+  ramGb: '',
+  screenSizeInch: '',
+  storageGb: '',
+  color: '',
+  quantity: '',
+});
+
 const originalForm = ref(null);
 
+const validateField = (field, value) => {
+  switch (field) {
+    case 'brand':
+      return !value ? 'Brand must be selected.' : '';
+    case 'model':
+      return !value || value.length < 1 || value.length > 60 
+        ? 'Model must be 1-60 characters long' 
+        : '';
+    case 'description':
+      return !value || value.length < 1 || value.length > 65535
+        ? 'Description must be 1-65,535 characters long.'
+        : '';
+    case 'price':
+      const price = parseInt(value);
+      return isNaN(price) || price < 0
+        ? 'Price must be non-negative integer.'
+        : '';
+    case 'ramGb':
+      if (!value) return '';
+      const ram = parseInt(value);
+      return isNaN(ram) || ram <= 0
+        ? 'RAM size must be positive integer or not specified.'
+        : '';
+    case 'screenSizeInch':
+      if (!value) return '';
+      const screen = parseFloat(value);
+      return isNaN(screen) || screen <= 0 || !/^\d+(\.\d{0,2})?$/.test(value)
+        ? 'Screen size must be positive number with at most 2 decimal points or not specified.'
+        : '';
+    case 'storageGb':
+      if (!value) return '';
+      const storage = parseInt(value);
+      return isNaN(storage) || storage <= 0
+        ? 'Storage size must be positive integer or not specified.'
+        : '';
+    case 'color':
+      if (!value) return '';
+      return value.length > 40
+        ? 'Color must be 1-40 characters long or not specified.'
+        : '';
+    case 'quantity':
+      const quantity = parseInt(value);
+      return isNaN(quantity) || quantity < 0
+        ? 'Quantity must be non-negative integer.'
+        : '';
+    default:
+      return '';
+  }
+};
+
+
 const isFormValid = computed(() => {
-  return form.value.brand && 
+  return !Object.values(errors.value).some(error => error !== '') &&
+         form.value.brand && 
          form.value.model && 
          form.value.price && 
          form.value.description &&
@@ -239,12 +303,17 @@ const handleBlur = (field) => {
   if (field === 'quantity') {
     if (form.value[field] === '') {
       form.value[field] = '1';
-    } else if (parseInt(form.value[field]) < 0) {
-      form.value[field] = '0';
+    }
+  } else if (field === 'ramGb' || field === 'storageGb') {
+    if (form.value[field] === '0') {
+      form.value[field] = '';
     }
   } else if (typeof form.value[field] === 'string') {
     form.value[field] = form.value[field].trim();
   }
+  
+  // Validate field on blur
+  errors.value[field] = validateField(field, form.value[field]);
 };
 
 const handleKeyDown = (event, nextField) => {
@@ -313,6 +382,7 @@ onMounted(async () => {
             <label class="block text-sm font-medium text-gray-700 mb-1" for="brand">Brand <span class="text-red-500">*</span></label>
             <select 
               class="itbms-brand w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 disabled:bg-gray-100 disabled:cursor-not-allowed" 
+              :class="{ 'border-red-500': errors.brand }"
               v-model="form.brand" 
               required
               :disabled="loading"
@@ -324,6 +394,7 @@ onMounted(async () => {
                 {{ brand.name }}
               </option>
             </select>
+            <div v-if="errors.brand" class="mt-1 text-sm text-red-500">{{ errors.brand }}</div>
             <div v-if="loading" class="mt-1 text-sm text-gray-500">Loading brands...</div>
           </div>
 
@@ -331,6 +402,7 @@ onMounted(async () => {
             <label class="block text-sm font-medium text-gray-700 mb-1" for="model">Model <span class="text-red-500">*</span></label>
             <input 
               class="itbms-model w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500" 
+              :class="{ 'border-red-500': errors.model }"
               v-model="form.model" 
               type="text" 
               required 
@@ -338,12 +410,14 @@ onMounted(async () => {
               @blur="handleBlur('model')"
               @keydown="handleKeyDown($event, 'price')"
             />
+            <div v-if="errors.model" class="mt-1 text-sm text-red-500">{{ errors.model }}</div>
           </div>
 
           <div>
             <label class="block text-sm font-medium text-gray-700 mb-1" for="price">Price (Baht) <span class="text-red-500">*</span></label>
             <input 
               class="itbms-price w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500" 
+              :class="{ 'border-red-500': errors.price }"
               v-model="form.price" 
               type="number" 
               min="0"
@@ -351,36 +425,43 @@ onMounted(async () => {
               @blur="handleBlur('price')"
               @keydown="handleKeyDown($event, 'description')"
             />
+            <div v-if="errors.price" class="mt-1 text-sm text-red-500">{{ errors.price }}</div>
           </div>
 
           <div class="col-span-2">
             <label class="block text-sm font-medium text-gray-700 mb-1" for="description">Description <span class="text-red-500">*</span></label>
             <textarea 
               class="itbms-description w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 resize-none" 
+              :class="{ 'border-red-500': errors.description }"
               v-model="form.description" 
               rows="3" 
               required
+              maxlength="65535"
               @blur="handleBlur('description')"
               @keydown="handleKeyDown($event, 'ramGb')"
             ></textarea>
+            <div v-if="errors.description" class="mt-1 text-sm text-red-500">{{ errors.description }}</div>
           </div>
 
           <div>
             <label class="block text-sm font-medium text-gray-700 mb-1" for="ramGb">Ram (GB)</label>
             <input 
               class="itbms-ramGb w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500" 
+              :class="{ 'border-red-500': errors.ramGb }"
               v-model="form.ramGb" 
               type="number" 
-              min="0"
+              min="1"
               @blur="handleBlur('ramGb')"
               @keydown="handleKeyDown($event, 'screenSizeInch')"
             />
+            <div v-if="errors.ramGb" class="mt-1 text-sm text-red-500">{{ errors.ramGb }}</div>
           </div>
 
           <div>
             <label class="block text-sm font-medium text-gray-700 mb-1" for="screenSizeInch">Screen Size (Inches)</label>
             <input 
               class="itbms-screenSizeInch w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500" 
+              :class="{ 'border-red-500': errors.screenSizeInch }"
               v-model="form.screenSizeInch" 
               type="number" 
               step="0.01" 
@@ -388,43 +469,50 @@ onMounted(async () => {
               @blur="handleBlur('screenSizeInch')"
               @keydown="handleKeyDown($event, 'storageGb')"
             />
+            <div v-if="errors.screenSizeInch" class="mt-1 text-sm text-red-500">{{ errors.screenSizeInch }}</div>
           </div>
 
           <div>
             <label class="block text-sm font-medium text-gray-700 mb-1" for="storageGb">Storage (GB)</label>
             <input 
               class="itbms-storageGb w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500" 
+              :class="{ 'border-red-500': errors.storageGb }"
               v-model="form.storageGb" 
               type="number" 
-              min="0"
+              min="1"
               @blur="handleBlur('storageGb')"
               @keydown="handleKeyDown($event, 'color')"
             />
+            <div v-if="errors.storageGb" class="mt-1 text-sm text-red-500">{{ errors.storageGb }}</div>
           </div>
 
           <div>
             <label class="block text-sm font-medium text-gray-700 mb-1" for="color">Color</label>
             <input 
               class="itbms-color w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500" 
+              :class="{ 'border-red-500': errors.color }"
               v-model="form.color" 
               type="text" 
+              maxlength="40"
               @blur="handleBlur('color')"
               @keydown="handleKeyDown($event, 'quantity')"
             />
+            <div v-if="errors.color" class="mt-1 text-sm text-red-500">{{ errors.color }}</div>
           </div>
 
           <div>
             <label class="block text-sm font-medium text-gray-700 mb-1" for="quantity">Quantity <span class="text-red-500">*</span></label>
             <input 
               class="itbms-quantity w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500" 
+              :class="{ 'border-red-500': errors.quantity }"
               v-model="form.quantity" 
               type="number" 
-              min="0"
               required 
               @focus="handleFocus('quantity')"
               @blur="handleBlur('quantity')"
               @keydown="handleKeyDown($event, 'save-button')"
             />
+            <div v-if="errors.quantity" class="mt-1 text-sm text-red-500">{{ errors.quantity }}</div>
           </div>
 
           <!-- Buttons -->
