@@ -107,17 +107,17 @@ const cancelDelete = () => {
       <!-- Modal -->
       <div class="bg-white rounded-lg shadow-lg w-[400px] p-6 relative z-10">
         <h3 class="text-lg font-medium text-center mb-4">Confirm Delete</h3>
-        <p class="text-gray-600 text-center mb-3">Are you sure you want to delete this sale item?</p>
+        <p class="text-gray-600 text-center mb-3 itbms-message ">Do you want to delete this sale item?</p>
         <div class="bg-blue-50 p-3 rounded-md mb-6">
           <p class="text-blue-800 font-medium text-center">{{ item?.brandName }} - {{ item?.model }}</p>
         </div>
         <div class="flex justify-center gap-4">
             <button @click="confirmDelete"
-            class="px-6 py-2 bg-red-500 text-white rounded-md hover:bg-red-600 transition-colors">
+            class="px-6 py-2 bg-red-500 text-white rounded-md hover:bg-red-600 transition-colors itbms-confirm-button">
             Delete
           </button>
           <button @click="cancelDelete" 
-            class="px-6 py-2 bg-blue-500 text-white rounded-md hover:bg-blue-600 transition-colors">
+            class="px-6 py-2 bg-blue-500 text-white rounded-md hover:bg-blue-600 transition-colors itbms-cancel-button">
             Cancel
           </button>
         </div>
@@ -241,7 +241,7 @@ const cancelDelete = () => {
           
           <div class="flex gap-4 pt-4">
             <router-link :to="`/sale-items/${item.id}/edit`">
-              <button class="inline-flex items-center px-4 py-2.5 text-sm font-medium rounded-lg text-white bg-blue-600 hover:bg-blue-700 shadow-md hover:shadow-lg transition-all duration-200">
+              <button class="inline-flex items-center px-4 py-2.5 text-sm font-medium rounded-lg text-white bg-blue-600 hover:bg-blue-700 shadow-md hover:shadow-lg transition-all duration-200 itbms-ed-button">
                 <svg class="h-4 w-4 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
                 </svg>
@@ -249,7 +249,7 @@ const cancelDelete = () => {
               </button>
             </router-link>
             <button @click="deleteItem" 
-              class="inline-flex items-center px-4 py-2.5 text-sm font-medium rounded-lg text-white bg-red-600 hover:bg-red-700 shadow-md hover:shadow-lg transition-all duration-200">
+              class="inline-flex items-center px-4 py-2.5 text-sm font-medium rounded-lg text-white bg-red-600 hover:bg-red-700 shadow-md hover:shadow-lg transition-all duration-200 itbms-delete-button">
               <svg class="h-4 w-4 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
               </svg>
