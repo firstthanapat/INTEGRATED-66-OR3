@@ -1,5 +1,5 @@
 <script setup>
-import { ref, onMounted, watch, computed, nextTick } from 'vue';
+import { ref, onMounted, watch, computed, nextTick, onUnmounted } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import fetcher from '@/libs/fetcher';
 
@@ -27,6 +27,8 @@ const PAGE_SIZE_OPTIONS = [5, 10, 20];
 
 const STORAGE_KEY = 'saleitems_gallery_settings';
 let isFetching = false;
+
+const dropdownRef = ref(null);
 
 function saveSettings() {
   try {
@@ -187,10 +189,26 @@ watch(page, () => {
   fetchItems();
 });
 
+function handleClickOutside(event) {
+  if (
+    showBrandDropdown.value &&
+    dropdownRef.value &&
+    !dropdownRef.value.contains(event.target) &&
+    !(brandInputRef.value && brandInputRef.value.contains(event.target))
+  ) {
+    showBrandDropdown.value = false;
+  }
+}
+
 onMounted(async () => {
   loadSettings();
   await fetchAllBrands();
   await fetchItems();
+  document.addEventListener('click', handleClickOutside);
+});
+
+onUnmounted(() => {
+  document.removeEventListener('click', handleClickOutside);
 });
 
 const goToPage = (p) => {
