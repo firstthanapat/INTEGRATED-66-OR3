@@ -197,7 +197,8 @@ function handleClickOutside(event) {
     showBrandDropdown.value &&
     dropdownRef.value &&
     !dropdownRef.value.contains(event.target) &&
-    !(brandInputRef.value && brandInputRef.value.contains(event.target))
+    !(brandInputRef.value && brandInputRef.value.contains(event.target)) &&
+    !event.target.closest('.itbms-filter-item')
   ) {
     showBrandDropdown.value = false;
   }
