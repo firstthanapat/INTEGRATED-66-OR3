@@ -37,7 +37,7 @@ function saveSettings() {
       page: page.value,
       pageSize: pageSize.value
     };
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
+    sessionStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
   } catch (e) {
     console.error('Failed to save settings:', e);
   }
@@ -45,7 +45,7 @@ function saveSettings() {
 
 function loadSettings() {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = sessionStorage.getItem(STORAGE_KEY);
     if (raw) {
       const s = JSON.parse(raw);
       if (s.sortField !== undefined) sortField.value = s.sortField;
@@ -103,7 +103,7 @@ const focusInput = () => {
 const fetchAllBrands = async () => {
   try {
     const brands = await fetcher.brands.getBrands();
-    allBrands.value = brands.map(brand => brand.name);
+    allBrands.value = brands.map(brand => brand.name).sort((a, b) => a.localeCompare(b));
   } catch (e) {
     console.error('Error fetching brands:', e);
     allBrands.value = [];
@@ -306,7 +306,7 @@ function getPageNumbers(page, totalPages) {
           class="absolute left-0 mt-12 w-full bg-white border border-gray-200 rounded shadow-lg z-50 max-h-60 overflow-auto"
         >
           <div v-if="filteredBrands.length">
-            <div v-for="brand in filteredBrands" :key="brand" @click="addBrandFilter(brand)" class="px-4 py-2 cursor-pointer hover:bg-blue-100">{{ brand }}</div>
+            <div v-for="brand in filteredBrands" :key="brand" @click="addBrandFilter(brand)" class="itbms-filter-item px-4 py-2 cursor-pointer hover:bg-blue-100">{{ brand }}</div>
           </div>
           <div v-else class="px-4 py-2 text-gray-400">No brands found</div>
         </div>
