@@ -22,6 +22,41 @@ const emit = defineEmits(['update:formData', 'submit', 'cancel']);
 // Store original values
 const originalValues = ref(null);
 
+// Validation errors
+const validationErrors = ref({
+  name: '',
+  websiteUrl: '',
+  countryOfOrigin: ''
+});
+
+// Validation rules
+const validateName = (value) => {
+  if (!value || value.trim() === '') {
+    return 'Brand name is required.';
+  }
+  if (value.length < 1 || value.length > 30) {
+    return 'Brand name must be 1-30 characters long';
+  }
+  return '';
+};
+
+const validateWebsiteUrl = (value) => {
+  if (!value) return '';
+  const urlPattern = /^(https?:\/\/)?([\da-z.-]+)\.([a-z.]{2,6})([/\w .-]*)*\/?$/;
+  if (!urlPattern.test(value)) {
+    return 'Brand URL must be a valid URL or not specified';
+  }
+  return '';
+};
+
+const validateCountryOfOrigin = (value) => {
+  if (!value) return '';
+  if (value.length < 1 || value.length > 80) {
+    return 'Brand country of origin must be 1-80 characters long or not specified';
+  }
+  return '';
+};
+
 // Initialize original values when component is mounted
 onMounted(() => {
   originalValues.value = {
@@ -44,11 +79,29 @@ const hasChanges = computed(() => {
 });
 
 const isFormValid = computed(() => {
-  return props.formData.name && props.formData.name.trim() !== '' && hasChanges.value;
+  return (
+    !validationErrors.value.name &&
+    !validationErrors.value.websiteUrl &&
+    !validationErrors.value.countryOfOrigin &&
+    hasChanges.value
+  );
 });
 
 const updateFormData = (field, value) => {
   emit('update:formData', { ...props.formData, [field]: value });
+  
+  // Validate field
+  switch (field) {
+    case 'name':
+      validationErrors.value.name = validateName(value);
+      break;
+    case 'websiteUrl':
+      validationErrors.value.websiteUrl = validateWebsiteUrl(value);
+      break;
+    case 'countryOfOrigin':
+      validationErrors.value.countryOfOrigin = validateCountryOfOrigin(value);
+      break;
+  }
 };
 
 const handleBlur = (field) => {
@@ -57,6 +110,15 @@ const handleBlur = (field) => {
 };
 
 const handleSubmit = () => {
+  // Validate all fields before submitting
+  validationErrors.value.name = validateName(props.formData.name);
+  validationErrors.value.websiteUrl = validateWebsiteUrl(props.formData.websiteUrl);
+  validationErrors.value.countryOfOrigin = validateCountryOfOrigin(props.formData.countryOfOrigin);
+
+  if (!isFormValid.value) {
+    return;
+  }
+
   // Trim all text fields before submitting
   const trimmedFormData = {
     ...props.formData,
@@ -104,9 +166,13 @@ const handleCancel = () => {
             @input="updateFormData('name', $event.target.value)"
             @blur="handleBlur('name')"
             required
-            class="w-full px-4 py-2 border border-blue-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400 itbms-name"
+            :class="[
+              'w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 itbms-name',
+              validationErrors.name ? 'border-red-500 focus:ring-red-400' : 'border-blue-300 focus:ring-blue-400'
+            ]"
             placeholder="e.g. Samsung"
           >
+          <p v-if="validationErrors.name" class="mt-1 text-sm text-red-600">{{ validationErrors.name }}</p>
         </div>
 
         <div>
@@ -117,9 +183,13 @@ const handleCancel = () => {
             :value="formData.websiteUrl"
             @input="updateFormData('websiteUrl', $event.target.value)"
             @blur="handleBlur('websiteUrl')"
-            class="w-full px-4 py-2 border border-blue-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400  itbms-websiteUrl"
+            :class="[
+              'w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 itbms-websiteUrl',
+              validationErrors.websiteUrl ? 'border-red-500 focus:ring-red-400' : 'border-blue-300 focus:ring-blue-400'
+            ]"
             placeholder="https://example.com"
           >
+          <p v-if="validationErrors.websiteUrl" class="mt-1 text-sm text-red-600">{{ validationErrors.websiteUrl }}</p>
         </div>
 
         <div>
@@ -130,9 +200,13 @@ const handleCancel = () => {
             :value="formData.countryOfOrigin"
             @input="updateFormData('countryOfOrigin', $event.target.value)"
             @blur="handleBlur('countryOfOrigin')"
-            class="w-full px-4 py-2 border border-blue-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400  itbms-countryOfOrigin"
+            :class="[
+              'w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 itbms-countryOfOrigin',
+              validationErrors.countryOfOrigin ? 'border-red-500 focus:ring-red-400' : 'border-blue-300 focus:ring-blue-400'
+            ]"
             placeholder="e.g. South Korea"
           >
+          <p v-if="validationErrors.countryOfOrigin" class="mt-1 text-sm text-red-600">{{ validationErrors.countryOfOrigin }}</p>
         </div>
 
         <div class="flex items-center space-x-2">
