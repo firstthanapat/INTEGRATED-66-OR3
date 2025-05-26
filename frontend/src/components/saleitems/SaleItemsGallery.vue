@@ -418,7 +418,7 @@ function getPageNumbers(page, totalPages) {
     </div>
 
     <!-- Pagination -->
-    <div v-if="totalElements > pageSize" class="flex justify-center items-center gap-1 mt-8">
+    <div class=" flex justify-center items-center gap-1 mt-8" v-show="totalPages > 1">
       <button @click="goToPage(0)" :disabled="page === 0" class="itbms-page-first px-2 py-1 border rounded disabled:opacity-50">First</button>
       <button @click="goToPage(page-1)" :disabled="page === 0" class="itbms-page-prev px-2 py-1 border rounded disabled:opacity-50">Prev</button>
       <button
