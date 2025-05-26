@@ -260,7 +260,8 @@ const validateField = (field, value) => {
                           value.length > 60 ? 'Model must be 1-60 characters long' : '';
       break;
     case 'description':
-      errors.value.description = !value ? 'Description must be 1-65,535 characters long.' : '';
+      errors.value.description = !value ? 'Description must be 1-65,535 characters long.' :
+                                value.length > 65535 ? 'Description must be 1-65,535 characters long.' : '';
       break;
     case 'price':
       errors.value.price = value === '' ? 'Price must be non-negative integer.' :
@@ -415,7 +416,6 @@ onMounted(async () => {
               v-model="form.model" 
               type="text" 
               required 
-              maxlength="60"
               @input="handleInput('model')"
               @blur="handleBlur('model')"
               @keydown="handleKeyDown($event, 'price')"
@@ -447,7 +447,6 @@ onMounted(async () => {
               v-model="form.description" 
               rows="3" 
               required
-              maxlength="65535"
               @input="handleInput('description')"
               @blur="handleBlur('description')"
               @keydown="handleKeyDown($event, 'ramGb')"
@@ -508,7 +507,6 @@ onMounted(async () => {
               :class="{ 'border-red-500': errors.color }"
               v-model="form.color" 
               type="text" 
-              maxlength="40"
               @input="handleInput('color')"
               @blur="handleBlur('color')"
               @keydown="handleKeyDown($event, 'quantity')"
