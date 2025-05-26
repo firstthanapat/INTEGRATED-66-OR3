@@ -315,7 +315,6 @@ const handleInput = (field) => {
 };
 
 const handleBlur = (field) => {
-  validateField(field, form.value[field]);
   if (field === 'quantity') {
     if (form.value[field] === '') {
       form.value[field] = '1';
@@ -323,6 +322,8 @@ const handleBlur = (field) => {
   } else if (typeof form.value[field] === 'string') {
     form.value[field] = form.value[field].trim();
   }
+  // Validate after trimming
+  validateField(field, form.value[field]);
 };
 
 const handleKeyDown = (event, nextField) => {
