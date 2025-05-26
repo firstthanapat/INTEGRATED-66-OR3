@@ -300,8 +300,11 @@ const validateField = (field, value) => {
       }
       break;
     case 'quantity':
-      errors.value.quantity = value === '' ? 'Quantity must be non-negative integer.' :
-                            parseInt(value) < 0 ? 'Quantity must be non-negative integer.' : '';
+      if (value === '') {
+        errors.value.quantity = '';
+      } else {
+        errors.value.quantity = parseInt(value) < 0 ? 'Quantity must be non-negative integer.' : '';
+      }
       break;
   }
 };
