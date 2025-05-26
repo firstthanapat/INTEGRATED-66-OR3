@@ -39,64 +39,15 @@ const errors = ref({
 
 const originalForm = ref(null);
 
-const validateField = (field, value) => {
-  switch (field) {
-    case 'brand':
-      return !value ? 'Brand must be selected.' : '';
-    case 'model':
-      return !value || value.length < 1 || value.length > 60 
-        ? 'Model must be 1-60 characters long' 
-        : '';
-    case 'description':
-      return !value || value.length < 1 || value.length > 65535
-        ? 'Description must be 1-65,535 characters long.'
-        : '';
-    case 'price':
-      const price = parseInt(value);
-      return isNaN(price) || price < 0
-        ? 'Price must be non-negative integer.'
-        : '';
-    case 'ramGb':
-      if (!value) return '';
-      const ram = parseInt(value);
-      return isNaN(ram) || ram <= 0
-        ? 'RAM size must be positive integer or not specified.'
-        : '';
-    case 'screenSizeInch':
-      if (!value) return '';
-      const screen = parseFloat(value);
-      return isNaN(screen) || screen <= 0 || !/^\d+(\.\d{0,2})?$/.test(value)
-        ? 'Screen size must be positive number with at most 2 decimal points or not specified.'
-        : '';
-    case 'storageGb':
-      if (!value) return '';
-      const storage = parseInt(value);
-      return isNaN(storage) || storage <= 0
-        ? 'Storage size must be positive integer or not specified.'
-        : '';
-    case 'color':
-      if (!value) return '';
-      return value.length > 40
-        ? 'Color must be 1-40 characters long or not specified.'
-        : '';
-    case 'quantity':
-      const quantity = parseInt(value);
-      return isNaN(quantity) || quantity < 0
-        ? 'Quantity must be non-negative integer.'
-        : '';
-    default:
-      return '';
-  }
-};
 
 
 const isFormValid = computed(() => {
-  return !Object.values(errors.value).some(error => error !== '') &&
-         form.value.brand && 
+  return form.value.brand && 
          form.value.model && 
          form.value.price && 
          form.value.description &&
-         form.value.quantity !== '';
+         form.value.quantity !== '' &&
+         !Object.values(errors.value).some(error => error !== '');
 });
 
 const normalizeForm = (form) => ({
@@ -299,21 +250,75 @@ const handleFocus = (field) => {
   }
 };
 
+const validateField = (field, value) => {
+  switch (field) {
+    case 'brand':
+      errors.value.brand = !value ? 'Brand must be selected.' : '';
+      break;
+    case 'model':
+      errors.value.model = !value ? 'Model must be 1-60 characters long' : 
+                          value.length > 60 ? 'Model must be 1-60 characters long' : '';
+      break;
+    case 'description':
+      errors.value.description = !value ? 'Description must be 1-65,535 characters long.' : '';
+      break;
+    case 'price':
+      errors.value.price = value === '' ? 'Price must be non-negative integer.' :
+                          parseInt(value) < 0 ? 'Price must be non-negative integer.' : '';
+      break;
+    case 'ramGb':
+      if (value === '') {
+        errors.value.ramGb = '';
+      } else {
+        const num = parseInt(value);
+        errors.value.ramGb = num <= 0 ? 'RAM size must be positive integer or not specified.' : '';
+      }
+      break;
+    case 'screenSizeInch':
+      if (value === '') {
+        errors.value.screenSizeInch = '';
+      } else {
+        const num = parseFloat(value);
+        const hasValidDecimals = /^\d+(\.\d{1,2})?$/.test(value);
+        errors.value.screenSizeInch = num <= 0 || !hasValidDecimals ? 
+          'Screen size must be positive number with at most 2 decimal points or not specified.' : '';
+      }
+      break;
+    case 'storageGb':
+      if (value === '') {
+        errors.value.storageGb = '';
+      } else {
+        const num = parseInt(value);
+        errors.value.storageGb = num <= 0 ? 'Storage size must be positive integer or not specified.' : '';
+      }
+      break;
+    case 'color':
+      if (value === '') {
+        errors.value.color = '';
+      } else {
+        errors.value.color = value.length > 40 ? 'Color must be 1-40 characters long or not specified.' : '';
+      }
+      break;
+    case 'quantity':
+      errors.value.quantity = value === '' ? 'Quantity must be non-negative integer.' :
+                            parseInt(value) < 0 ? 'Quantity must be non-negative integer.' : '';
+      break;
+  }
+};
+
+const handleInput = (field) => {
+  validateField(field, form.value[field]);
+};
+
 const handleBlur = (field) => {
+  validateField(field, form.value[field]);
   if (field === 'quantity') {
     if (form.value[field] === '') {
       form.value[field] = '1';
     }
-  } else if (field === 'ramGb' || field === 'storageGb') {
-    if (form.value[field] === '0') {
-      form.value[field] = '';
-    }
   } else if (typeof form.value[field] === 'string') {
     form.value[field] = form.value[field].trim();
   }
-  
-  // Validate field on blur
-  errors.value[field] = validateField(field, form.value[field]);
 };
 
 const handleKeyDown = (event, nextField) => {
@@ -386,6 +391,7 @@ onMounted(async () => {
               v-model="form.brand" 
               required
               :disabled="loading"
+              @change="handleInput('brand')"
               @blur="handleBlur('brand')"
               @keydown="handleKeyDown($event, 'model')"
             >
@@ -407,6 +413,7 @@ onMounted(async () => {
               type="text" 
               required 
               maxlength="60"
+              @input="handleInput('model')"
               @blur="handleBlur('model')"
               @keydown="handleKeyDown($event, 'price')"
             />
@@ -422,6 +429,7 @@ onMounted(async () => {
               type="number" 
               min="0"
               required 
+              @input="handleInput('price')"
               @blur="handleBlur('price')"
               @keydown="handleKeyDown($event, 'description')"
             />
@@ -437,6 +445,7 @@ onMounted(async () => {
               rows="3" 
               required
               maxlength="65535"
+              @input="handleInput('description')"
               @blur="handleBlur('description')"
               @keydown="handleKeyDown($event, 'ramGb')"
             ></textarea>
@@ -451,6 +460,7 @@ onMounted(async () => {
               v-model="form.ramGb" 
               type="number" 
               min="1"
+              @input="handleInput('ramGb')"
               @blur="handleBlur('ramGb')"
               @keydown="handleKeyDown($event, 'screenSizeInch')"
             />
@@ -465,7 +475,8 @@ onMounted(async () => {
               v-model="form.screenSizeInch" 
               type="number" 
               step="0.01" 
-              min="0"
+              min="0.01"
+              @input="handleInput('screenSizeInch')"
               @blur="handleBlur('screenSizeInch')"
               @keydown="handleKeyDown($event, 'storageGb')"
             />
@@ -480,6 +491,7 @@ onMounted(async () => {
               v-model="form.storageGb" 
               type="number" 
               min="1"
+              @input="handleInput('storageGb')"
               @blur="handleBlur('storageGb')"
               @keydown="handleKeyDown($event, 'color')"
             />
@@ -494,6 +506,7 @@ onMounted(async () => {
               v-model="form.color" 
               type="text" 
               maxlength="40"
+              @input="handleInput('color')"
               @blur="handleBlur('color')"
               @keydown="handleKeyDown($event, 'quantity')"
             />
@@ -507,7 +520,9 @@ onMounted(async () => {
               :class="{ 'border-red-500': errors.quantity }"
               v-model="form.quantity" 
               type="number" 
+              min="0"
               required 
+              @input="handleInput('quantity')"
               @focus="handleFocus('quantity')"
               @blur="handleBlur('quantity')"
               @keydown="handleKeyDown($event, 'save-button')"
