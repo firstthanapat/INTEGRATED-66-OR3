@@ -29,6 +29,7 @@ const STORAGE_KEY = 'saleitems_gallery_settings';
 let isFetching = false;
 
 const dropdownRef = ref(null);
+let isRestoringSettings = false;
 
 function saveSettings() {
   try {
@@ -169,20 +170,29 @@ watch(
   { immediate: true }
 );
 
-watch([sortField, sortDirection], () => {
-  page.value = 0;
+watch([sortField, sortDirection], ([newSortField, newSortDirection], [oldSortField, oldSortDirection]) => {
+  if (isRestoringSettings) return;
+  if (newSortField !== oldSortField || newSortDirection !== oldSortDirection) {
+    page.value = 0;
+  }
   saveSettings();
   fetchItems();
 });
 
-watch(pageSize, () => {
-  page.value = 0;
+watch(pageSize, (newSize, oldSize) => {
+  if (isRestoringSettings) return;
+  if (newSize !== oldSize) {
+    page.value = 0;
+  }
   saveSettings();
   fetchItems();
 });
 
-watch(selectedBrands, () => {
-  page.value = 0;
+watch(selectedBrands, (newBrands, oldBrands) => {
+  if (isRestoringSettings) return;
+  if (JSON.stringify(newBrands) !== JSON.stringify(oldBrands)) {
+    page.value = 0;
+  }
   saveSettings();
   fetchItems();
 }, { deep: true });
@@ -205,9 +215,11 @@ function handleClickOutside(event) {
 }
 
 onMounted(async () => {
+  isRestoringSettings = true;
   loadSettings();
   await fetchAllBrands();
   await fetchItems();
+  isRestoringSettings = false;
   document.addEventListener('click', handleClickOutside);
 });
 
