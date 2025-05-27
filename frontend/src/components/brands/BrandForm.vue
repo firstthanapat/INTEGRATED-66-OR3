@@ -32,10 +32,11 @@ const validationErrors = ref({
 // Validation rules
 const validateName = (value) => {
   if (!value || value.trim() === '') {
-    return 'Brand name is required.';
+    return 'Brand name must be 1-30 characters long.';
   }
   if (value.length < 1 || value.length > 30) {
-    return 'Brand name must be 1-30 characters long';
+    return 'Brand name must be 1-30 characters long.';
+    
   }
   return '';
 };
@@ -44,7 +45,7 @@ const validateWebsiteUrl = (value) => {
   if (!value) return '';
   const urlPattern = /^(https?:\/\/)?([\da-z.-]+)\.([a-z.]{2,6})([/\w .-]*)*\/?$/;
   if (!urlPattern.test(value)) {
-    return 'Brand URL must be a valid URL or not specified';
+    return 'Brand URL must be a valid URL or not specified.';
   }
   return '';
 };
@@ -52,7 +53,7 @@ const validateWebsiteUrl = (value) => {
 const validateCountryOfOrigin = (value) => {
   if (!value) return '';
   if (value.length < 1 || value.length > 80) {
-    return 'Brand country of origin must be 1-80 characters long or not specified';
+    return 'Brand country of origin must be 1-80 characters long or not specified.';
   }
   return '';
 };
@@ -172,7 +173,7 @@ const handleCancel = () => {
             ]"
             placeholder="e.g. Samsung"
           >
-          <p v-if="validationErrors.name" class="mt-1 text-sm text-red-600">{{ validationErrors.name }}</p>
+          <p v-if="validationErrors.name" class="itbms-message mt-1 text-sm text-red-600">{{ validationErrors.name }}</p>
         </div>
 
         <div>
@@ -189,7 +190,7 @@ const handleCancel = () => {
             ]"
             placeholder="https://example.com"
           >
-          <p v-if="validationErrors.websiteUrl" class="mt-1 text-sm text-red-600">{{ validationErrors.websiteUrl }}</p>
+          <p v-if="validationErrors.websiteUrl" class="itbms-message mt-1 text-sm text-red-600">{{ validationErrors.websiteUrl }}</p>
         </div>
 
         <div>
@@ -206,7 +207,7 @@ const handleCancel = () => {
             ]"
             placeholder="e.g. South Korea"
           >
-          <p v-if="validationErrors.countryOfOrigin" class="mt-1 text-sm text-red-600">{{ validationErrors.countryOfOrigin }}</p>
+          <p v-if="validationErrors.countryOfOrigin" class="itbms-message mt-1 text-sm text-red-600">{{ validationErrors.countryOfOrigin }}</p>
         </div>
 
         <div class="flex items-center space-x-2">
