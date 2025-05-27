@@ -29,14 +29,17 @@ const validationErrors = ref({
   countryOfOrigin: ''
 });
 
-// Validation rules
+
 const validateName = (value) => {
-  if (!value || value.trim() === '') {
+  if (!value) return '';
+  // trim แล้วถ้าเหลือว่างเปล่า (เช่น "     ") → ไม่ต้องขึ้น error
+  const trimmed = value.trim();
+  if (trimmed === '') return '';
+  // ถ้า trim แล้วเหลือ 1 ตัวอักษร → ไม่ต้องขึ้น error
+  if (trimmed.length === 1) return '';
+  // ถ้า trim แล้วเหลือมากกว่า 1 ตัวอักษร → เช็คความยาว (รวม space เดิม)
+  if (value.length > 30) {
     return 'Brand name must be 1-30 characters long.';
-  }
-  if (value.length < 1 || value.length > 30) {
-    return 'Brand name must be 1-30 characters long.';
-    
   }
   return '';
 };
@@ -52,7 +55,10 @@ const validateWebsiteUrl = (value) => {
 
 const validateCountryOfOrigin = (value) => {
   if (!value) return '';
-  if (value.length < 1 || value.length > 80) {
+  const trimmed = value.trim();
+  if (trimmed === '') return '';
+  if (trimmed.length === 1) return '';
+  if (value.length > 80) {
     return 'Brand country of origin must be 1-80 characters long or not specified.';
   }
   return '';
