@@ -29,7 +29,7 @@ CREATE TABLE saleitem (
     description TEXT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
     price INT NOT NULL,
     ramGb INT,
-    screenSizeInch DECIMAL(3,2),
+    screenSizeInch DECIMAL(4,2),
     storageGb INT,
     color VARCHAR(40) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
     quantity INT NOT NULL DEFAULT 1,

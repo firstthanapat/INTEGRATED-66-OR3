@@ -256,11 +256,11 @@ const validateField = (field, value) => {
       errors.value.brand = !value ? 'Brand must be selected.' : '';
       break;
     case 'model':
-      errors.value.model = !value ? 'Model must be 1-60 characters long' : 
-                          value.length > 60 ? 'Model must be 1-60 characters long' : '';
+      errors.value.model = !value || value.trim() === '' ? 'Model must be 1-60 characters long.' : 
+                          value.length > 60 ? 'Model must be 1-60 characters long.' : '';
       break;
     case 'description':
-      errors.value.description = !value ? 'Description must be 1-65,535 characters long.' :
+      errors.value.description = !value || value.trim() === '' ? 'Description must be 1-65,535 characters long.' :
                                 value.length > 65535 ? 'Description must be 1-65,535 characters long.' : '';
       break;
     case 'price':
@@ -322,7 +322,6 @@ const handleBlur = (field) => {
   } else if (typeof form.value[field] === 'string') {
     form.value[field] = form.value[field].trim();
   }
-  // Validate after trimming
   validateField(field, form.value[field]);
 };
 
