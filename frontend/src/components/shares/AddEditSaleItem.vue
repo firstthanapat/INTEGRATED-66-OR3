@@ -256,12 +256,14 @@ const validateField = (field, value) => {
       errors.value.brand = !value ? 'Brand must be selected.' : '';
       break;
     case 'model':
-      errors.value.model = !value || value.trim() === '' ? 'Model must be 1-60 characters long.' : 
-                          value.length > 60 ? 'Model must be 1-60 characters long.' : '';
+      const modelWithoutSpaces = value.replace(/\s/g, '');
+      errors.value.model = !value || modelWithoutSpaces === '' ? 'Model must be 1-60 characters long.' : 
+                          modelWithoutSpaces.length > 60 ? 'Model must be 1-60 characters long.' : '';
       break;
     case 'description':
-      errors.value.description = !value || value.trim() === '' ? 'Description must be 1-16,384 characters long.' :
-                                value.length > 16384 ? 'Description must be 1-16,384 characters long.' : '';
+      const descWithoutSpaces = value.replace(/\s/g, '');
+      errors.value.description = !value || descWithoutSpaces === '' ? 'Description must be 1-16,384 characters long.' :
+                                descWithoutSpaces.length > 16384 ? 'Description must be 1-16,384 characters long.' : '';
       break;
     case 'price':
       errors.value.price = value === '' ? 'Price must be non-negative integer.' :
@@ -297,7 +299,8 @@ const validateField = (field, value) => {
       if (value === '') {
         errors.value.color = '';
       } else {
-        errors.value.color = value.length > 40 ? 'Color must be 1-40 characters long or not specified.' : '';
+        const colorWithoutSpaces = value.replace(/\s/g, '');
+        errors.value.color = colorWithoutSpaces.length > 40 ? 'Color must be 1-40 characters long or not specified.' : '';
       }
       break;
     case 'quantity':
