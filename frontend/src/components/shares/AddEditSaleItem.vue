@@ -44,7 +44,7 @@ const originalForm = ref(null);
 const isFormValid = computed(() => {
   return form.value.brand && 
          form.value.model && 
-         form.value.price && 
+         form.value.price !== '' && 
          form.value.description &&
          form.value.quantity !== '' &&
          !Object.values(errors.value).some(error => error !== '');
@@ -405,7 +405,7 @@ onMounted(async () => {
                 {{ brand.name }}
               </option>
             </select>
-            <div v-if="errors.brand" class="mt-1 text-sm text-red-500">{{ errors.brand }}</div>
+            <div v-if="errors.brand" class="mt-1 text-sm text-red-500 itbms-message">{{ errors.brand }}</div>
             <div v-if="loading" class="mt-1 text-sm text-gray-500">Loading brands...</div>
           </div>
 
@@ -421,7 +421,7 @@ onMounted(async () => {
               @blur="handleBlur('model')"
               @keydown="handleKeyDown($event, 'price')"
             />
-            <div v-if="errors.model" class="mt-1 text-sm text-red-500">{{ errors.model }}</div>
+            <div v-if="errors.model" class="mt-1 text-sm text-red-500 itbms-message">{{ errors.model }}</div>
           </div>
 
           <div>
@@ -437,7 +437,7 @@ onMounted(async () => {
               @blur="handleBlur('price')"
               @keydown="handleKeyDown($event, 'description')"
             />
-            <div v-if="errors.price" class="mt-1 text-sm text-red-500">{{ errors.price }}</div>
+            <div v-if="errors.price" class="mt-1 text-sm text-red-500 itbms-message">{{ errors.price }}</div>
           </div>
 
           <div class="col-span-2">
@@ -452,7 +452,7 @@ onMounted(async () => {
               @blur="handleBlur('description')"
               @keydown="handleKeyDown($event, 'ramGb')"
             ></textarea>
-            <div v-if="errors.description" class="mt-1 text-sm text-red-500">{{ errors.description }}</div>
+            <div v-if="errors.description" class="mt-1 text-sm text-red-500 itbms-message">{{ errors.description }}</div>
           </div>
 
           <div>
@@ -467,7 +467,7 @@ onMounted(async () => {
               @blur="handleBlur('ramGb')"
               @keydown="handleKeyDown($event, 'screenSizeInch')"
             />
-            <div v-if="errors.ramGb" class="mt-1 text-sm text-red-500">{{ errors.ramGb }}</div>
+            <div v-if="errors.ramGb" class="mt-1 text-sm text-red-500 itbms-message">{{ errors.ramGb }}</div>
           </div>
 
           <div>
@@ -483,7 +483,7 @@ onMounted(async () => {
               @blur="handleBlur('screenSizeInch')"
               @keydown="handleKeyDown($event, 'storageGb')"
             />
-            <div v-if="errors.screenSizeInch" class="mt-1 text-sm text-red-500">{{ errors.screenSizeInch }}</div>
+            <div v-if="errors.screenSizeInch" class="mt-1 text-sm text-red-500 itbms-message">{{ errors.screenSizeInch }}</div>
           </div>
 
           <div>
@@ -498,7 +498,7 @@ onMounted(async () => {
               @blur="handleBlur('storageGb')"
               @keydown="handleKeyDown($event, 'color')"
             />
-            <div v-if="errors.storageGb" class="mt-1 text-sm text-red-500">{{ errors.storageGb }}</div>
+            <div v-if="errors.storageGb" class="mt-1 text-sm text-red-500 itbms-message">{{ errors.storageGb }}</div>
           </div>
 
           <div>
@@ -512,7 +512,7 @@ onMounted(async () => {
               @blur="handleBlur('color')"
               @keydown="handleKeyDown($event, 'quantity')"
             />
-            <div v-if="errors.color" class="mt-1 text-sm text-red-500">{{ errors.color }}</div>
+            <div v-if="errors.color" class="mt-1 text-sm text-red-500 itbms-message">{{ errors.color }}</div>
           </div>
 
           <div>
@@ -529,7 +529,7 @@ onMounted(async () => {
               @blur="handleBlur('quantity')"
               @keydown="handleKeyDown($event, 'save-button')"
             />
-            <div v-if="errors.quantity" class="mt-1 text-sm text-red-500">{{ errors.quantity }}</div>
+            <div v-if="errors.quantity" class="mt-1 text-sm text-red-500 itbms-message">{{ errors.quantity }}</div>
           </div>
 
           <!-- Buttons -->
