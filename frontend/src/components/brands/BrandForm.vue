@@ -31,14 +31,12 @@ const validationErrors = ref({
 
 
 const validateName = (value) => {
-  if (!value) return '';
-  // trim แล้วถ้าเหลือว่างเปล่า (เช่น "     ") → ไม่ต้องขึ้น error
+  if (!value || value.trim() === '') {
+    return 'Brand name must be 1-30 characters long.';
+  }
   const trimmed = value.trim();
-  if (trimmed === '') return '';
-  // ถ้า trim แล้วเหลือ 1 ตัวอักษร → ไม่ต้องขึ้น error
-  if (trimmed.length === 1) return '';
-  // ถ้า trim แล้วเหลือมากกว่า 1 ตัวอักษร → เช็คความยาว (รวม space เดิม)
-  if (value.length > 30) {
+  // ความยาวหลัง trim ต้องอยู่ในช่วง 1-30
+  if (trimmed.length < 1 || trimmed.length > 30) {
     return 'Brand name must be 1-30 characters long.';
   }
   return '';
