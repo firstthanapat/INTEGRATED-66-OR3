@@ -260,8 +260,8 @@ const validateField = (field, value) => {
                           value.length > 60 ? 'Model must be 1-60 characters long.' : '';
       break;
     case 'description':
-      errors.value.description = !value || value.trim() === '' ? 'Description must be 1-65,535 characters long.' :
-                                value.length > 65535 ? 'Description must be 1-65,535 characters long.' : '';
+      errors.value.description = !value || value.trim() === '' ? 'Description must be 1-16,384 characters long.' :
+                                value.length > 16384 ? 'Description must be 1-16,384 characters long.' : '';
       break;
     case 'price':
       errors.value.price = value === '' ? 'Price must be non-negative integer.' :
