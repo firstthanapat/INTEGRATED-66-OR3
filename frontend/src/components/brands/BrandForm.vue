@@ -56,7 +56,7 @@ const validateCountryOfOrigin = (value) => {
   const trimmed = value.trim();
   if (trimmed === '') return '';
   if (trimmed.length === 1) return '';
-  if (value.length > 80) {
+  if (trimmed.length > 80) {
     return 'Brand country of origin must be 1-80 characters long or not specified.';
   }
   return '';

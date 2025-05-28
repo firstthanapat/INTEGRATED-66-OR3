@@ -228,22 +228,6 @@ const handleSave = async () => {
     loading.value = false;
   }
 };
-
-function resetForm() {
-  form.value = {
-    brand: '',
-    model: '',
-    price: '',
-    description: '',
-    ramGb: '',
-    screenSizeInch: '',
-    storageGb: '',
-    color: '',
-    quantity: '1',
-  };
-  originalForm.value = null;
-}
-
 const handleFocus = (field) => {
   if (field === 'quantity') {
     form.value[field] = '';
@@ -256,14 +240,14 @@ const validateField = (field, value) => {
       errors.value.brand = !value ? 'Brand must be selected.' : '';
       break;
     case 'model':
-      const modelWithoutLeadingSpaces = value.replace(/^\s+/, '');
-      errors.value.model = !value || modelWithoutLeadingSpaces === '' ? 'Model must be 1-60 characters long.' : 
-                          modelWithoutLeadingSpaces.length > 60 ? 'Model must be 1-60 characters long.' : '';
+      const trimmedModel = value.trim();
+      errors.value.model = !trimmedModel ? 'Model must be 1-60 characters long.' : 
+                          trimmedModel.length > 60 ? 'Model must be 1-60 characters long.' : '';
       break;
     case 'description':
-      const descWithoutLeadingSpaces = value.replace(/^\s+/, '');
-      errors.value.description = !value || descWithoutLeadingSpaces === '' ? 'Description must be 1-16,384 characters long.' :
-                                descWithoutLeadingSpaces.length > 16384 ? 'Description must be 1-16,384 characters long.' : '';
+      const trimmedDesc = value.trim();
+      errors.value.description = !trimmedDesc ? 'Description must be 1-16,384 characters long.' :
+                                trimmedDesc.length > 16384 ? 'Description must be 1-16,384 characters long.' : '';
       break;
     case 'price':
       errors.value.price = value === '' ? 'Price must be non-negative integer.' :
@@ -299,8 +283,8 @@ const validateField = (field, value) => {
       if (value === '') {
         errors.value.color = '';
       } else {
-        const colorWithoutLeadingSpaces = value.replace(/^\s+/, '');
-        errors.value.color = colorWithoutLeadingSpaces.length > 40 ? 'Color must be 1-40 characters long or not specified.' : '';
+        const trimmedColor = value.trim();
+        errors.value.color = trimmedColor.length > 40 ? 'Color must be 1-40 characters long or not specified.' : '';
       }
       break;
     case 'quantity':
