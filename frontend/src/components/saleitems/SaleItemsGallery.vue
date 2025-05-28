@@ -225,10 +225,25 @@ onUnmounted(() => {
   document.removeEventListener('click', handleClickOutside);
 });
 
-const goToPage = (p) => {
-  if (p >= 0 && p < totalPages.value) {
-    page.value = p;
-    fetchItems();
+const goToPage = async (p) => {
+  if (p >= 0) {
+    // ถ้าเป็นการไปหน้าสุดท้าย ให้ดึงข้อมูลล่าสุดก่อน
+    if (p === totalPages.value - 1) {
+      const res = await fetcher.saleitems.getSaleItemsPaginated({
+        page: 0,
+        size: pageSize.value,
+        filterBrands: selectedBrands.value,
+        sortField: sortField.value,
+        sortDirection: sortDirection.value
+      });
+      totalPages.value = res.totalPages;
+      p = res.totalPages - 1;
+    }
+    
+    if (p < totalPages.value) {
+      page.value = p;
+      await fetchItems();
+    }
   }
 };
 
