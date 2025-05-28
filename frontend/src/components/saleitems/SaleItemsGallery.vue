@@ -140,6 +140,44 @@ const fetchItems = async () => {
   }
 };
 
+const checkForUpdates = async () => {
+  try {
+    const res = await fetcher.saleitems.getSaleItemsPaginated({
+      page: 0,
+      size: 1,
+      filterBrands: selectedBrands.value,
+      sortField: sortField.value,
+      sortDirection: sortDirection.value
+    });
+    
+    if (res.totalElements !== totalElements.value) {
+      fetchItems();
+    }
+  } catch (err) {
+    console.error('Error checking for updates:', err);
+  }
+};
+
+let updateInterval;
+
+onMounted(async () => {
+  isRestoringSettings = true;
+  loadSettings();
+  await fetchAllBrands();
+  await fetchItems();
+  isRestoringSettings = false;
+  document.addEventListener('click', handleClickOutside);
+  
+  updateInterval = setInterval(checkForUpdates, 5000);
+});
+
+onUnmounted(() => {
+  document.removeEventListener('click', handleClickOutside);
+  if (updateInterval) {
+    clearInterval(updateInterval);
+  }
+});
+
 const formatPrice = (price) => {
   if (!price) return '-';
   return price.toLocaleString();
@@ -156,6 +194,8 @@ const handleSaleItemAdded = () => {
       successMessage.value = '';
       router.replace({ query: {} });
     }, 3000);
+    page.value = 0;
+    fetchItems();
   }
 };
 
@@ -212,22 +252,12 @@ function handleClickOutside(event) {
   }
 }
 
-onMounted(async () => {
-  isRestoringSettings = true;
-  loadSettings();
-  await fetchAllBrands();
-  await fetchItems();
-  isRestoringSettings = false;
-  document.addEventListener('click', handleClickOutside);
-});
-
-onUnmounted(() => {
-  document.removeEventListener('click', handleClickOutside);
-});
-
 const goToPage = (p) => {
   if (p >= 0 && p < totalPages.value) {
     page.value = p;
+    fetchItems();
+  } else if (p === totalPages.value) {
+    page.value = totalPages.value - 1;
     fetchItems();
   }
 };
