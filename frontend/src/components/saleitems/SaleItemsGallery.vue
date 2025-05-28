@@ -205,10 +205,8 @@ watch(page, () => {
 function handleClickOutside(event) {
   if (
     showBrandDropdown.value &&
-    dropdownRef.value &&
-    !dropdownRef.value.contains(event.target) &&
-    !(brandInputRef.value && brandInputRef.value.contains(event.target)) &&
-    !event.target.closest('.itbms-filter-item')
+    !event.target.closest('.itbms-brand-filter') &&
+    !event.target.closest('.itbms-brand-filter-button')
   ) {
     showBrandDropdown.value = false;
   }
@@ -243,9 +241,9 @@ const handleSizeChange = (e) => {
 
 const openBrandDropdown = () => {
   showBrandDropdown.value = true;
-};
-const closeBrandDropdown = () => {
-  showBrandDropdown.value = false;
+  nextTick(() => {
+    brandInputRef.value && brandInputRef.value.focus();
+  });
 };
 
 function getPageNumbers(page, totalPages) {
@@ -314,17 +312,18 @@ function getPageNumbers(page, totalPages) {
           <input
             type="text"
             placeholder="Filter by brand(s)"
-            class="flex-1 border-0 outline-none min-w-[120px] bg-transparent"
+            class="flex-1 border-0 outline-none min-w-[120px] bg-transparent cursor-pointer"
             v-model="brandInput"
             @click="openBrandDropdown"
             @keyup.enter="handleBrandInputEnter"
             ref="brandInputRef"
             autocomplete="off"
+            readonly
             style="background: transparent;"
           />
         </div>
         <button
-          class="itbms-brand-filter-button flex items-center px-3 py-2 ml-2 rounded border border-gray-300 bg-white hover:bg-blue-100"
+          class="itbms-brand-filter-button flex items-center px-3 py-2 ml-2 rounded border border-gray-300 bg-white hover:bg-blue-100 relative"
           @click.stop="showBrandDropdown = !showBrandDropdown"
           :aria-expanded="showBrandDropdown"
           type="button"
@@ -332,18 +331,25 @@ function getPageNumbers(page, totalPages) {
           <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2a1 1 0 01-1 1H4a1 1 0 01-1-1V4zm0 6h18M4 10v10a1 1 0 001 1h14a1 1 0 001-1V10"></path>
           </svg>
+          <div 
+            v-if="showBrandDropdown" 
+            ref="dropdownRef"
+            class="absolute left-0 top-full mt-1 w-48 bg-white border border-gray-200 rounded shadow-lg z-50 max-h-60 overflow-auto"
+            @click.stop
+          >
+            <div v-if="filteredBrands.length" class="py-1">
+              <div v-for="brand in filteredBrands" 
+                :key="brand" 
+                @click.stop="addBrandFilter(brand)" 
+                class="itbms-filter-item px-3 py-1.5 cursor-pointer hover:bg-blue-50 text-gray-700 hover:text-blue-700 text-sm"
+              >
+                {{ brand }}
+              </div>
+            </div>
+            <div v-else class="px-3 py-1.5 text-gray-400 text-sm">No brands found</div>
+          </div>
         </button>
         <button @click="clearBrandFilter" class="itbms-brand-filter-clear ml-2 px-3 py-2 border rounded bg-gray-100 hover:bg-red-100">Clear</button>
-        <div 
-          v-if="showBrandDropdown" 
-          ref="dropdownRef"
-          class="absolute left-0 mt-12 w-full bg-white border border-gray-200 rounded shadow-lg z-50 max-h-60 overflow-auto"
-        >
-          <div v-if="filteredBrands.length">
-            <div v-for="brand in filteredBrands" :key="brand" @click="addBrandFilter(brand)" class="itbms-filter-item px-4 py-2 cursor-pointer hover:bg-blue-100">{{ brand }}</div>
-          </div>
-          <div v-else class="px-4 py-2 text-gray-400">No brands found</div>
-        </div>
       </div>
 
       <!-- Page size -->
