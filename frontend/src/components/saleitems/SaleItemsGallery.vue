@@ -337,7 +337,7 @@ function getPageNumbers(page, totalPages) {
         <div 
           v-if="showBrandDropdown" 
           ref="dropdownRef"
-          class="absolute left-0 top-full mt-1 w-full bg-white border border-gray-200 rounded shadow-lg z-50 max-h-60 overflow-auto"
+          class="absolute left-0 mt-12 w-full bg-white border border-gray-200 rounded shadow-lg z-50 max-h-60 overflow-auto"
         >
           <div v-if="filteredBrands.length">
             <div v-for="brand in filteredBrands" :key="brand" @click="addBrandFilter(brand)" class="itbms-filter-item px-4 py-2 cursor-pointer hover:bg-blue-100">{{ brand }}</div>
