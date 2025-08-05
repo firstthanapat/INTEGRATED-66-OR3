@@ -1,5 +1,5 @@
-import SaleItemsAPI from '@/libs/api/SaleitemsAPI';
-import BrandsAPI from '@/libs/api/BrandsAPI';
+import SaleItemsAPI from '@/services/saleitem/SaleitemsAPI';
+import BrandsAPI from '@/services/brand/BrandsAPI';
 
 const saleitems = new SaleItemsAPI(import.meta.env.VITE_API_URL);
 const brands = new BrandsAPI(import.meta.env.VITE_API_URL);
