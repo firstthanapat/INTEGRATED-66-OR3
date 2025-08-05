@@ -2,7 +2,9 @@
 import { ref, onMounted, computed} from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import fetcher from '@/libs/fetcher';
-
+import ErrorDisplay from '@/components/common/ErrorDisplay.vue';
+import LoadingSpinner from '@/components/common/LoadingSpinner.vue';
+import BreadcrumbNavigation from '@/components/common/BreadcrumbNavigation.vue';
 
 const router = useRouter();
 const route = useRoute();
@@ -39,8 +41,6 @@ const errors = ref({
 
 const originalForm = ref(null);
 
-
-
 const isFormValid = computed(() => {
   return form.value.brand && 
          form.value.model && 
@@ -63,7 +63,6 @@ const normalizeForm = (form) => ({
 });
 
 const isFormChanged = computed(() => {
-  // if (!originalForm.value) return true;
   if (!originalForm.value) return !isEditMode.value;
 
   const current = normalizeForm(form.value);
@@ -228,6 +227,7 @@ const handleSave = async () => {
     loading.value = false;
   }
 };
+
 const handleFocus = (field) => {
   if (field === 'quantity') {
     form.value[field] = '';
@@ -322,6 +322,26 @@ const handleKeyDown = (event, nextField) => {
   }
 };
 
+const breadcrumbItems = computed(() => {
+  const items = [
+    { 
+      text: route.query.from === 'list' ? 'Sale Items List' : 'Home', 
+      route: route.query.from === 'list' ? '/sale-items/list' : '/sale-items' 
+    }
+  ];
+  
+  if (isEditMode.value) {
+    items.push({
+      text: `${form.value.brand ? brands.value.find(b => b.id.toString() === form.value.brand)?.name : ''} ${form.value.model} ${form.value.ramGb}/${form.value.storageGb}GB ${form.value.color}`,
+      route: `/sale-items/${route.params.id}`
+    });
+  } else {
+    items.push({ text: 'New Sale Item' });
+  }
+  
+  return items;
+});
+
 onMounted(async () => {
   await fetchBrands();
   if (isEditMode.value) {
@@ -332,22 +352,11 @@ onMounted(async () => {
 });
 </script>
 
-
 <template>
   <div>
-
     <div class="max-w-5xl mx-auto p-6">
-      <!-- <div class="text-center text-3xl font-bold text-black-600 mb-6">ITB MShop</div> -->
-
       <!-- Breadcrumb -->
-      <div class="flex items-center space-x-2 text-gray-700 mb-4">
-        <button class="itbms-home-button text-blue-500 underline" @click="handleGoBack">{{route.query.from === 'list' ? 'Sale Items List' : 'Home'}}</button>
-        <span>&gt;</span>
-        <template v-if="isEditMode">
-          <button class="itbms-back-button text-blue-500 underline" @click="goToSaleItemDetails">{{ form.brand ? brands.find(b => b.id.toString() === form.brand)?.name : '' }} {{ form.model }} {{ form.ramGb }}/{{ form.storageGb }}GB {{ form.color }}</button>
-        </template>
-        <span v-else>New Sale Item</span>
-      </div>
+      <BreadcrumbNavigation :items="breadcrumbItems" />
 
       <div v-if="error" class="text-red-500 text-center mb-4 itbms-message">{{ error }}</div>
 
@@ -544,5 +553,4 @@ onMounted(async () => {
       </div>
     </div>
   </div>
-</template>
-
+</template> 

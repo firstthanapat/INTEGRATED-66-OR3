@@ -1,25 +1,25 @@
 import { createRouter, createWebHistory } from 'vue-router';
 import LoadingPage from '../views/Home.vue';
-import SaleItems from '../components/saleitems/SaleItemsGallery.vue';
-import SaleItemsDetails from '@/components/shares/SaleItemsDetails.vue';
-import AddSaleItem from '@/components/shares/AddEditSaleItem.vue';
-import SaleItemsList from '@/components/saleitems/SaleItemsList.vue';
-import BrandList from '@/components/brands/BrandList.vue';
-import AddBrand from '@/components/brands/AddBrand.vue';
-import EditBrand from '@/components/brands/EditBrand.vue';
+import SaleItemsGalleryView from '../views/saleitems/SaleItemsGalleryView.vue';
+import SaleItemsDetailsView from '@/views/saleitems/SaleItemsDetailsView.vue';
+import AddEditSaleItemView from '@/views/saleitems/AddEditSaleItemView.vue';
+import SaleItemsListView from '@/views/saleitems/SaleItemsListView.vue';
+import BrandListView from '@/views/brands/BrandListView.vue';
+import AddBrandView from '@/views/brands/AddBrandView.vue';
+import EditBrandView from '@/views/brands/EditBrandView.vue';
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes :[
     { path: '/', name: 'homepage', component: LoadingPage },
-    { path: '/sale-items', name: 'sale-items', component: SaleItems },
-    { path: '/sale-items/:id', name: 'sale-item-details', component: SaleItemsDetails },
-    { path: '/sale-items/add', name: 'add-sale-item', component: AddSaleItem },
-    { path: '/sale-items/:id/edit', name: 'edit-sale-item', component: AddSaleItem },
-    { path: '/sale-items/list', name: 'list-sale-item', component: SaleItemsList },
-    { path: '/brands', name: 'list-brand-item', component: BrandList},
-     { path: '/brands/add', name: 'add-brand-item', component: AddBrand },
-     { path: '/brands/:id/edit', name: 'edit-brand', component: EditBrand }
+    { path: '/sale-items', name: 'sale-items', component: SaleItemsGalleryView },
+    { path: '/sale-items/:id', name: 'sale-item-details', component: SaleItemsDetailsView },
+    { path: '/sale-items/add', name: 'add-sale-item', component: AddEditSaleItemView },
+    { path: '/sale-items/:id/edit', name: 'edit-sale-item', component: AddEditSaleItemView },
+    { path: '/sale-items/list', name: 'list-sale-item', component: SaleItemsListView },
+    { path: '/brands', name: 'list-brand-item', component: BrandListView},
+     { path: '/brands/add', name: 'add-brand-item', component: AddBrandView },
+     { path: '/brands/:id/edit', name: 'edit-brand', component: EditBrandView }
   
   ]
 });

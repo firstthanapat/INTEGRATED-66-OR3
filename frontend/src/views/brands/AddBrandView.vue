@@ -1,12 +1,12 @@
 <script setup>
 import { ref } from 'vue';
 import { useRouter } from 'vue-router';
-import fetcher from '@/libs/fetcher';
-import BrandForm from './BrandForm.vue';
+import BrandForm from '@/components/brands/BrandForm.vue';
+import BreadcrumbNavigation from '@/components/common/BreadcrumbNavigation.vue';
+import { useBrands } from '@/composables/useBrands.js';
 
 const router = useRouter();
-const loading = ref(false);
-const error = ref(null);
+const { loading, error, createBrand } = useBrands();
 
 const formData = ref({
   name: '',
@@ -17,10 +17,7 @@ const formData = ref({
 
 const handleSubmit = async () => {
   try {
-    loading.value = true;
-    error.value = null;
-    
-    await fetcher.brands.createBrand(formData.value);
+    await createBrand(formData.value);
     
     router.push({
       path: '/brands',
@@ -28,28 +25,25 @@ const handleSubmit = async () => {
     });
   } catch (err) {
     console.error('Error creating brand:', err);
-    error.value = 'Failed to create brand. Please try again.';
-  } finally {
-    loading.value = false;
   }
 };
 
 const handleCancel = () => {
   router.push('/brands');
 };
+
+const breadcrumbItems = [
+  { text: 'Sale Item List', route: '/sale-items/list' },
+  { text: 'Brands', route: '/brands' },
+  { text: 'Add New Brand' }
+];
 </script>
 
 <template>
   <div class="min-h-screen bg-blue-50 p-6">
     <div class="max-w-7xl mx-auto">
-      <!-- Navigation -->
-      <nav class="text-sm mb-6">
-        <router-link to="/sale-items/list" class="text-blue-600 hover:underline  Itbms-item-list">Sale Item List</router-link>
-        <span class="mx-2">&gt;</span>
-        <router-link to="/sale-items/brands" class="text-blue-600 hover:underline  itbms-manage-brand">Brands</router-link>
-        <span class="mx-2">&gt;</span>
-        <span class="text-blue-800">Add New Brand</span>
-      </nav>
+      <!-- Breadcrumb -->
+      <BreadcrumbNavigation :items="breadcrumbItems" />
 
       <!-- Page Title -->
       <h1 class="text-2xl font-bold text-blue-800 mb-8">Add New Brand</h1>
@@ -64,6 +58,4 @@ const handleCancel = () => {
       />
     </div>
   </div>
-</template>
-
-
+</template> 

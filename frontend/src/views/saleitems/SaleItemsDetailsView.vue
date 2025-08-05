@@ -1,22 +1,23 @@
 <script setup>
-import { ref, onMounted } from 'vue';
+import { ref, onMounted, computed } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import fetcher from '@/libs/fetcher';
+import SuccessMessage from '@/components/common/SuccessMessage.vue';
+import ErrorDisplay from '@/components/common/ErrorDisplay.vue';
+import DeleteConfirmationModal from '@/components/common/DeleteConfirmationModal.vue';
+import BreadcrumbNavigation from '@/components/common/BreadcrumbNavigation.vue';
+import { useMessage } from '@/composables/useMessage.js';
+import { usePriceFormat } from '@/composables/usePriceFormat.js';
 
 const route = useRoute();
 const router = useRouter();
+const { message: successMessage, clearMessage } = useMessage();
+const { formatPrice } = usePriceFormat();
+
 const item = ref(null);
 const error = ref(null);
 const notFound = ref(false);
 const showDeleteConfirm = ref(false);
-const successMessage = ref(null);
-
-const showTemporaryMessage = (message) => {
-  successMessage.value = message;
-  setTimeout(() => {
-    successMessage.value = null;
-  }, 3000); // หายไปหลังจาก 3 วินาที
-};
 
 const fetchItemById = async () => {
   try {
@@ -50,19 +51,6 @@ const handleClose = () => {
   router.push('/sale-items');
 };
 
-onMounted(() => {
-  if (route.query.message) {
-    showTemporaryMessage(route.query.message);
-    router.replace({ query: { ...route.query, message: undefined } });
-  }
-  fetchItemById();
-});
-
-const formatPrice = (price) => {
-  return price.toLocaleString();
-};
-
-
 // handle delete
 const deleteItem = async () => {
   showDeleteConfirm.value = true;
@@ -91,63 +79,42 @@ const confirmDelete = async () => {
     showDeleteConfirm.value = false;
   }
 };
+
 const cancelDelete = () => {
   showDeleteConfirm.value = false;
 };
 
+onMounted(() => {
+  if (route.query.message) {
+    successMessage.value = route.query.message;
+    router.replace({ query: { ...route.query, message: undefined } });
+  }
+  fetchItemById();
+});
+
+const breadcrumbItems = computed(() => [
+  { text: 'Home', route: '/sale-items' },
+  { text: `${item.value?.brandName} ${item.value?.model} ${item.value?.ramGb}/${item.value?.storageGb}GB ${item.value?.color}` }
+]);
 </script>
 
 <template>
   <div class="relative">
+    <!-- Success Message -->
+    <SuccessMessage 
+      :message="successMessage" 
+      @close="clearMessage"
+    />
+
     <!-- Delete Confirmation Dialog -->
-    <div v-if="showDeleteConfirm" class="fixed inset-0 flex items-center justify-center z-[9999]">
-      <!-- Overlay -->
-      <div class="absolute inset-0 bg-black/50"></div>
-      <!-- Modal -->
-      <div class="bg-white rounded-lg shadow-lg w-[400px] p-6 relative z-10">
-        <h3 class="text-lg font-medium text-center mb-4">Confirm Delete</h3>
-        <p class="text-gray-600 text-center mb-3 itbms-message ">Do you want to delete this sale item?</p>
-        <div class="bg-blue-50 p-3 rounded-md mb-6">
-          <p class="text-blue-800 font-medium text-center">{{ item?.brandName }} - {{ item?.model }}</p>
-        </div>
-        <div class="flex justify-center gap-4">
-            <button @click="confirmDelete"
-            class="px-6 py-2 bg-red-500 text-white rounded-md hover:bg-red-600 transition-colors itbms-confirm-button">
-            Delete
-          </button>
-          <button @click="cancelDelete" 
-            class="px-6 py-2 bg-blue-500 text-white rounded-md hover:bg-blue-600 transition-colors itbms-cancel-button">
-            Cancel
-          </button>
-        </div>
-      </div>
-    </div>
+    <DeleteConfirmationModal
+      :visible="showDeleteConfirm"
+      :item-name="item ? `${item.brandName} - ${item.model}` : ''"
+      @confirm="confirmDelete"
+      @cancel="cancelDelete"
+    />
 
     <div class="container mx-auto px-4">
-      <!-- Success Message -->
-      <div v-if="successMessage" class="fixed top-4 right-4 z-50 animate-fade-in-down">
-        <div class="bg-white rounded-lg shadow-lg border-l-4 border-blue-500 p-4 flex items-center">
-          <div class="flex-shrink-0">
-            <svg class="h-6 w-6 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
-            </svg>
-          </div>
-          <div class="ml-3">
-            <p class="text-sm font-medium text-gray-900 itbms-message ">{{ successMessage }}</p>
-          </div>
-          <div class="ml-auto pl-3">
-            <div class="-mx-1.5 -my-1.5">
-              <button @click="successMessage = null" class="inline-flex rounded-md p-1.5 text-gray-400 hover:text-gray-500 focus:outline-none">
-                <span class="sr-only">ปิด</span>
-                <svg class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
-                  <path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd" />
-                </svg>
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-
       <div v-if="notFound" class="fixed inset-0 flex items-center justify-center bg-white bg-opacity-70 backdrop-blur-sm z-50">
         <div class="bg-[#e9d6ce] border border-black p-8 rounded shadow-lg flex flex-col items-center">
           <div class="itbms-message text-2xl text-blue-700 mb-4 text-center">
@@ -162,20 +129,18 @@ const cancelDelete = () => {
         </div>
       </div>
 
-      <nav v-if="!notFound" class="text-sm py-4">
-        <router-link to="/sale-items" class="text-blue-600 itbms-home-button">Home</router-link>
-        <span class="mx-2">></span>
-        <span>{{ item?.brandName }} {{ item?.model }} {{ item?.ramGb }}/{{ item?.storageGb }}GB {{ item?.color }}</span>
-      </nav>
+      <!-- Breadcrumb -->
+      <BreadcrumbNavigation v-if="!notFound" :items="breadcrumbItems" />
 
-      <div v-if="error" class="itbms-message  text-center text-red-500 text-xl py-20">
-        {{ error }}
-      </div>
+      <!-- Error -->
+      <ErrorDisplay v-if="error" :error="error" />
 
+      <!-- Loading -->
       <div v-if="!notFound && !item && !error" class="text-center text-gray-400 text-xl py-20">
         loading...
       </div>
 
+      <!-- Content -->
       <div v-if="!notFound && item" class="grid grid-cols-1 md:grid-cols-2 gap-8">
         <!-- Left: Image -->
         <div class="itbms-row">
@@ -185,7 +150,6 @@ const cancelDelete = () => {
           </div>
         </div>
 
-        
         <div class="itbms-row space-y-4">
           <div>
             <span class="font-semibold">Brand : </span>
@@ -237,7 +201,6 @@ const cancelDelete = () => {
             <span v-if="item.quantity" class="itbms-quantity-unit"> units</span>
           </div>
 
-          
           <div class="flex gap-4 pt-4">
             <router-link :to="`/sale-items/${item.id}/edit`">
               <button class="inline-flex items-center px-4 py-2.5 text-sm font-medium rounded-lg text-white bg-blue-600 hover:bg-blue-700 shadow-md hover:shadow-lg transition-all duration-200 itbms-edit-button">
@@ -259,20 +222,4 @@ const cancelDelete = () => {
       </div>
     </div>
   </div>
-</template>
-
-<style scoped>
-@keyframes fade-in-down {
-  from {
-    opacity: 0;
-    transform: translateY(-20px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-.animate-fade-in-down {
-  animation: fade-in-down 0.2s ease-out;
-}
-</style>
+</template> 
