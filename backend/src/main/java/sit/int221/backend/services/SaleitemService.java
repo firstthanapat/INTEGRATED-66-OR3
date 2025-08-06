@@ -11,7 +11,6 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
-import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
@@ -105,6 +104,20 @@ public class SaleitemService {
             Saleitem existingSaleitem = saleitemRepository.findById(id)
                     .orElseThrow(() -> new ItemNotFoundException("Sale item id " + id + " does not exist"));
 
+            // Validate required fields
+            if (request.getModel() == null || request.getModel().trim().isEmpty()) {
+                throw new IllegalArgumentException("Model is required");
+            }
+            if (request.getBrand() == null || request.getBrand().getId() == null) {
+                throw new IllegalArgumentException("Brand is required");
+            }
+            if (request.getDescription() == null || request.getDescription().trim().isEmpty()) {
+                throw new IllegalArgumentException("Description is required");
+            }
+            if (request.getPrice() == null || request.getPrice() < 0) {
+                throw new IllegalArgumentException("Price is required and must be >= 0");
+            }
+
             // Check if brand exists
             Brand brand = brandRepository.findById(request.getBrand().getId())
                     .orElseThrow(() -> new ItemNotFoundException(
@@ -112,11 +125,11 @@ public class SaleitemService {
 
             // Update all editable fields
             existingSaleitem.setBrand(brand);
-            existingSaleitem.setModel(request.getModel());
+            existingSaleitem.setModel(request.getModel().trim());
             existingSaleitem.setPrice(request.getPrice());
-            existingSaleitem.setDescription(request.getDescription());
+            existingSaleitem.setDescription(request.getDescription().trim());
 
-            // Set RAM to 0 if null or less than 0
+            // Set RAM to null if null or less than 0
             Integer ramGb = request.getRamGb();
             if (ramGb != null && ramGb >= 0) {
                 existingSaleitem.setRamGb(ramGb);
@@ -132,8 +145,7 @@ public class SaleitemService {
                 existingSaleitem.setScreenSizeInch(BigDecimal.valueOf(screenSize));
             }
 
-
-            // Set Storage to 0 if null or less than 0
+            // Set Storage to null if null or less than 0
             Integer storageGb = request.getStorageGb();
             if (storageGb != null && storageGb >= 0) {
                 existingSaleitem.setStorageGb(storageGb);
@@ -148,10 +160,12 @@ public class SaleitemService {
             }
             existingSaleitem.setColor(color);
 
-            // Set quantity to 1 if less than or equal to 0
-            Integer quantity = request.getQuantity();  // ไม่ต้องตรวจสอบค่า quantity ที่นี่แล้ว
-            existingSaleitem.setQuantity(quantity);  // ตั้งค่าตรงๆ เลย
-
+            // Set quantity to 1 if null or less than 0
+            Integer quantity = request.getQuantity();
+            if (quantity == null || quantity <= 0) {
+                quantity = 1;
+            }
+            existingSaleitem.setQuantity(quantity);
 
             existingSaleitem.setUpdatedOn(Instant.now());
 
@@ -184,14 +198,14 @@ public class SaleitemService {
         }
         Pageable pageable = PageRequest.of(page, size, sort);
 
-        Specification<Saleitem> spec = (root, query, cb) -> {
-            if (filterBrands != null && !filterBrands.isEmpty()) {
-                return root.get("brand").get("name").in(filterBrands);
-            }
-            return cb.conjunction();
-        };
+        // ใช้ query method แทน Specification
+        Page<Saleitem> result;
+        if (filterBrands != null && !filterBrands.isEmpty()) {
+            result = saleitemRepository.findByBrandNameIn(filterBrands, pageable);
+        } else {
+            result = saleitemRepository.findAll(pageable);
+        }
 
-        Page<Saleitem> result = saleitemRepository.findAll(spec, pageable);
         List<SaleItemDetailDTO> content = result.getContent().stream()
                 .map(item -> {
                     SaleItemDetailDTO dto = modelMapper.map(item, SaleItemDetailDTO.class);

@@ -6,6 +6,7 @@ import lombok.Setter;
 import org.hibernate.annotations.ColumnDefault;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
+import org.hibernate.annotations.Formula;
 
 import java.time.Instant;
 import java.util.List;
@@ -45,7 +46,7 @@ public class Brand {
     @OneToMany(mappedBy = "brand")
     private List<Saleitem> saleitems;
 
-    @Transient
-    private Integer noOfSaleItems = 0;
+    @Formula("(SELECT COUNT(*) FROM saleitem s WHERE s.brand_id = id)")
+    private Integer noOfSaleItems;
 
 }

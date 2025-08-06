@@ -20,16 +20,12 @@ public class BrandService {
     private BrandRepository brandRepository;
 
     public List<Brand> getAllBrands() {
-        List<Brand> brands = brandRepository.findAll();
-        brands.forEach(brand -> brand.setNoOfSaleItems(brand.getSaleitems().size()));
-        return brands;
+        return brandRepository.findAll();
     }
 
     public Brand getBrandById(Integer id) {
-        Brand brand = brandRepository.findById(id)
+        return brandRepository.findById(id)
                 .orElseThrow(() -> new BrandNotFoundException("Brand id " + id + " does not exist"));
-        brand.setNoOfSaleItems(brand.getSaleitems().size());
-        return brand;
     }
 
     public Brand createBrand(Brand brand) {
@@ -57,6 +53,11 @@ public class BrandService {
         Brand existing = brandRepository.findById(id)
                 .orElseThrow(() -> new BrandNotFoundException("Brand not found"));
 
+        // Validate required fields
+        if (dto.getName() == null || dto.getName().trim().isEmpty()) {
+            throw new IllegalArgumentException("Brand name is required");
+        }
+
         // ตรวจสอบชื่อซ้ำแบบ case insensitive ด้วย existsByName + filter 
         if (!existing.getName().equalsIgnoreCase(dto.getName())) {
             List<Brand> brands = brandRepository.findAll();
@@ -73,10 +74,7 @@ public class BrandService {
         existing.setIsActive(dto.getIsActive());
         existing.setCountryOfOrigin(dto.getCountryOfOrigin() != null ? dto.getCountryOfOrigin().trim() : null);
 
-        Brand updatedBrand = brandRepository.save(existing);
-        // Recalculate noOfSaleItems
-        updatedBrand.setNoOfSaleItems(updatedBrand.getSaleitems().size());
-        return updatedBrand;
+        return brandRepository.save(existing);
     }
 
     public void deleteBrand(Integer id) {
