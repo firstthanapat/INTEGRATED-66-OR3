@@ -8,12 +8,30 @@ import LoadingSpinner from '@/components/common/LoadingSpinner.vue';
 import DeleteConfirmationModal from '@/components/common/DeleteConfirmationModal.vue';
 import ErrorModal from '@/components/common/ErrorModal.vue';
 import BrandTable from '@/components/brands/BrandTable.vue';
-import { useMessage } from '@/composables/useMessage.js';
 import { useBrands } from '@/composables/useBrands.js';
 
 const router = useRouter();
 const route = useRoute();
-const { message: successMessage, clearMessage } = useMessage();
+
+// ย้าย logic ของ useMessage กลับมา
+const successMessage = ref('');
+
+const setMessage = (msg) => {
+  successMessage.value = msg;
+};
+
+const clearMessage = () => {
+  successMessage.value = '';
+};
+
+const setMessageFromQuery = () => {
+  if (route.query.message) {
+    successMessage.value = route.query.message;
+    // ลบ message จาก query เพื่อไม่ให้แสดงซ้ำ
+    router.replace({ query: { ...route.query, message: undefined } });
+  }
+};
+
 const { brands, loading, error, fetchBrands, deleteBrand } = useBrands();
 
 const selectedBrand = ref(null);
@@ -67,10 +85,7 @@ const closeErrorModal = () => {
 };
 
 onMounted(() => {
-  if (route.query.message) {
-    successMessage.value = route.query.message;
-    router.replace({ query: {} });
-  }
+  setMessageFromQuery();
   fetchBrands();
 });
 </script>
@@ -87,7 +102,7 @@ onMounted(() => {
     <DeleteConfirmationModal
       :visible="showDeleteModal"
       :item-name="selectedBrand ? selectedBrand.name : ''"
-      message="Do you want to delete this brand?"
+      :message="`Do you want to delete ${selectedBrand?.name} brand?`"
       @confirm="confirmDelete"
       @cancel="cancelDelete"
     />

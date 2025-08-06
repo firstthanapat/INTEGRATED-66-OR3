@@ -22,10 +22,23 @@ export function useMessage() {
     }
   };
 
+  const setMessageWithTimeout = (msg, timeout = 3000) => {
+    setMessage(msg);
+    setTimeout(() => {
+      clearMessage();
+    }, timeout);
+  };
+
+  const redirectWithMessage = (path, msg) => {
+    router.push({ path, query: { message: msg } });
+  };
+
   return {
     message,
     setMessage,
     clearMessage,
-    setMessageFromQuery
+    setMessageFromQuery,
+    setMessageWithTimeout,
+    redirectWithMessage
   };
 } 

@@ -9,11 +9,28 @@ import SaleItemsGrid from '@/components/saleitems/SaleItemsGrid.vue';
 import BrandFilter from '@/components/filters/BrandFilter.vue';
 import SortControls from '@/components/filters/SortControls.vue';
 import Pagination from '@/components/filters/Pagination.vue';
-import { useMessage } from '@/composables/useMessage.js';
 
 const router = useRouter();
 const route = useRoute();
-const { message: successMessage, clearMessage } = useMessage();
+
+// ย้าย logic ของ useMessage กลับมา
+const successMessage = ref('');
+
+const setMessage = (msg) => {
+  successMessage.value = msg;
+};
+
+const clearMessage = () => {
+  successMessage.value = '';
+};
+
+const setMessageFromQuery = () => {
+  if (route.query.message) {
+    successMessage.value = route.query.message;
+    // ลบ message จาก query เพื่อไม่ให้แสดงซ้ำ
+    router.replace({ query: { ...route.query, message: undefined } });
+  }
+};
 
 const items = ref([]); // รายการสินค้าหน้านี้
 const error = ref(null);
@@ -107,7 +124,7 @@ const handleAddSaleItem = () => {
 
 const handleSaleItemAdded = () => {
   if (route.query.message) {
-    successMessage.value = route.query.message;
+    setMessage(route.query.message);
     setTimeout(() => {
       clearMessage();
       router.replace({ query: {} });

@@ -7,11 +7,28 @@ import ErrorDisplay from '@/components/common/ErrorDisplay.vue';
 import LoadingSpinner from '@/components/common/LoadingSpinner.vue';
 import DeleteConfirmationModal from '@/components/common/DeleteConfirmationModal.vue';
 import SaleItemsTable from '@/components/saleitems/SaleItemsTable.vue';
-import { useMessage } from '@/composables/useMessage.js';
 
 const router = useRouter();
 const route = useRoute();
-const { message, clearMessage } = useMessage();
+
+// ย้าย logic ของ useMessage กลับมา
+const message = ref('');
+
+const setMessage = (msg) => {
+  message.value = msg;
+};
+
+const clearMessage = () => {
+  message.value = '';
+};
+
+const setMessageFromQuery = () => {
+  if (route.query.message) {
+    message.value = route.query.message;
+    // ลบ message จาก query เพื่อไม่ให้แสดงซ้ำ
+    router.replace({ query: { ...route.query, message: undefined } });
+  }
+};
 
 const items = ref([]);
 const loading = ref(false);

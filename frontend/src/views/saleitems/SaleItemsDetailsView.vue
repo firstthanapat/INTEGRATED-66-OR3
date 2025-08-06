@@ -6,13 +6,29 @@ import SuccessMessage from '@/components/common/SuccessMessage.vue';
 import ErrorDisplay from '@/components/common/ErrorDisplay.vue';
 import DeleteConfirmationModal from '@/components/common/DeleteConfirmationModal.vue';
 import BreadcrumbNavigation from '@/components/common/BreadcrumbNavigation.vue';
-import { useMessage } from '@/composables/useMessage.js';
-import { usePriceFormat } from '@/composables/usePriceFormat.js';
+import { formatPrice } from '@/utils/format.js';
 
 const route = useRoute();
 const router = useRouter();
-const { message: successMessage, clearMessage } = useMessage();
-const { formatPrice } = usePriceFormat();
+
+// ย้าย logic ของ useMessage กลับมา
+const successMessage = ref('');
+
+const setMessage = (msg) => {
+  successMessage.value = msg;
+};
+
+const clearMessage = () => {
+  successMessage.value = '';
+};
+
+const setMessageFromQuery = () => {
+  if (route.query.message) {
+    successMessage.value = route.query.message;
+    // ลบ message จาก query เพื่อไม่ให้แสดงซ้ำ
+    router.replace({ query: { ...route.query, message: undefined } });
+  }
+};
 
 const item = ref(null);
 const error = ref(null);
@@ -85,10 +101,7 @@ const cancelDelete = () => {
 };
 
 onMounted(() => {
-  if (route.query.message) {
-    successMessage.value = route.query.message;
-    router.replace({ query: { ...route.query, message: undefined } });
-  }
+  setMessageFromQuery();
   fetchItemById();
 });
 

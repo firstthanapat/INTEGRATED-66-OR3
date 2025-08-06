@@ -1,9 +1,8 @@
 <script setup>
 import { useRouter } from 'vue-router';
-import { usePriceFormat } from '@/composables/usePriceFormat.js';
+import { formatPrice } from '@/utils/format.js';
 
 const router = useRouter();
-const { formatPrice } = usePriceFormat();
 
 const props = defineProps({
   item: {

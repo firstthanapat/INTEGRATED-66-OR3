@@ -2,6 +2,12 @@
 import { defineProps, defineEmits } from 'vue';
 import { computed, ref, watch, onMounted } from 'vue';
 import ErrorDisplay from '@/components/common/ErrorDisplay.vue';
+import { 
+  validateBrandName, 
+  validateBrandWebsiteUrl, 
+  validateBrandCountryOfOrigin 
+} from '@/utils/validation.js';
+import { normalizeFormData, hasFormChanges, BRAND_FORM_SCHEMA } from '@/utils/form.js';
 
 const props = defineProps({
   formData: {
@@ -30,38 +36,6 @@ const validationErrors = ref({
   countryOfOrigin: ''
 });
 
-const validateName = (value) => {
-  if (!value || value.trim() === '') {
-    return 'Brand name must be 1-30 characters long.';
-  }
-  const trimmed = value.trim();
-  // ความยาวหลัง trim ต้องอยู่ในช่วง 1-30
-  if (trimmed.length < 1 || trimmed.length > 30) {
-    return 'Brand name must be 1-30 characters long.';
-  }
-  return '';
-};
-
-const validateWebsiteUrl = (value) => {
-  if (!value) return '';
-  const urlPattern = /^(https?:\/\/)?([\da-z.-]+)\.([a-z.]{2,6})([/\w .-]*)*\/?$/;
-  if (!urlPattern.test(value)) {
-    return 'Brand URL must be a valid URL or not specified.';
-  }
-  return '';
-};
-
-const validateCountryOfOrigin = (value) => {
-  if (!value) return '';
-  const trimmed = value.trim();
-  if (trimmed === '') return '';
-  if (trimmed.length === 1) return '';
-  if (trimmed.length > 80) {
-    return 'Brand country of origin must be 1-80 characters long or not specified.';
-  }
-  return '';
-};
-
 // Initialize original values when component is mounted
 onMounted(() => {
   originalValues.value = {
@@ -75,12 +49,7 @@ onMounted(() => {
 const hasChanges = computed(() => {
   if (!originalValues.value) return false;
   
-  return (
-    props.formData.name !== originalValues.value.name ||
-    props.formData.websiteUrl !== originalValues.value.websiteUrl ||
-    props.formData.countryOfOrigin !== originalValues.value.countryOfOrigin ||
-    props.formData.isActive !== originalValues.value.isActive
-  );
+  return hasFormChanges(props.formData, originalValues.value);
 });
 
 const isFormValid = computed(() => {
@@ -98,13 +67,13 @@ const updateFormData = (field, value) => {
   // Validate field
   switch (field) {
     case 'name':
-      validationErrors.value.name = validateName(value);
+      validationErrors.value.name = validateBrandName(value);
       break;
     case 'websiteUrl':
-      validationErrors.value.websiteUrl = validateWebsiteUrl(value);
+      validationErrors.value.websiteUrl = validateBrandWebsiteUrl(value);
       break;
     case 'countryOfOrigin':
-      validationErrors.value.countryOfOrigin = validateCountryOfOrigin(value);
+      validationErrors.value.countryOfOrigin = validateBrandCountryOfOrigin(value);
       break;
   }
 };
@@ -116,23 +85,17 @@ const handleBlur = (field) => {
 
 const handleSubmit = () => {
   // Validate all fields before submitting
-  validationErrors.value.name = validateName(props.formData.name);
-  validationErrors.value.websiteUrl = validateWebsiteUrl(props.formData.websiteUrl);
-  validationErrors.value.countryOfOrigin = validateCountryOfOrigin(props.formData.countryOfOrigin);
+  validationErrors.value.name = validateBrandName(props.formData.name);
+  validationErrors.value.websiteUrl = validateBrandWebsiteUrl(props.formData.websiteUrl);
+  validationErrors.value.countryOfOrigin = validateBrandCountryOfOrigin(props.formData.countryOfOrigin);
 
   if (!isFormValid.value) {
     return;
   }
 
-  // Trim all text fields before submitting
-  const trimmedFormData = {
-    ...props.formData,
-    name: props.formData.name?.trim() || '',
-    websiteUrl: props.formData.websiteUrl?.trim() || '',
-    countryOfOrigin: props.formData.countryOfOrigin?.trim() || '',
-    isActive: props.formData.isActive
-  };
-  emit('update:formData', trimmedFormData);
+  // Normalize form data before submitting
+  const normalizedFormData = normalizeFormData(props.formData, BRAND_FORM_SCHEMA);
+  emit('update:formData', normalizedFormData);
   emit('submit');
 };
 

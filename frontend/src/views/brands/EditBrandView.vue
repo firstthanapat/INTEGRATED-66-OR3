@@ -6,12 +6,30 @@ import BreadcrumbNavigation from '@/components/common/BreadcrumbNavigation.vue';
 import NotFoundModal from '@/components/common/NotFoundModal.vue';
 import LoadingSpinner from '@/components/common/LoadingSpinner.vue';
 import SuccessMessage from '@/components/common/SuccessMessage.vue';
-import { useMessage } from '@/composables/useMessage.js';
 import { useBrands } from '@/composables/useBrands.js';
 
 const route = useRoute();
 const router = useRouter();
-const { message: successMessage, clearMessage } = useMessage();
+
+// ย้าย logic ของ useMessage กลับมา
+const successMessage = ref('');
+
+const setMessage = (msg) => {
+  successMessage.value = msg;
+};
+
+const clearMessage = () => {
+  successMessage.value = '';
+};
+
+const setMessageFromQuery = () => {
+  if (route.query.message) {
+    successMessage.value = route.query.message;
+    // ลบ message จาก query เพื่อไม่ให้แสดงซ้ำ
+    router.replace({ query: { ...route.query, message: undefined } });
+  }
+};
+
 const { loading, error, fetchBrandById, updateBrand } = useBrands();
 
 const brand = ref(null);
@@ -84,10 +102,7 @@ const breadcrumbItems = computed(() => [
 ]);
 
 onMounted(() => {
-  if (route.query.message) {
-    successMessage.value = route.query.message;
-    router.replace({ query: { ...route.query, message: undefined } });
-  }
+  setMessageFromQuery();
   fetchBrand();
 });
 </script>
