@@ -206,50 +206,31 @@ public class SaleitemService {
             sort = Sort.by(new Sort.Order(Sort.Direction.fromString(sortDirection), "id"));
         }
         Pageable pageable = PageRequest.of(page, size, sort);
-
-        
         Page<Saleitem> result;
-        // Build Specification for dynamic filters (AND conditions)
-        org.springframework.data.jpa.domain.Specification<Saleitem> spec = (root, query, cb) -> cb.conjunction();
 
-        if (filterBrands != null && !filterBrands.isEmpty()) {
-            spec = spec.and((root, query, cb) -> root.get("brand").get("name").in(filterBrands));
-        }
-        if (filterStorages != null && !filterStorages.isEmpty()) {
-            List<Integer> nonNullStorages = filterStorages.stream()
-                .filter(s -> s != null && s != -1)
-                .collect(java.util.stream.Collectors.toList());
-            boolean includeNull = filterStorages.stream().anyMatch(s -> s == null || s == -1);
+        // Prepare optional parameters for query method
+        boolean brandsEmpty = (filterBrands == null || filterBrands.isEmpty());
+        List<String> brandsParam = brandsEmpty ? java.util.Collections.emptyList() : filterBrands;
 
-            org.springframework.data.jpa.domain.Specification<Saleitem> storageSpec = (root, query, cb) -> {
-                if (includeNull && !nonNullStorages.isEmpty()) {
-                    return cb.or(
-                        root.get("storageGb").in(nonNullStorages),
-                        cb.isNull(root.get("storageGb"))
-                    );
-                } else if (includeNull) {
-                    return cb.isNull(root.get("storageGb"));
-                } else {
-                    return root.get("storageGb").in(nonNullStorages);
-                }
-            };
-            spec = spec.and(storageSpec);
-        }
-        if (filterPriceLower != null || filterPriceUpper != null) {
-            if (filterPriceLower != null && filterPriceUpper == null) {
-                // exact price equal to lower when only lower is provided
-                Integer equalPrice = filterPriceLower;
-                spec = spec.and((root, query, cb) -> cb.equal(root.get("price"), equalPrice));
-            } else if (filterPriceLower != null && filterPriceUpper != null) {
-                spec = spec.and((root, query, cb) -> cb.between(root.get("price"), filterPriceLower, filterPriceUpper));
-            } else if (filterPriceLower == null && filterPriceUpper != null) {
-                // only upper provided -> price <= upper
-                Integer upper = filterPriceUpper;
-                spec = spec.and((root, query, cb) -> cb.lessThanOrEqualTo(root.get("price"), upper));
-            }
-        }
+        boolean storagesEmpty = (filterStorages == null || filterStorages.isEmpty());
+        List<Integer> nonNullStorages = storagesEmpty ? java.util.Collections.emptyList() : filterStorages.stream()
+            .filter(s -> s != null && s != -1)
+            .collect(java.util.stream.Collectors.toList());
+        boolean includeNullStorage = (filterStorages != null) && filterStorages.stream().anyMatch(s -> s == null || s == -1);
 
-        result = saleitemRepository.findAll(spec, pageable);
+        Integer lower = filterPriceLower;
+        Integer upper = filterPriceUpper;
+
+        result = saleitemRepository.search(
+            brandsParam,
+            brandsEmpty,
+            nonNullStorages,
+            includeNullStorage,
+            storagesEmpty,
+            lower,
+            upper,
+            pageable
+        );
 
         List<SaleItemDetailDTO> content = result.getContent().stream()
                 .map(item -> {
