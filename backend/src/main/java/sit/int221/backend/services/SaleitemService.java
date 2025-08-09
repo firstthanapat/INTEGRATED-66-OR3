@@ -184,7 +184,16 @@ public class SaleitemService {
         saleitemRepository.delete(saleitem);
     }
 
-    public Object getSaleItemsV2(int page, int size, String sortField, String sortDirection, List<String> filterBrands) {
+    public Object getSaleItemsV2(
+        int page,
+        int size,
+        String sortField,
+        String sortDirection,
+        List<String> filterBrands,
+        Integer filterPriceLower,
+        Integer filterPriceUpper,
+        List<Integer> filterStorages
+    ) {
         Sort sort;
         if (sortField != null && !sortField.equals("id")) {
             // Sort by field ที่เลือก แล้วต่อด้วย id ascending เสมอ
@@ -198,13 +207,49 @@ public class SaleitemService {
         }
         Pageable pageable = PageRequest.of(page, size, sort);
 
-        // ใช้ query method แทน Specification
+        
         Page<Saleitem> result;
+        // Build Specification for dynamic filters (AND conditions)
+        org.springframework.data.jpa.domain.Specification<Saleitem> spec = (root, query, cb) -> cb.conjunction();
+
         if (filterBrands != null && !filterBrands.isEmpty()) {
-            result = saleitemRepository.findByBrandNameIn(filterBrands, pageable);
-        } else {
-            result = saleitemRepository.findAll(pageable);
+            spec = spec.and((root, query, cb) -> root.get("brand").get("name").in(filterBrands));
         }
+        if (filterStorages != null && !filterStorages.isEmpty()) {
+            List<Integer> nonNullStorages = filterStorages.stream()
+                .filter(s -> s != null && s != -1)
+                .collect(java.util.stream.Collectors.toList());
+            boolean includeNull = filterStorages.stream().anyMatch(s -> s == null || s == -1);
+
+            org.springframework.data.jpa.domain.Specification<Saleitem> storageSpec = (root, query, cb) -> {
+                if (includeNull && !nonNullStorages.isEmpty()) {
+                    return cb.or(
+                        root.get("storageGb").in(nonNullStorages),
+                        cb.isNull(root.get("storageGb"))
+                    );
+                } else if (includeNull) {
+                    return cb.isNull(root.get("storageGb"));
+                } else {
+                    return root.get("storageGb").in(nonNullStorages);
+                }
+            };
+            spec = spec.and(storageSpec);
+        }
+        if (filterPriceLower != null || filterPriceUpper != null) {
+            if (filterPriceLower != null && filterPriceUpper == null) {
+                // exact price equal to lower when only lower is provided
+                Integer equalPrice = filterPriceLower;
+                spec = spec.and((root, query, cb) -> cb.equal(root.get("price"), equalPrice));
+            } else if (filterPriceLower != null && filterPriceUpper != null) {
+                spec = spec.and((root, query, cb) -> cb.between(root.get("price"), filterPriceLower, filterPriceUpper));
+            } else if (filterPriceLower == null && filterPriceUpper != null) {
+                // only upper provided -> price <= upper
+                Integer upper = filterPriceUpper;
+                spec = spec.and((root, query, cb) -> cb.lessThanOrEqualTo(root.get("price"), upper));
+            }
+        }
+
+        result = saleitemRepository.findAll(spec, pageable);
 
         List<SaleItemDetailDTO> content = result.getContent().stream()
                 .map(item -> {
@@ -226,6 +271,8 @@ public class SaleitemService {
         response.put("page", result.getNumber());
         return response;
     }
+
+    
 
     
 }

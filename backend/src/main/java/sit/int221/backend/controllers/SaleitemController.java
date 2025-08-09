@@ -86,18 +86,23 @@ public ResponseEntity<?> getSaleItemsV2(
         @RequestParam(defaultValue = "10") int size,
         @RequestParam(defaultValue = "createdOn") String sortField,
         @RequestParam(defaultValue = "asc") String sortDirection,
-        @RequestParam(required = false) List<String> filterBrands
+        @RequestParam(required = false) List<String> filterBrands,
+        @RequestParam(required = false) Integer filterPriceLower,
+        @RequestParam(required = false) Integer filterPriceUpper,
+        @RequestParam(required = false) List<Integer> filterStorages
 ) {
     if (page == null) {
         throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Missing required parameter: page");
     }
     try {
-        var result = saleitemService.getSaleItemsV2(page, size, sortField, sortDirection, filterBrands);
+        var result = saleitemService.getSaleItemsV2(page, size, sortField, sortDirection, filterBrands, filterPriceLower, filterPriceUpper, filterStorages);
         return ResponseEntity.ok(result);
     } catch (Exception e) {
         throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Failed to fetch sale items");
     }
 }
+
+ 
 
 
 

@@ -13,9 +13,10 @@ import sit.int221.backend.entities.Saleitem;
 
 public interface SaleitemRepository extends JpaRepository<Saleitem, Integer>, JpaSpecificationExecutor<Saleitem> {
     
-    // Query method สำหรับกรองตาม brand names
+
     Page<Saleitem> findByBrandNameIn(List<String> brandNames, Pageable pageable);
-    
-    // Query method สำหรับดึงข้อมูลทั้งหมดแบบมี pagination
+
     Page<Saleitem> findAll(Pageable pageable);
+
+    
 }
