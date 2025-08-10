@@ -4,6 +4,9 @@ services:
     container_name: integrated-database
     networks:
       - network
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./database/init.sql:/docker-entrypoint-initdb.d/init.sql
     # ports:
     #   - '3306:3306' # ต้องใช้ตอนอยาก  run แค่ container database
     healthcheck:
@@ -60,3 +63,6 @@ services:
 
 networks:
   network:
+
+volumes:
+  mysql_data:
