@@ -194,11 +194,17 @@ public class SaleitemService {
         Integer filterPriceUpper,
         List<Integer> filterStorages
     ) {
+        // Map sortField to the correct field name in the query
+        String mappedSortField = sortField;
+        if ("brandName".equals(sortField)) {
+            mappedSortField = "brand.name";
+        }
+        
         Sort sort;
-        if (sortField != null && !sortField.equals("id")) {
+        if (mappedSortField != null && !mappedSortField.equals("id")) {
             // Sort by field ที่เลือก แล้วต่อด้วย id ascending เสมอ
             sort = Sort.by(
-                new Sort.Order(Sort.Direction.fromString(sortDirection), sortField),
+                new Sort.Order(Sort.Direction.fromString(sortDirection), mappedSortField),
                 new Sort.Order(Sort.Direction.ASC, "id")
             );
         } else {

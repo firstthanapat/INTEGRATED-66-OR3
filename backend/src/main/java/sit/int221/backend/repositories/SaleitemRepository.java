@@ -19,8 +19,9 @@ public interface SaleitemRepository extends JpaRepository<Saleitem, Integer> {
 
     @Query("""
         select s from Saleitem s
+        join s.brand b
         where
-            (:brandsEmpty = true or s.brand.name in :brands)
+            (:brandsEmpty = true or b.name in :brands)
         and (
             :storagesEmpty = true
             or s.storageGb in :nonNullStorages
