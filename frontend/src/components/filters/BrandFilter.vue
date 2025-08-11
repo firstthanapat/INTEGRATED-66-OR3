@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed, nextTick } from 'vue';
+import { ref, computed, nextTick, onMounted, onUnmounted } from 'vue';
 
 const props = defineProps({
   allBrands: {
@@ -37,12 +37,7 @@ const removeBrand = (brand) => {
   emit('update:selectedBrands', newSelectedBrands);
 };
 
-const clearBrandFilter = () => {
-  emit('update:selectedBrands', []);
-  isShowAll.value = true;
-  brandInput.value = '';
-  showBrandDropdown.value = false;
-};
+
 
 const filteredBrands = computed(() => {
   if (!brandInput.value) return props.allBrands.filter(b => !props.selectedBrands.includes(b));
@@ -75,6 +70,14 @@ function handleClickOutside(event) {
     showBrandDropdown.value = false;
   }
 }
+
+onMounted(() => {
+  document.addEventListener('click', handleClickOutside);
+});
+
+onUnmounted(() => {
+  document.removeEventListener('click', handleClickOutside);
+});
 </script>
 
 <template>
@@ -127,6 +130,6 @@ function handleClickOutside(event) {
         <div v-else class="px-3 py-1.5 text-gray-400 text-sm">No brands found</div>
       </div>
     </button>
-    <button @click="clearBrandFilter" class="itbms-brand-filter-clear ml-2 px-3 py-2 border rounded bg-gray-100 hover:bg-red-100">Clear</button>
+
   </div>
 </template> 

@@ -103,13 +103,22 @@ export default class SaleItemsAPI {
         }
     }
    
-    async getSaleItemsPaginated({ page = 0, size = 10, filterBrands = [], sortField = '', sortDirection = 'asc' } = {}) {
+    async getSaleItemsPaginated({ page = 0, size = 10, filterBrands = [], filterPriceRanges = [], filterStorageSizes = [], sortField = '', sortDirection = 'asc' } = {}) {
         try {
             const params = new URLSearchParams();
             params.append('page', page);
             params.append('size', size);
             if (filterBrands.length > 0) {
                 filterBrands.forEach(b => params.append('filterBrands', b));
+            }
+            // Expect only ONE range (per PBI). If more sent, use the first.
+            if (filterPriceRanges.length > 0) {
+                const r = filterPriceRanges[0];
+                if (r && r.min !== undefined) params.append('filterMinPrice', r.min);
+                if (r && r.max !== undefined && r.max !== null) params.append('filterMaxPrice', r.max);
+            }
+            if (filterStorageSizes.length > 0) {
+                filterStorageSizes.forEach(size => params.append('filterStorageSizes', size));
             }
             if (sortField) params.append('sortField', sortField);
             if (sortDirection) params.append('sortDirection', sortDirection);
@@ -124,4 +133,6 @@ export default class SaleItemsAPI {
             throw error;
         }
     }
+
+    // Removed: FE will compute distinct storage sizes from list endpoint
 }

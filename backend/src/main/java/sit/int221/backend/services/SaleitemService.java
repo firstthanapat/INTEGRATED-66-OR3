@@ -190,9 +190,9 @@ public class SaleitemService {
         String sortField,
         String sortDirection,
         List<String> filterBrands,
-        Integer filterPriceLower,
-        Integer filterPriceUpper,
-        List<Integer> filterStorages
+        Integer filterMinPrice,
+        Integer filterMaxPrice,
+        List<String> filterStorageSizes
     ) {
         // Map sortField to the correct field name in the query
         String mappedSortField = sortField;
@@ -218,23 +218,23 @@ public class SaleitemService {
         boolean brandsEmpty = (filterBrands == null || filterBrands.isEmpty());
         List<String> brandsParam = brandsEmpty ? java.util.Collections.emptyList() : filterBrands;
 
-        boolean storagesEmpty = (filterStorages == null || filterStorages.isEmpty());
-        List<Integer> nonNullStorages = storagesEmpty ? java.util.Collections.emptyList() : filterStorages.stream()
-            .filter(s -> s != null && s != -1)
-            .collect(java.util.stream.Collectors.toList());
-        boolean includeNullStorage = (filterStorages != null) && filterStorages.stream().anyMatch(s -> s == null || s == -1);
+        // Process price filters (single pair per PBI)
+        Integer minPrice = filterMinPrice;
+        Integer maxPrice = filterMaxPrice;
 
-        Integer lower = filterPriceLower;
-        Integer upper = filterPriceUpper;
+        // Process storage size filters
+        boolean storagesEmpty = (filterStorageSizes == null || filterStorageSizes.isEmpty());
+        List<String> storageSizesParam = storagesEmpty ? java.util.Collections.emptyList() : filterStorageSizes;
+        boolean includeNotSpecified = (filterStorageSizes != null) && filterStorageSizes.contains("Not specified");
 
-        result = saleitemRepository.search(
+        result = saleitemRepository.searchV2(
             brandsParam,
             brandsEmpty,
-            nonNullStorages,
-            includeNullStorage,
+            storageSizesParam,
+            includeNotSpecified,
             storagesEmpty,
-            lower,
-            upper,
+            minPrice,
+            maxPrice,
             pageable
         );
 
@@ -258,6 +258,8 @@ public class SaleitemService {
         response.put("page", result.getNumber());
         return response;
     }
+
+    // Removed: FE will derive distinct storage sizes from existing list endpoint
 
     
 

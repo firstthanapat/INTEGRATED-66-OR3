@@ -45,5 +45,38 @@ public interface SaleitemRepository extends JpaRepository<Saleitem, Integer> {
         Pageable pageable
     );
 
-    
+    @Query("""
+        select s from Saleitem s
+        where
+            (:brandsEmpty = true or s.brand.name in :brands)
+        and (
+            :storagesEmpty = true
+            or (
+                case 
+                    when 'Not specified' in :storageSizes then 
+                        (CONCAT(s.storageGb, 'Gb') in :storageSizes or s.storageGb is null)
+                    else 
+                        CONCAT(s.storageGb, 'Gb') in :storageSizes
+                end
+            )
+        )
+        and (
+            (:minPrice is null and :maxPrice is null)
+            or (:minPrice is not null and :maxPrice is null and s.price = :minPrice)
+            or (:minPrice is not null and :maxPrice is not null and s.price between :minPrice and :maxPrice)
+            or (:minPrice is null and :maxPrice is not null and s.price <= :maxPrice)
+        )
+        """)
+    Page<Saleitem> searchV2(
+        @Param("brands") List<String> brands,
+        @Param("brandsEmpty") boolean brandsEmpty,
+        @Param("storageSizes") List<String> storageSizes,
+        @Param("includeNotSpecified") boolean includeNotSpecified,
+        @Param("storagesEmpty") boolean storagesEmpty,
+        @Param("minPrice") Integer minPrice,
+        @Param("maxPrice") Integer maxPrice,
+        Pageable pageable
+    );
+
+    // Removed: FE will derive distinct storage sizes from existing list endpoint
 }

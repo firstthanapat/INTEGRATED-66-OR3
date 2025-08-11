@@ -6,7 +6,7 @@ import SuccessMessage from '@/components/common/SuccessMessage.vue';
 import ErrorDisplay from '@/components/common/ErrorDisplay.vue';
 import LoadingSpinner from '@/components/common/LoadingSpinner.vue';
 import SaleItemsGrid from '@/components/saleitems/SaleItemsGrid.vue';
-import BrandFilter from '@/components/filters/BrandFilter.vue';
+import FilterContainer from '@/components/filters/FilterContainer.vue';
 import SortControls from '@/components/filters/SortControls.vue';
 import Pagination from '@/components/filters/Pagination.vue';
 
@@ -43,9 +43,31 @@ const page = ref(0);
 const totalPages = ref(1);
 const totalElements = ref(0);
 const allBrands = ref([]);
+const allStorageSizes = ref([]);
 const selectedBrands = ref([]);
+// per PBI14, allow selecting ONE price range segment
+const selectedPriceRanges = ref([]);
+const selectedStorageSizes = ref([]);
 
 const PAGE_SIZE_OPTIONS = [5, 10, 20];
+
+// Preset storage sizes to always show in the UI
+const PRESET_STORAGE_SIZES = ['32Gb', '64Gb', '128Gb', '256Gb', '512Gb', '1Tb'];
+
+function normalizeStorageForApi(value) {
+  if (!value) return value;
+  const v = String(value).trim();
+  if (v.toLowerCase() === 'not specified') return 'Not specified';
+  const match = v.match(/^(\d+)\s*(gb|tb)$/i);
+  if (match) {
+    const amount = parseInt(match[1]);
+    const unit = match[2].toLowerCase();
+    const gb = unit === 'tb' ? amount * 1024 : amount;
+    return `${gb}Gb`;
+  }
+  // fallback: keep as-is
+  return v;
+}
 
 const STORAGE_KEY = 'saleitems_gallery_settings';
 let isFetching = false;
@@ -57,6 +79,8 @@ function saveSettings() {
       sortField: sortField.value,
       sortDirection: sortDirection.value,
       selectedBrands: selectedBrands.value,
+      selectedPriceRanges: selectedPriceRanges.value,
+      selectedStorageSizes: selectedStorageSizes.value,
       page: page.value,
       pageSize: pageSize.value
     };
@@ -74,6 +98,8 @@ function loadSettings() {
       if (s.sortField !== undefined) sortField.value = s.sortField;
       if (s.sortDirection !== undefined) sortDirection.value = s.sortDirection;
       if (Array.isArray(s.selectedBrands)) selectedBrands.value = s.selectedBrands;
+      if (Array.isArray(s.selectedPriceRanges)) selectedPriceRanges.value = s.selectedPriceRanges;
+      if (Array.isArray(s.selectedStorageSizes)) selectedStorageSizes.value = s.selectedStorageSizes;
       if (typeof s.page === 'number') page.value = s.page;
       if (typeof s.pageSize === 'number') pageSize.value = s.pageSize;
     }
@@ -92,6 +118,25 @@ const fetchAllBrands = async () => {
   }
 };
 
+const fetchAllStorageSizes = async () => {
+  try {
+    // Derive distinct storage sizes from lightweight list endpoint
+    const list = await fetcher.saleitems.getSaleItemsList();
+    const fromList = Array.isArray(list)
+      ? list
+          .map(i => (i.storageGb != null ? `${i.storageGb}Gb` : 'Not specified'))
+      : [];
+    const merged = Array.from(new Set([
+      ...PRESET_STORAGE_SIZES,
+      ...fromList
+    ]));
+    allStorageSizes.value = merged;
+  } catch (e) {
+    console.error('Error deriving storage sizes:', e);
+    allStorageSizes.value = [...PRESET_STORAGE_SIZES];
+  }
+};
+
 const fetchItems = async () => {
   if (isFetching) return;
   try {
@@ -102,6 +147,8 @@ const fetchItems = async () => {
       page: page.value,
       size: pageSize.value,
       filterBrands: selectedBrands.value,
+      filterPriceRanges: selectedPriceRanges.value,
+      filterStorageSizes: selectedStorageSizes.value.map(normalizeStorageForApi),
       sortField: sortField.value,
       sortDirection: sortDirection.value
     });
@@ -140,6 +187,8 @@ const handlePageChange = async (newPage) => {
         page: 0,
         size: pageSize.value,
         filterBrands: selectedBrands.value,
+        filterPriceRanges: selectedPriceRanges.value,
+        filterStorageSizes: selectedStorageSizes.value.map(normalizeStorageForApi),
         sortField: sortField.value,
         sortDirection: sortDirection.value
       });
@@ -199,6 +248,24 @@ watch(selectedBrands, (newBrands, oldBrands) => {
   fetchItems();
 }, { deep: true });
 
+watch(selectedPriceRanges, (newRanges, oldRanges) => {
+  if (isRestoringSettings) return;
+  if (JSON.stringify(newRanges) !== JSON.stringify(oldRanges)) {
+    page.value = 0;
+  }
+  saveSettings();
+  fetchItems();
+}, { deep: true });
+
+watch(selectedStorageSizes, (newSizes, oldSizes) => {
+  if (isRestoringSettings) return;
+  if (JSON.stringify(newSizes) !== JSON.stringify(oldSizes)) {
+    page.value = 0;
+  }
+  saveSettings();
+  fetchItems();
+}, { deep: true });
+
 watch(page, () => {
   saveSettings();
   fetchItems();
@@ -207,7 +274,7 @@ watch(page, () => {
 onMounted(async () => {
   isRestoringSettings = true;
   loadSettings();
-  await fetchAllBrands();
+  await Promise.all([fetchAllBrands(), fetchAllStorageSizes()]);
   await fetchItems();
   isRestoringSettings = false;
 });
@@ -238,16 +305,24 @@ onUnmounted(() => {
       </button>
     </div>
 
-    <!-- Toolbar Filter/Show size/Sort -->
-    <div class="flex items-center w-full bg-white rounded-lg shadow px-4 py-2 mb-6 gap-2">
-      <!-- Filter by brand(s) -->
-      <BrandFilter 
+    <!-- Filters -->
+    <div class="bg-white rounded-lg shadow p-4 mb-6">
+      <FilterContainer 
         :all-brands="allBrands"
-        v-model:selected-brands="selectedBrands"
+        :all-storage-sizes="allStorageSizes"
+        :selected-brands="selectedBrands"
+        :selected-price-ranges="selectedPriceRanges"
+        :selected-storage-sizes="selectedStorageSizes"
+        @update:selected-brands="(value) => selectedBrands = value"
+        @update:selected-price-ranges="(value) => selectedPriceRanges = value"
+        @update:selected-storage-sizes="(value) => selectedStorageSizes = value"
       />
+    </div>
 
+    <!-- Toolbar Show size/Sort -->
+    <div class="flex items-center w-full bg-white rounded-lg shadow px-4 py-2 mb-6 gap-2">
       <!-- Page size -->
-      <div class="flex items-center ml-4">
+      <div class="flex items-center">
         <span class="text-gray-500 mr-1">Show</span>
         <select
           v-model="pageSize"
