@@ -40,6 +40,15 @@ public class GoogleCloudStorageService {
         storage.delete(blobId);
     }
 
+    public byte[] downloadFile(String imageKey) throws IOException {
+        BlobId blobId = BlobId.of(bucketName, imageKey);
+        Blob blob = storage.get(blobId);
+        if (blob == null) {
+            throw new IOException("File not found: " + imageKey);
+        }
+        return blob.getContent();
+    }
+
     public String generatePresignedUrl(String imageKey) {
         BlobId blobId = BlobId.of(bucketName, imageKey);
         BlobInfo blobInfo = BlobInfo.newBuilder(blobId).build();

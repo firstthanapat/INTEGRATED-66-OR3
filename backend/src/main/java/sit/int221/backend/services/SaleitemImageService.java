@@ -114,4 +114,31 @@ public class SaleitemImageService {
         }
         throw new RuntimeException("Invalid image URL format");
     }
+
+    @Transactional
+    public void deleteImage(Integer imageId) {
+        SaleitemImage image = imageRepository.findById(imageId)
+                .orElseThrow(() -> new RuntimeException("Image not found"));
+
+        // Delete from Google Cloud Storage
+        try {
+            googleCloudStorageService.deleteFile(image.getImageKey());
+        } catch (Exception e) {
+            // Log error but continue with database deletion
+            System.err.println("Failed to delete image from storage: " + e.getMessage());
+        }
+
+        // Delete from database
+        imageRepository.delete(image);
+    }
+
+    public SaleitemImage getImageById(Integer imageId) {
+        return imageRepository.findById(imageId)
+                .orElseThrow(() -> new RuntimeException("Image not found"));
+    }
+
+    public byte[] getImageData(Integer imageId) throws IOException {
+        SaleitemImage image = getImageById(imageId);
+        return googleCloudStorageService.downloadFile(image.getImageKey());
+    }
 }
