@@ -5,5 +5,5 @@ RUN mvn clean package -DskipTests
 
 FROM openjdk:17-jdk-alpine AS run
 COPY --from=build target/*.jar app.jar
-EXPOSE 8080
+COPY src/main/resources/gcp-credentials.json /app/gcp-credentials.json
 CMD ["java", "-jar", "app.jar"]

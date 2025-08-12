@@ -31,3 +31,6 @@ build/
 
 ### VS Code ###
 .vscode/
+
+### Google Cloud Storage Credentials ###
+src/main/resources/gcp-credentials.json

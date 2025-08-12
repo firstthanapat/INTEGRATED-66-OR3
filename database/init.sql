@@ -39,6 +39,23 @@ CREATE TABLE saleitem (
         ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB;
 
+-- Create table for saleitem images
+CREATE TABLE saleitem_image (
+    id INT PRIMARY KEY AUTO_INCREMENT,
+    saleitem_id INT NOT NULL,
+    image_url VARCHAR(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+    image_key VARCHAR(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+    file_name VARCHAR(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+    file_size BIGINT NOT NULL,
+    mime_type VARCHAR(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+    is_primary BOOLEAN NOT NULL DEFAULT FALSE,
+    sort_order INT NOT NULL DEFAULT 0,
+    createdOn DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updatedOn DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_saleitem_image FOREIGN KEY (saleitem_id) REFERENCES saleitem(id)
+        ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB;
+
 -- Create trigger for saleitem table to trim whitespaces
 DELIMITER //
 CREATE TRIGGER trim_saleitem_before_insert
