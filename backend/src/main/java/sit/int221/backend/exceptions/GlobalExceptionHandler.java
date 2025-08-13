@@ -11,6 +11,7 @@ import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.server.ResponseStatusException;
 
 import sit.int221.backend.dtos.ErrorResponse;
 
@@ -40,9 +41,11 @@ public class GlobalExceptionHandler {
 @ResponseStatus(HttpStatus.BAD_REQUEST)
 public ResponseEntity<Map<String, Object>> handleMissingParams(MissingServletRequestParameterException ex) {
     Map<String, Object> error = new HashMap<>();
-    error.put("status", HttpStatus.BAD_REQUEST.value());
-    error.put("message", "Missing required parameter: " + ex.getParameterName());
     error.put("timestamp", LocalDateTime.now().toString());
+    error.put("status", HttpStatus.BAD_REQUEST.value());
+    error.put("error", "Bad Request");
+    error.put("message", "Required parameter '" + ex.getParameterName() + "' is not present.");
+    error.put("path", "/itb-mshop/v2/sale-items");
     return new ResponseEntity<>(error, HttpStatus.BAD_REQUEST);
 }
 
@@ -54,6 +57,17 @@ public ResponseEntity<ErrorResponse> handleIllegalArgument(IllegalArgumentExcept
             ex.getMessage()
     );
     return new ResponseEntity<>(error, HttpStatus.BAD_REQUEST);
+}
+
+@ExceptionHandler(ResponseStatusException.class)
+public ResponseEntity<Map<String, Object>> handleResponseStatusException(ResponseStatusException ex) {
+    Map<String, Object> error = new HashMap<>();
+    error.put("timestamp", LocalDateTime.now().toString());
+    error.put("status", ex.getStatusCode().value());
+    error.put("error", ex.getStatusCode().toString());
+    error.put("message", ex.getReason());
+    error.put("path", "/itb-mshop/v2/sale-items"); // This could be made dynamic if needed
+    return new ResponseEntity<>(error, ex.getStatusCode());
 }
 
 }

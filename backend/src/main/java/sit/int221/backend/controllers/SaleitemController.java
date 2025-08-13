@@ -1,5 +1,7 @@
 package sit.int221.backend.controllers;
 
+import java.time.LocalDateTime;
+import java.util.HashMap;
 import java.util.List;
 
 import org.modelmapper.ModelMapper;
@@ -92,7 +94,7 @@ public class SaleitemController {
 
     @GetMapping("/v2/sale-items")
     public ResponseEntity<?> getSaleItemsV2(
-            @RequestParam(required = false) Integer page,
+            @RequestParam(required = true) Integer page,
             @RequestParam(defaultValue = "10") int size,
             @RequestParam(defaultValue = "createdOn") String sortField,
             @RequestParam(defaultValue = "asc") String sortDirection,
@@ -100,9 +102,6 @@ public class SaleitemController {
             @RequestParam(required = false) Integer filterMinPrice,
             @RequestParam(required = false) Integer filterMaxPrice,
             @RequestParam(required = false) List<String> filterStorageSizes) {
-        if (page == null) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Missing required parameter: page");
-        }
         try {
             var result = saleitemService.getSaleItemsV2(page, size, sortField, sortDirection, filterBrands,
                     filterMinPrice, filterMaxPrice, filterStorageSizes);
