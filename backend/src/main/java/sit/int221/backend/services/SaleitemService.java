@@ -30,8 +30,12 @@ import sit.int221.backend.repositories.SaleitemRepository;
 import sit.int221.backend.repositories.SaleitemImageRepository;
 import org.springframework.web.multipart.MultipartFile;
 import java.util.ArrayList;
+import java.util.Set;
+import java.util.HashSet;
 import sit.int221.backend.dtos.ImageDisplayDTO;
 import java.util.UUID;
+import sit.int221.backend.dtos.SaleItemWithImageInfo;
+import sit.int221.backend.dtos.SaleItemImageRequest;
 
 @Service
 public class SaleitemService {
@@ -510,6 +514,162 @@ public SaleItemDetailDTO updateSaleItemImagesV2(Integer id, List<MultipartFile> 
         throw e;
     }
 }
+
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public SaleItemDetailDTO updateSaleItemV2(Integer id, SaleItemWithImageInfo request) {
+        try {
+            // หา sale item ที่มีอยู่
+            Saleitem existingSaleitem = getSaleItemById(id);
+            
+            // อัพเดทข้อมูล sale item ถ้ามี
+            if (request.getSaleItem() != null) {
+                SaleItemDetailForCreateOrUpdateDto saleItemData = request.getSaleItem();
+                
+                // Validate required fields
+                if (saleItemData.getModel() != null && saleItemData.getModel().trim().isEmpty()) {
+                    throw new SaleItemCreateException("Model cannot be empty");
+                }
+                if (saleItemData.getDescription() != null && saleItemData.getDescription().trim().isEmpty()) {
+                    throw new SaleItemCreateException("Description cannot be empty");
+                }
+                if (saleItemData.getPrice() != null && saleItemData.getPrice() < 0) {
+                    throw new SaleItemCreateException("Price must be >= 0");
+                }
+                
+                // อัพเดทข้อมูล
+                if (saleItemData.getModel() != null) {
+                    existingSaleitem.setModel(saleItemData.getModel().trim());
+                }
+                if (saleItemData.getDescription() != null) {
+                    existingSaleitem.setDescription(saleItemData.getDescription().trim());
+                }
+                if (saleItemData.getPrice() != null) {
+                    existingSaleitem.setPrice(saleItemData.getPrice());
+                }
+                if (saleItemData.getRamGb() != null) {
+                    existingSaleitem.setRamGb(saleItemData.getRamGb());
+                }
+                if (saleItemData.getScreenSizeInch() != null) {
+                    existingSaleitem.setScreenSizeInch(BigDecimal.valueOf(saleItemData.getScreenSizeInch()));
+                }
+                if (saleItemData.getQuantity() != null) {
+                    existingSaleitem.setQuantity(saleItemData.getQuantity());
+                }
+                if (saleItemData.getStorageGb() != null) {
+                    existingSaleitem.setStorageGb(saleItemData.getStorageGb());
+                }
+                if (saleItemData.getColor() != null) {
+                    existingSaleitem.setColor(saleItemData.getColor().trim());
+                }
+                
+                // อัพเดท brand ถ้ามี
+                if (saleItemData.getBrand() != null && saleItemData.getBrand().getId() != null) {
+                    Brand brand = brandRepository.findById(saleItemData.getBrand().getId())
+                            .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Brand not found"));
+                    existingSaleitem.setBrand(brand);
+                }
+                
+                existingSaleitem.setUpdatedOn(Instant.now());
+            }
+            
+            // จัดการรูปภาพถ้ามี
+            if (request.getImageInfos() != null && !request.getImageInfos().isEmpty()) {
+                List<SaleitemImage> updatedImages = new ArrayList<>();
+                Set<String> onlineFileNames = new HashSet<>();
+                
+                // รวบรวมรูปที่มี status "ONLINE" ก่อน
+                for (SaleItemImageRequest imageInfo : request.getImageInfos()) {
+                    if ("ONLINE".equals(imageInfo.getStatus())) {
+                        onlineFileNames.add(imageInfo.getFileName());
+                    }
+                }
+                
+                // ลบรูปที่ไม่ได้อยู่ในรายการ "ONLINE" ออกจาก GCS
+                List<SaleitemImage> existingImages = saleitemImageRepository.findBySaleitemIdOrderBySortOrderAsc(id);
+                for (SaleitemImage existingImage : existingImages) {
+                    if (!onlineFileNames.contains(existingImage.getFileName())) {
+                        // ลบรูปจาก GCS
+                        if (existingImage.getImageKey() != null) {
+                            try {
+                                googleCloudStorageService.deleteFile(existingImage.getImageKey());
+                            } catch (Exception e) {
+                                System.err.println("Failed to delete image from GCS: " + existingImage.getImageKey());
+                            }
+                        }
+                    }
+                }
+                
+                // ประมวลผลรูปภาพตาม request
+                for (SaleItemImageRequest imageInfo : request.getImageInfos()) {
+                    if ("ONLINE".equals(imageInfo.getStatus())) {
+                        // รูปที่มีอยู่แล้ว - หาและเพิ่มกลับเข้าไป
+                        SaleitemImage existingImage = saleitemImageRepository.findBySaleitemIdAndFileName(id, imageInfo.getFileName())
+                                .orElse(null);
+                        if (existingImage != null) {
+                            existingImage.setSortOrder(imageInfo.getOrder());
+                            existingImage.setUpdatedOn(Instant.now());
+                            updatedImages.add(existingImage);
+                        }
+                    } else if ("NEW".equals(imageInfo.getStatus()) && imageInfo.getImageFile() != null) {
+                        // รูปใหม่ - อัพโหลดและสร้างใหม่
+                        MultipartFile imageFile = imageInfo.getImageFile();
+                        if (!imageFile.isEmpty()) {
+                            SaleitemImage newImage = new SaleitemImage();
+                            newImage.setSaleitem(existingSaleitem);
+                            
+                            // สร้างชื่อไฟล์ตาม pattern: {saleitemId}-{order}.{extension}
+                            String extension = "";
+                            if (imageFile.getOriginalFilename() != null && imageFile.getOriginalFilename().contains(".")) {
+                                extension = imageFile.getOriginalFilename().substring(imageFile.getOriginalFilename().lastIndexOf('.'));
+                            }
+                            String customFileName = existingSaleitem.getId() + "-" + imageInfo.getOrder() + extension;
+                            newImage.setFileName(customFileName);
+                            
+                            newImage.setSortOrder(imageInfo.getOrder());
+                            newImage.setStatus("new");
+                            newImage.setFileSize(imageFile.getSize());
+                            newImage.setMimeType(imageFile.getContentType());
+                            newImage.setCreatedOn(Instant.now());
+                            newImage.setUpdatedOn(Instant.now());
+                            
+                            // อัพโหลดไปยัง GCS
+                            try {
+                                String folder = "saleitems/" + existingSaleitem.getId();
+                                String publicUrl = googleCloudStorageService.uploadFileWithCustomName(imageFile, folder, customFileName);
+                                String imageKey = folder + "/" + customFileName;
+                                newImage.setImageUrl(publicUrl);
+                                newImage.setImageKey(imageKey);
+                            } catch (Exception ex) {
+                                throw new RuntimeException("Failed to upload image: " + imageFile.getOriginalFilename(), ex);
+                            }
+                            
+                            updatedImages.add(newImage);
+                        }
+                    }
+                }
+                
+                // ลบรูปภาพเก่าทั้งหมดจาก database
+                saleitemImageRepository.deleteBySaleitemId(id);
+                
+                // บันทึกรูปภาพใหม่
+                if (!updatedImages.isEmpty()) {
+                    saleitemImageRepository.saveAll(updatedImages);
+                    existingSaleitem.setImages(updatedImages);
+                }
+            }
+            
+            // บันทึก sale item
+            Saleitem savedSaleitem = saleitemRepository.save(existingSaleitem);
+            
+            // Return DTO
+            return getSaleItemDetailById(savedSaleitem.getId());
+            
+        } catch (SaleItemCreateException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new SaleItemCreateException("Failed to update sale item: " + e.getMessage());
+        }
+    }
 
 private String generateUniqueFileName(String originalFileName) {
     String extension = "";
