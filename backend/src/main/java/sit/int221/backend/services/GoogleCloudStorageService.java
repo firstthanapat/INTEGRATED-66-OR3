@@ -35,6 +35,19 @@ public class GoogleCloudStorageService {
         return generatePublicUrl(blobName);
     }
 
+    public String uploadFileWithCustomName(MultipartFile file, String folder, String customFileName) throws IOException {
+        String blobName = folder + "/" + customFileName;
+
+        BlobId blobId = BlobId.of(bucketName, blobName);
+        BlobInfo blobInfo = BlobInfo.newBuilder(blobId)
+                .setContentType(file.getContentType())
+                .build();
+
+        storage.create(blobInfo, file.getBytes());
+
+        return generatePublicUrl(blobName);
+    }
+
     public void deleteFile(String imageKey) {
         BlobId blobId = BlobId.of(bucketName, imageKey);
         storage.delete(blobId);

@@ -33,10 +33,10 @@ public class SaleitemImage {
     @JoinColumn(name = "saleitem_id", nullable = false)
     private Saleitem saleitem;
 
-    @Column(name = "image_url", nullable = false, length = 500)
+    @Column(name = "image_url", nullable = true, length = 500)
     private String imageUrl;
 
-    @Column(name = "image_key", nullable = false, length = 255)
+    @Column(name = "image_key", nullable = true, length = 255)
     private String imageKey;
 
     @Column(name = "file_name", nullable = false, length = 255)

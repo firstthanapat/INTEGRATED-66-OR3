@@ -9,6 +9,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -21,9 +22,11 @@ import org.springframework.web.server.ResponseStatusException;
 import sit.int221.backend.dtos.SaleItemDetailDTO;
 import sit.int221.backend.dtos.SaleitemDTO;
 import sit.int221.backend.dtos.SaleitemRequestDTO;
+import sit.int221.backend.dtos.SaleItemDetailForCreateOrUpdateDto;
 import sit.int221.backend.entities.Saleitem;
 import sit.int221.backend.exceptions.ItemNotFoundException;
 import sit.int221.backend.services.SaleitemService;
+import org.springframework.web.multipart.MultipartFile;
 
 @CrossOrigin(origins = "*", allowedHeaders = "*")
 @RestController
@@ -42,25 +45,30 @@ public class SaleitemController {
                 .toList();
     }
 
+    // get sale item by id
     @GetMapping("/v1/sale-items/{id}")
     public SaleItemDetailDTO getSaleItemById(@PathVariable Integer id) {
         Saleitem saleitem = saleitemService.getSaleItemById(id);
         return modelMapper.map(saleitem, SaleItemDetailDTO.class);
     }
+
     @GetMapping("/v1/sale-items/list")
     public List<SaleItemDetailDTO> getAllSaleitemList() {
         return saleitemService.getAllSaleitem().stream()
                 .map(item -> modelMapper.map(item, SaleItemDetailDTO.class))
                 .toList();
     }
+
     @PostMapping("/v1/sale-items")
     public ResponseEntity<SaleItemDetailDTO> createSaleItem(@RequestBody SaleitemRequestDTO saleitemRequestDTO) {
         Saleitem savedSaleitem = saleitemService.createSaleItem(saleitemRequestDTO);
         SaleItemDetailDTO responseDTO = modelMapper.map(savedSaleitem, SaleItemDetailDTO.class);
         return new ResponseEntity<>(responseDTO, HttpStatus.CREATED);
     }
+
     @PutMapping("/v1/sale-items/{id}")
-    public ResponseEntity<SaleItemDetailDTO> updateSaleItem(@PathVariable Integer id, @RequestBody SaleitemRequestDTO saleitemRequestDTO) {
+    public ResponseEntity<SaleItemDetailDTO> updateSaleItem(@PathVariable Integer id,
+            @RequestBody SaleitemRequestDTO saleitemRequestDTO) {
         try {
             Saleitem updatedSaleitem = saleitemService.updateSaleItem(id, saleitemRequestDTO);
             return ResponseEntity.ok(modelMapper.map(updatedSaleitem, SaleItemDetailDTO.class)); // 200
@@ -72,42 +80,98 @@ public class SaleitemController {
     }
 
     @DeleteMapping("/v1/sale-items/{id}")
-public ResponseEntity<Void> deleteSaleItem(@PathVariable Integer id) {
-    try {
-        saleitemService.deleteSaleItemById(id);
-        return ResponseEntity.noContent().build(); 
-    } catch (ItemNotFoundException e) {
-        throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Sale item does not exist"); 
+    public ResponseEntity<Void> deleteSaleItem(@PathVariable Integer id) {
+        try {
+            saleitemService.deleteSaleItemById(id);
+            return ResponseEntity.noContent().build();
+        } catch (ItemNotFoundException e) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Sale item does not exist");
+        }
     }
-}
-@GetMapping("/v2/sale-items")
-public ResponseEntity<?> getSaleItemsV2(
-        @RequestParam(required = false) Integer page,
-        @RequestParam(defaultValue = "10") int size,
-        @RequestParam(defaultValue = "createdOn") String sortField,
-        @RequestParam(defaultValue = "asc") String sortDirection,
-        @RequestParam(required = false) List<String> filterBrands,
-        @RequestParam(required = false) Integer filterMinPrice,
-        @RequestParam(required = false) Integer filterMaxPrice,
-        @RequestParam(required = false) List<String> filterStorageSizes
-) {
-    if (page == null) {
-        throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Missing required parameter: page");
+
+    @GetMapping("/v2/sale-items")
+    public ResponseEntity<?> getSaleItemsV2(
+            @RequestParam(required = false) Integer page,
+            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(defaultValue = "createdOn") String sortField,
+            @RequestParam(defaultValue = "asc") String sortDirection,
+            @RequestParam(required = false) List<String> filterBrands,
+            @RequestParam(required = false) Integer filterMinPrice,
+            @RequestParam(required = false) Integer filterMaxPrice,
+            @RequestParam(required = false) List<String> filterStorageSizes) {
+        if (page == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Missing required parameter: page");
+        }
+        try {
+            var result = saleitemService.getSaleItemsV2(page, size, sortField, sortDirection, filterBrands,
+                    filterMinPrice, filterMaxPrice, filterStorageSizes);
+            return ResponseEntity.ok(result);
+        } catch (Exception e) {
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Failed to fetch sale items");
+        }
     }
-    try {
-        var result = saleitemService.getSaleItemsV2(page, size, sortField, sortDirection, filterBrands, filterMinPrice, filterMaxPrice, filterStorageSizes);
-        return ResponseEntity.ok(result);
-    } catch (Exception e) {
-        throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Failed to fetch sale items");
+
+    // get sale item by id
+    @GetMapping("/v2/sale-items/{id}")
+    public ResponseEntity<SaleItemDetailDTO> getSaleItemByIdV2(@PathVariable Integer id) {
+        try {
+            SaleItemDetailDTO responseDTO = saleitemService.getSaleItemDetailById(id);
+            return ResponseEntity.ok()
+                    .header("Content-Type", "application/hal+json")
+                    .body(responseDTO);
+        } catch (ItemNotFoundException e) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Sale item not found");
+        }
     }
-}
 
-// Removed storage size listing endpoint per requirement to use existing endpoints
+    // create sale item and image
+    @PostMapping("/v2/sale-items")
+    public ResponseEntity<SaleItemDetailDTO> createSaleItemV2(
+            @ModelAttribute SaleItemDetailForCreateOrUpdateDto newSaleItem,
+            @RequestParam(required = false) List<MultipartFile> images) {
+        try {
+            SaleItemDetailDTO responseDTO = saleitemService.createSaleItemV2(newSaleItem, images);
+            return new ResponseEntity<>(responseDTO, HttpStatus.CREATED);
+        } catch (Exception e) {
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Sale item create failed");
+        }
+    }
 
- 
+    // delete sale item and image
+    @DeleteMapping("/v2/sale-items/{id}")
+    public ResponseEntity<Void> deleteSaleItemV2(@PathVariable Integer id) {
+        try {
+            saleitemService.deleteSaleItemV2(id);
+            return ResponseEntity.noContent().build(); // 204
+        } catch (ItemNotFoundException e) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Sale item does not exist"); // 404
+        } catch (Exception e) {
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Sale item deletion failed");
+        }
+    }
 
+    // delete single image of sale item and remove file from GCS
+   
 
+    // update sale item and image
+    @PutMapping("/v2/sale-items/{id}")
+    public ResponseEntity<SaleItemDetailDTO> updateSaleItemImagesV2(
+            @PathVariable Integer id,
+            @RequestParam List<MultipartFile> images) {
+        try {
+            System.out.println("Controller received request for id: " + id);
+            System.out.println("Images count: " + (images != null ? images.size() : "null"));
 
-
+            SaleItemDetailDTO responseDTO = saleitemService.updateSaleItemImagesV2(id, images);
+            return ResponseEntity.ok(responseDTO);
+        } catch (ItemNotFoundException e) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Sale item not found");
+        } catch (Exception e) {
+            System.err.println("Controller error: " + e.getMessage());
+            e.printStackTrace();
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR,
+                    "Image update failed: " + e.getMessage());
+        }
+    }
 
 }

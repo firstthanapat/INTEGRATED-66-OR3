@@ -4,6 +4,7 @@ import lombok.Getter;
 import lombok.Setter;
 
 import java.time.Instant;
+import java.util.List;
 
 @Getter
 @Setter
@@ -18,6 +19,7 @@ public class SaleItemDetailDTO {
     private Integer quantity;
     private Integer storageGb;
     private String color;
+    private List<ImageDisplayDTO> saleItemImages;
     private Instant createdOn;
     private Instant updatedOn;
 
