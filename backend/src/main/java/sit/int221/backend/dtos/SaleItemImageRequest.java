@@ -10,6 +10,7 @@ import lombok.Setter;
 public class SaleItemImageRequest {
     private Integer order;
     private String fileName;
+    private String filename; // รองรับทั้ง fileName และ filename
     private String status;
     private MultipartFile imageFile;
 }
