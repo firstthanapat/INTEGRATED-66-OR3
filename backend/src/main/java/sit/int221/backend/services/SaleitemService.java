@@ -338,8 +338,17 @@ public class SaleitemService {
                     if (image != null && !image.isEmpty()) {
                         SaleitemImage saleitemImage = new SaleitemImage();
                         saleitemImage.setSaleitem(savedSaleitem);
-                        saleitemImage.setFileName(image.getOriginalFilename());
+                        
+                        // สร้างชื่อไฟล์ตาม pattern: {saleitemId}-{order}.{extension}
+                        String extension = "";
+                        if (image.getOriginalFilename() != null && image.getOriginalFilename().contains(".")) {
+                            extension = image.getOriginalFilename().substring(image.getOriginalFilename().lastIndexOf('.'));
+                        }
+                        String customFileName = savedSaleitem.getId() + "-" + (i + 1) + extension;
+                        saleitemImage.setFileName(customFileName);
+                        
                         saleitemImage.setSortOrder(i + 1);
+                        saleitemImage.setStatus("new"); // เซ็ต status เป็น "new"
                         saleitemImage.setCreatedOn(Instant.now());
                         saleitemImage.setUpdatedOn(Instant.now());
 
@@ -348,7 +357,6 @@ public class SaleitemService {
                         saleitemImage.setMimeType(image.getContentType());
                         try {
                             String folder = "saleitems/" + savedSaleitem.getId();
-                            String customFileName = generateUniqueFileName(image.getOriginalFilename());
                             String publicUrl = googleCloudStorageService.uploadFileWithCustomName(image, folder, customFileName);
                             String imageKey = folder + "/" + customFileName;
 
@@ -431,11 +439,18 @@ public SaleItemDetailDTO updateSaleItemImagesV2(Integer id, List<MultipartFile> 
                         // สร้าง SaleitemImage entity ใหม่ และอัพโหลดขึ้น GCS
                         SaleitemImage saleitemImage = new SaleitemImage();
                         saleitemImage.setSaleitem(existingSaleitem);
-                        saleitemImage.setFileName(image.getOriginalFilename());
+                        
+                        // สร้างชื่อไฟล์ตาม pattern: {saleitemId}-{order}.{extension}
+                        String extension = "";
+                        if (image.getOriginalFilename() != null && image.getOriginalFilename().contains(".")) {
+                            extension = image.getOriginalFilename().substring(image.getOriginalFilename().lastIndexOf('.'));
+                        }
+                        String customFileName = existingSaleitem.getId() + "-" + (i + 1) + extension;
+                        saleitemImage.setFileName(customFileName);
+                        
                         // Upload to GCS
                         try {
                             String folder = "saleitems/" + existingSaleitem.getId();
-                            String customFileName = generateUniqueFileName(image.getOriginalFilename());
                             String publicUrl = googleCloudStorageService.uploadFileWithCustomName(image, folder, customFileName);
                             String imageKey = folder + "/" + customFileName;
                             saleitemImage.setImageUrl(publicUrl);
@@ -446,6 +461,7 @@ public SaleItemDetailDTO updateSaleItemImagesV2(Integer id, List<MultipartFile> 
                         saleitemImage.setFileSize(image.getSize());
                         saleitemImage.setMimeType(image.getContentType());
                         saleitemImage.setSortOrder(i + 1);
+                        saleitemImage.setStatus("new"); // เซ็ต status เป็น "new"
                         saleitemImage.setIsPrimary(i == 0);
                         saleitemImage.setCreatedOn(Instant.now());
                         saleitemImage.setUpdatedOn(Instant.now());
