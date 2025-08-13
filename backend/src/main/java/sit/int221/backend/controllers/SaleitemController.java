@@ -23,6 +23,7 @@ import sit.int221.backend.dtos.SaleItemDetailDTO;
 import sit.int221.backend.dtos.SaleitemDTO;
 import sit.int221.backend.dtos.SaleitemRequestDTO;
 import sit.int221.backend.dtos.SaleItemDetailForCreateOrUpdateDto;
+import sit.int221.backend.dtos.SaleItemWithImageInfo;
 import sit.int221.backend.entities.Saleitem;
 import sit.int221.backend.exceptions.ItemNotFoundException;
 import sit.int221.backend.services.SaleitemService;
@@ -151,27 +152,24 @@ public class SaleitemController {
     }
 
     // delete single image of sale item and remove file from GCS
-   
 
     // update sale item and image
     @PutMapping("/v2/sale-items/{id}")
-    public ResponseEntity<SaleItemDetailDTO> updateSaleItemImagesV2(
-            @PathVariable Integer id,
-            @RequestParam List<MultipartFile> images) {
-        try {
-            System.out.println("Controller received request for id: " + id);
-            System.out.println("Images count: " + (images != null ? images.size() : "null"));
-
-            SaleItemDetailDTO responseDTO = saleitemService.updateSaleItemImagesV2(id, images);
-            return ResponseEntity.ok(responseDTO);
-        } catch (ItemNotFoundException e) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Sale item not found");
-        } catch (Exception e) {
-            System.err.println("Controller error: " + e.getMessage());
-            e.printStackTrace();
-            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR,
-                    "Image update failed: " + e.getMessage());
+    public ResponseEntity<?> updateSaleItem(
+            @PathVariable Long id,
+            @ModelAttribute SaleItemWithImageInfo request) {
+        // ตรวจสอบว่ามีข้อมูล saleItem
+        System.out.println(request.getSaleItem());
+        // ตรวจสอบว่ามีรูป
+        if (request.getImageInfos() != null) {
+            request.getImageInfos().forEach(img -> {
+                System.out.println("Order: " + img.getOrder());
+                System.out.println("File: " + img.getImageFile());
+            });
         }
+
+        // เรียก service เพื่อ update
+        return ResponseEntity.ok("Updated");
     }
 
 }
