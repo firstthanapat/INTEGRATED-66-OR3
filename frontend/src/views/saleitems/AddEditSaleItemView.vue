@@ -5,7 +5,6 @@ import fetcher from '@/libs/fetcher';
 import ErrorDisplay from '@/components/common/ErrorDisplay.vue';
 import LoadingSpinner from '@/components/common/LoadingSpinner.vue';
 import BreadcrumbNavigation from '@/components/common/BreadcrumbNavigation.vue';
-import ImageUploader from '@/components/saleitems/ImageUploader.vue';
 
 const router = useRouter();
 const route = useRoute();
@@ -15,10 +14,6 @@ const isEditMode = computed(() => !!route.params.id);
 const brands = ref([]);
 const loading = ref(false);
 const error = ref(null);
-const images = ref([]);
-const selectedImageIndex = ref(0);
-
-const first = ref(1)
 
 const form = ref({
   brand: '',
@@ -92,24 +87,6 @@ const fetchBrands = async () => {
   }
 };
 
-const fetchSaleItemImages = async (saleitemId) => {
-  try {
-    console.log('Fetching images for saleitemId:', saleitemId);
-    const data = await fetcher.saleitems.getSaleItemImages(saleitemId);
-    console.log('Received images data:', data);
-    images.value = data.sort((a, b) => a.sortOrder - b.sortOrder);
-    console.log('Sorted images:', images.value);
-    // Set primary image as selected
-    const primaryIndex = images.value.findIndex(img => img.isPrimary);
-    selectedImageIndex.value = primaryIndex >= 0 ? primaryIndex : 0;
-    console.log('Selected image index:', selectedImageIndex.value);
-  } catch (err) {
-    console.error('Error loading images:', err);
-    images.value = [];
-    selectedImageIndex.value = 0;
-  }
-};
-
 const fetchSaleItem = async () => {
   if (!isEditMode.value) return;
   try {
@@ -149,9 +126,6 @@ const fetchSaleItem = async () => {
       quantity: data.quantity ? data.quantity.toString() : '',
     };
     originalForm.value = { ...form.value };
-
-    // Fetch images for this sale item
-    await fetchSaleItemImages(route.params.id);
   } catch (err) {
     console.error('Error fetching sale item:', err);
     error.value = 'Failed to load sale item. Please try again.';
@@ -348,55 +322,6 @@ const handleKeyDown = (event, nextField) => {
   }
 };
 
-const selectImage = (index) => {
-  selectedImageIndex.value = index;
-};
-
-const handleFileUpload = async (event) => {
-  const file = event.target.files[0];
-  if (!file) return;
-
-  try {
-    loading.value = true;
-    error.value = null;
-    
-    // Check if this is the first image (make it primary)
-    const isPrimary = images.value.length === 0;
-    
-    await fetcher.saleitems.uploadSaleItemImage(route.params.id, file, isPrimary);
-    
-    // Refresh images
-    await fetchSaleItemImages(route.params.id);
-    
-    // Clear file input
-    event.target.value = '';
-  } catch (err) {
-    error.value = 'Failed to upload image. Please try again.';
-    console.error('Error uploading image:', err);
-  } finally {
-    loading.value = false;
-  }
-};
-
-const handleDeleteImage = async (imageId) => {
-  if (!confirm('Are you sure you want to delete this image?')) return;
-  
-  try {
-    loading.value = true;
-    error.value = null;
-    
-    await fetcher.saleitems.deleteSaleItemImage(imageId);
-    
-    // Refresh images
-    await fetchSaleItemImages(route.params.id);
-  } catch (err) {
-    error.value = 'Failed to delete image. Please try again.';
-    console.error('Error deleting image:', err);
-  } finally {
-    loading.value = false;
-  }
-};
-
 const breadcrumbItems = computed(() => {
   const items = [
     { 
@@ -439,84 +364,9 @@ onMounted(async () => {
         <!-- Main image area -->
         <div v-if="isEditMode" class="col-span-1">
           <div class="itbms-row">
-            <!-- Main image display -->
-            <!-- <div v-if="images.length > 0" class="w-full aspect-square bg-gray-100 flex items-center justify-center">
-              <img 
-                :src="fetcher.saleitems.getImageUrl(images[selectedImageIndex]?.id)" 
-                :alt="form.model" 
-                class="w-full h-full object-contain"
-                @error="$event.target.style.display='none'"
-              />
-            </div> -->
-            <div v-if="first === 1">
-            <ImageUploader 
-              v-model:images="uploadedImages"
-              :max-images="4"
-              :disabled="loading"
-              :sale-item-id="isEditMode ? parseInt(route.params.id) : 0"
-              @error="imageError = $event"
-            />
-          </div>
-            <div v-else class="w-full aspect-square bg-gray-200 flex items-center justify-center text-gray-500">
-              <span>No Picture</span>
-            </div>
-            
-            <!-- Thumbnail images -->
+            <img src="/images/iphone15promax.png" :alt="form.model" class="w-full object-contain" />
             <div class="flex justify-center gap-4 mt-4">
-              <div 
-                v-for="(image, index) in images.slice(0, 4)" 
-                :key="image.id"
-                class="relative w-20 h-20 border-2 cursor-pointer transition-all group"
-                :class="selectedImageIndex === index ? 'border-blue-500' : 'border-gray-300'"
-                @click="selectImage(index)"
-              >
-                <img 
-                  :src="fetcher.saleitems.getImageUrl(image.id)" 
-                  :alt="`${form.model} - Image ${index + 1}`"
-                  class="w-full h-full object-contain"
-                  @error="$event.target.style.display='none'"
-                />
-                <!-- Delete button -->
-                <button
-                  @click.stop="handleDeleteImage(image.id)"
-                  class="absolute -top-2 -right-2 bg-red-500 text-white rounded-full w-6 h-6 flex items-center justify-center text-xs opacity-0 group-hover:opacity-100 transition-opacity hover:bg-red-600"
-                  :disabled="loading"
-                >
-                  ×
-                </button>
-              </div>
-              <!-- Fill remaining slots with placeholder or upload button -->
-              <div 
-                v-for="i in Math.max(0, 4 - images.length)" 
-                :key="`placeholder-${i}`"
-                class="w-20 h-20 bg-gray-100 flex items-center justify-center text-xs text-gray-500 border-2 border-gray-300"
-              >
-                <label v-if="i === 0" class="cursor-pointer hover:text-blue-500">
-                  <input 
-                    type="file" 
-                    accept="image/*" 
-                    class="hidden" 
-                    @change="handleFileUpload"
-                    :disabled="loading"
-                  />
-                  Upload
-                </label>
-                <span v-else>No Picture</span>
-              </div>
-            </div>
-            
-            <!-- Upload button below thumbnails -->
-            <div class="flex justify-center mt-4">
-              <label class="cursor-pointer bg-blue-500 text-white px-4 py-2 rounded-md hover:bg-blue-600 transition-colors">
-                <input 
-                  type="file" 
-                  accept="image/*" 
-                  class="hidden" 
-                  @change="handleFileUpload"
-                  :disabled="loading"
-                />
-                Upload New Image
-              </label>
+              <img v-for="i in 4" :key="i" src="/images/iphone15promax.png" class="w-20 h-20 object-contain cursor-pointer" />
             </div>
           </div>
         </div>
