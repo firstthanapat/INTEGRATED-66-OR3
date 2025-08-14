@@ -45,29 +45,10 @@ const totalElements = ref(0);
 const allBrands = ref([]);
 const allStorageSizes = ref([]);
 const selectedBrands = ref([]);
-// per PBI14, allow selecting ONE price range segment
 const selectedPriceRanges = ref([]);
 const selectedStorageSizes = ref([]);
 
 const PAGE_SIZE_OPTIONS = [5, 10, 20];
-
-// Preset storage sizes to always show in the UI
-const PRESET_STORAGE_SIZES = ['32Gb', '64Gb', '128Gb', '256Gb', '512Gb', '1Tb'];
-
-function normalizeStorageForApi(value) {
-  if (!value) return value;
-  const v = String(value).trim();
-  if (v.toLowerCase() === 'not specified') return 'Not specified';
-  const match = v.match(/^(\d+)\s*(gb|tb)$/i);
-  if (match) {
-    const amount = parseInt(match[1]);
-    const unit = match[2].toLowerCase();
-    const gb = unit === 'tb' ? amount * 1024 : amount;
-    return `${gb}Gb`;
-  }
-  // fallback: keep as-is
-  return v;
-}
 
 const STORAGE_KEY = 'saleitems_gallery_settings';
 let isFetching = false;
@@ -120,20 +101,11 @@ const fetchAllBrands = async () => {
 
 const fetchAllStorageSizes = async () => {
   try {
-    // Derive distinct storage sizes from lightweight list endpoint
-    const list = await fetcher.saleitems.getSaleItemsList();
-    const fromList = Array.isArray(list)
-      ? list
-          .map(i => (i.storageGb != null ? `${i.storageGb}Gb` : 'Not specified'))
-      : [];
-    const merged = Array.from(new Set([
-      ...PRESET_STORAGE_SIZES,
-      ...fromList
-    ]));
-    allStorageSizes.value = merged;
+    const storageSizes = await fetcher.saleitems.getStorageSizes();
+    allStorageSizes.value = storageSizes;
   } catch (e) {
-    console.error('Error deriving storage sizes:', e);
-    allStorageSizes.value = [...PRESET_STORAGE_SIZES];
+    console.error('Error fetching storage sizes:', e);
+    allStorageSizes.value = [];
   }
 };
 
@@ -148,7 +120,7 @@ const fetchItems = async () => {
       size: pageSize.value,
       filterBrands: selectedBrands.value,
       filterPriceRanges: selectedPriceRanges.value,
-      filterStorageSizes: selectedStorageSizes.value.map(normalizeStorageForApi),
+      filterStorageSizes: selectedStorageSizes.value,
       sortField: sortField.value,
       sortDirection: sortDirection.value
     });
@@ -188,7 +160,7 @@ const handlePageChange = async (newPage) => {
         size: pageSize.value,
         filterBrands: selectedBrands.value,
         filterPriceRanges: selectedPriceRanges.value,
-        filterStorageSizes: selectedStorageSizes.value.map(normalizeStorageForApi),
+        filterStorageSizes: selectedStorageSizes.value,
         sortField: sortField.value,
         sortDirection: sortDirection.value
       });
