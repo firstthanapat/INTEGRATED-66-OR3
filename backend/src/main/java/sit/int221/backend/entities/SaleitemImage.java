@@ -54,6 +54,9 @@ public class SaleitemImage {
     @Column(name = "sort_order", nullable = false)
     private Integer sortOrder = 0;
 
+    @Column(name = "status", nullable = false, length = 50)
+    private String status = "new";
+
     @CreationTimestamp
     @Column(name = "createdOn", nullable = false, insertable = false, updatable = false)
     private Instant createdOn;

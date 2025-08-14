@@ -22,5 +22,7 @@ public interface SaleitemImageRepository extends JpaRepository<SaleitemImage, In
     void deleteBySaleitemId(Integer saleitemId);
     
     boolean existsBySaleitemIdAndIsPrimaryTrue(Integer saleitemId);
+    
+    Optional<SaleitemImage> findBySaleitemIdAndFileName(Integer saleitemId, String fileName);
 }
 

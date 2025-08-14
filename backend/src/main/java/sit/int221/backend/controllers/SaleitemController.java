@@ -28,6 +28,7 @@ import sit.int221.backend.dtos.SaleItemDetailForCreateOrUpdateDto;
 import sit.int221.backend.dtos.SaleItemWithImageInfo;
 import sit.int221.backend.entities.Saleitem;
 import sit.int221.backend.exceptions.ItemNotFoundException;
+import sit.int221.backend.exceptions.SaleItemCreateException;
 import sit.int221.backend.services.SaleitemService;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -154,21 +155,19 @@ public class SaleitemController {
 
     // update sale item and image
     @PutMapping("/v2/sale-items/{id}")
-    public ResponseEntity<?> updateSaleItem(
-            @PathVariable Long id,
+    public ResponseEntity<SaleItemDetailDTO> updateSaleItemV2(
+            @PathVariable Integer id,
             @ModelAttribute SaleItemWithImageInfo request) {
-        // ตรวจสอบว่ามีข้อมูล saleItem
-        System.out.println(request.getSaleItem());
-        // ตรวจสอบว่ามีรูป
-        if (request.getImageInfos() != null) {
-            request.getImageInfos().forEach(img -> {
-                System.out.println("Order: " + img.getOrder());
-                System.out.println("File: " + img.getImageFile());
-            });
+        try {
+            SaleItemDetailDTO responseDTO = saleitemService.updateSaleItemV2(id, request);
+            return ResponseEntity.ok(responseDTO);
+        } catch (ItemNotFoundException e) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Sale item not found");
+        } catch (SaleItemCreateException e) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getMessage());
+        } catch (Exception e) {
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Sale item update failed");
         }
-
-        // เรียก service เพื่อ update
-        return ResponseEntity.ok("Updated");
     }
 
 }
