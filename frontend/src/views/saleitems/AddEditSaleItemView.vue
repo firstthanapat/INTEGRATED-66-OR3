@@ -1,15 +1,28 @@
+
 <script setup>
-import { ref, onMounted, computed} from 'vue';
+import { ref, onMounted, computed } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import fetcher from '@/libs/fetcher';
 import ErrorDisplay from '@/components/common/ErrorDisplay.vue';
 import LoadingSpinner from '@/components/common/LoadingSpinner.vue';
 import BreadcrumbNavigation from '@/components/common/BreadcrumbNavigation.vue';
 
+const props = defineProps({
+  mode: {
+    type: String,
+    default: undefined,
+  },
+});
+
 const router = useRouter();
 const route = useRoute();
 
-const isEditMode = computed(() => !!route.params.id);
+const isEditMode = computed(() => {
+  if (props.mode === 'add') return false;
+  if (props.mode === 'edit') return true;
+  // fallback: auto-detect by route param (for backward compatibility)
+  return !!route.params.id;
+});
 
 const brands = ref([]);
 const loading = ref(false);

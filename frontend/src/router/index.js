@@ -2,7 +2,8 @@ import { createRouter, createWebHistory } from 'vue-router';
 import LoadingPage from '../views/Home.vue';
 import SaleItemsGalleryView from '../views/saleitems/SaleItemsGalleryView.vue';
 import SaleItemsDetailsView from '@/views/saleitems/SaleItemsDetailsView.vue';
-import AddEditSaleItemView from '@/views/saleitems/AddEditSaleItemView.vue';
+import AddSaleItemView from '@/views/saleitems/AddSaleItemView.vue';
+import EditSaleItemView from '@/views/saleitems/EditSaleItemView.vue';
 import SaleItemsListView from '@/views/saleitems/SaleItemsListView.vue';
 import BrandListView from '@/views/brands/BrandListView.vue';
 import AddBrandView from '@/views/brands/AddBrandView.vue';
@@ -14,8 +15,8 @@ const router = createRouter({
     { path: '/', name: 'homepage', component: LoadingPage },
     { path: '/sale-items', name: 'sale-items', component: SaleItemsGalleryView },
     { path: '/sale-items/:id', name: 'sale-item-details', component: SaleItemsDetailsView },
-    { path: '/sale-items/add', name: 'add-sale-item', component: AddEditSaleItemView },
-    { path: '/sale-items/:id/edit', name: 'edit-sale-item', component: AddEditSaleItemView },
+  { path: '/sale-items/add', name: 'add-sale-item', component: AddSaleItemView },
+  { path: '/sale-items/:id/edit', name: 'edit-sale-item', component: EditSaleItemView },
     { path: '/sale-items/list', name: 'list-sale-item', component: SaleItemsListView },
     { path: '/brands', name: 'list-brand-item', component: BrandListView},
      { path: '/brands/add', name: 'add-brand-item', component: AddBrandView },
