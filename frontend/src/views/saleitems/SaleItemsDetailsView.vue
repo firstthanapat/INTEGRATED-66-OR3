@@ -34,6 +34,7 @@ const item = ref(null);
 const error = ref(null);
 const notFound = ref(false);
 const showDeleteConfirm = ref(false);
+const selectedImageIndex = ref(0);
 
 const fetchItemById = async () => {
   try {
@@ -45,7 +46,7 @@ const fetchItemById = async () => {
       throw new Error('No item ID provided');
     }
 
-    const result = await fetcher.saleitems.getSaleItemById(id);
+    const result = await fetcher.saleitems.getSaleItemByIdV2(id);
     
     if (!result) {
       throw new Error('Item not found');
@@ -98,6 +99,27 @@ const confirmDelete = async () => {
 
 const cancelDelete = () => {
   showDeleteConfirm.value = false;
+};
+
+// Image handling functions
+const selectMainImage = (index) => {
+  selectedImageIndex.value = index;
+};
+
+const handleImageError = (event) => {
+  // Replace broken image with placeholder
+  event.target.style.display = 'none';
+  const parent = event.target.parentElement;
+  if (parent) {
+    parent.innerHTML = `
+      <div class="text-gray-400 text-center">
+        <svg class="w-8 h-8 mx-auto mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+        </svg>
+        <p class="text-xs">Image Error</p>
+      </div>
+    `;
+  }
 };
 
 onMounted(() => {
@@ -157,9 +179,51 @@ const breadcrumbItems = computed(() => [
       <div v-if="!notFound && item" class="grid grid-cols-1 md:grid-cols-2 gap-8">
         <!-- Left: Image -->
         <div class="itbms-row">
-          <img src="/images/iphone15promax.png" :alt="item.model" class="w-full object-contain" />
+          <!-- Main Image -->
+          <div class="w-full aspect-square bg-gray-100 flex items-center justify-center border border-gray-200 rounded">
+            <img 
+              v-if="item.saleItemImages && item.saleItemImages.length > 0" 
+              :src="item.saleItemImages[selectedImageIndex].imageUrl" 
+              :alt="item.model" 
+              class="w-full h-full object-cover rounded"
+              @error="handleImageError"
+            />
+            <div v-else class="text-gray-500 text-center">
+              <svg class="w-16 h-16 mx-auto mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+              </svg>
+              <p>No Image Available</p>
+            </div>
+          </div>
+          
+          <!-- Thumbnails -->
           <div class="flex justify-center gap-4 mt-4">
-            <img v-for="i in 4" :key="i" src="/images/iphone15promax.png" class="w-20 h-20 object-contain cursor-pointer" />
+            <div 
+              v-for="(image, index) in item.saleItemImages" 
+              :key="index"
+              :class="[
+                'w-20 h-20 bg-gray-100 flex items-center justify-center border rounded cursor-pointer transition-colors',
+                selectedImageIndex === index 
+                  ? 'border-blue-500 ring-2 ring-blue-200' 
+                  : 'border-gray-200 hover:border-blue-300'
+              ]"
+              @click="selectMainImage(index)"
+            >
+              <img 
+                :src="image.imageUrl" 
+                :alt="`${item.model} - Image ${index + 1}`"
+                class="w-full h-full object-cover rounded"
+                @error="handleImageError"
+              />
+            </div>
+            <!-- Empty thumbnails for remaining slots -->
+            <div 
+              v-for="i in Math.max(0, 4 - (item.saleItemImages ? item.saleItemImages.length : 0))" 
+              :key="`empty-${i}`"
+              class="w-20 h-20 bg-gray-100 flex items-center justify-center border border-gray-200 rounded"
+            >
+              <div class="text-gray-400 text-xs">No Image</div>
+            </div>
           </div>
         </div>
 

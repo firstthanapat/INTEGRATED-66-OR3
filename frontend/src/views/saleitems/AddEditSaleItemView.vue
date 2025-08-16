@@ -71,9 +71,12 @@ const isFormChanged = computed(() => {
   // Check if form data has been modified
   const formDataChanged = JSON.stringify(current) !== JSON.stringify(original);
   
-  // For PBI 15: Save button is enabled when form data has been modified by seller
+  // Check if files have been modified (only for new items)
+  const filesChanged = !isEditMode.value && uploadedFiles.value.length > 0;
+  
+  // For PBI 15: Save button is enabled when form data or files have been modified by seller
   // If modified data is identical to backend data, Save button remains disabled
-  return formDataChanged;
+  return formDataChanged || filesChanged;
 });
 
 // PBI 15: Upload Pictures functionality
@@ -305,7 +308,8 @@ const goToSaleItemDetails = () => {
 
 const addSaleItem = async (payload) => {
      try {
-       const response = await fetcher.saleitems.addSaleItem(payload);
+       // Use the new method that supports file uploads
+       const response = await fetcher.saleitems.addSaleItemWithImages(payload, uploadedFiles.value);
        if (response && response.id) {
          // เช็คว่ามี query from=list มาจากหน้า list หรือไม่
          if (route.query.from === 'list') {
@@ -329,6 +333,7 @@ const addSaleItem = async (payload) => {
 
 const updateSaleItem = async (id, payload) => {
   try {
+    // For now, use the regular update method since file uploads in updates are not implemented yet
     await fetcher.saleitems.updateSaleItem(id, payload);
     // เช็คว่ามี query from=list มาจากหน้า list หรือไม่
     if (route.query.from === 'list') {
@@ -363,10 +368,9 @@ const handleSave = async () => {
       storageGb: form.value.storageGb ? parseInt(form.value.storageGb) : null,
       quantity: form.value.quantity === '' ? 1 : parseInt(form.value.quantity),
       brand: {
-        id: parseInt(form.value.brand)
-      },
-      // PBI 15: Include uploaded files in the payload
-      uploadedFiles: uploadedFiles.value
+        id: parseInt(form.value.brand),
+        name: brands.value.find(b => b.id.toString() === form.value.brand)?.name || ''
+      }
     };
 
     // For PBI 15: Send data and upload files to backend when Save button is clicked
@@ -376,7 +380,7 @@ const handleSave = async () => {
       await addSaleItem(payload);
     }
     
-    // PBI 15: Files are now included in the payload for backend processing
+    // PBI 15: Files are now handled separately in the API methods
     console.log('Form data and files saved successfully:', payload);
     
   } catch (err) {
@@ -545,117 +549,7 @@ onMounted(async () => {
 
       <div v-else class="grid grid-cols-3 gap-6">
         <!-- Main image area -->
-        <div v-if="isEditMode" class="col-span-1">
-          <div class="itbms-row">
-            <!-- Main image placeholder -->
-            <div class="w-full aspect-square bg-gray-100 flex items-center justify-center text-gray-500 border border-gray-200 rounded">
-              <div v-if="uploadedFiles && uploadedFiles.length > 0 && uploadedFiles[0] && uploadedFiles[0].file" class="w-full h-full">
-                <img 
-                  :src="createSafeObjectURL(uploadedFiles[0])" 
-                  :alt="uploadedFiles[0].name || 'Uploaded image'"
-                  class="w-full h-full object-cover rounded"
-                  @error="console.error('Failed to load image')"
-                />
-              </div>
-              <div v-else class="text-gray-500">No Picture</div>
-            </div>
-            <!-- Thumbnail placeholders -->
-            <div class="flex justify-center gap-4 mt-4">
-              <div v-for="i in 4" :key="i" class="w-20 h-20 bg-gray-100 flex items-center justify-center text-xs text-gray-500 border border-gray-200 rounded">
-                <div v-if="uploadedFiles && uploadedFiles[i-1] && uploadedFiles[i-1].file" class="w-full h-full">
-                  <img 
-                    :src="createSafeObjectURL(uploadedFiles[i-1])" 
-                    :alt="uploadedFiles[i-1].name || 'Thumbnail'"
-                    class="w-full h-full object-cover rounded"
-                    @error="console.error('Failed to load thumbnail')"
-                  />
-                </div>
-                <div v-else class="text-gray-500">No Picture</div>
-              </div>
-            </div>
-            
-            <!-- Upload Pictures Button -->
-            <div class="mt-4">
-              <button
-                @click="openFileDialog"
-                id="itbms-upload-button"
-                class="w-full bg-orange-500 hover:bg-orange-600 text-white font-medium py-2 px-4 rounded-lg transition-colors flex items-center justify-center"
-              >
-                <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m3-3v12" />
-                </svg>
-                Upload Pictures
-              </button>
-            </div>
-            
-            <!-- PBI 15: Upload UI (always shown) -->
-            <div class="mt-4">
-              <!-- Warning Message -->
-              <div v-if="warningMessage && warningMessage.length > 0" class="mb-4 p-2 bg-yellow-100 border border-yellow-400 text-yellow-700 rounded text-sm">
-                {{ warningMessage }}
-              </div>
-
-              <!-- Uploaded Files List with Scroll -->
-              <div v-if="uploadedFiles && uploadedFiles.length > 0" class="max-h-40 overflow-y-auto space-y-2 border border-gray-200 rounded p-2">
-                <div 
-                  v-for="file in uploadedFiles" 
-                  :key="file.id"
-                  :id="`itbms-picture-file${file.id}`"
-                  class="flex items-center justify-between bg-gray-100 p-2 rounded border border-gray-200"
-                >
-                  <!-- File Info -->
-                  <div class="flex-1 min-w-0">
-                    <div class="text-sm font-medium text-gray-700 truncate">{{ file.name || 'Unknown file' }}</div>
-                    <div class="text-xs text-gray-500">{{ file.size || 'Unknown size' }}</div>
-                  </div>
-                  
-                  <!-- Remove Button (X) -->
-                  <button
-                    @click="removeFile(file.id)"
-                    :id="`itbms-picture-file${file.id}-clear`"
-                    class="ml-2 text-red-500 hover:text-red-700 p-1 rounded-full hover:bg-red-100"
-                    title="ลบไฟล์"
-                  >
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-                    </svg>
-                  </button>
-                  
-                  <!-- Reorder Buttons -->
-                  <div class="flex ml-2 space-x-1">
-                    <!-- Up Arrow - Only show if not first file -->
-                    <button
-                      v-if="file.id > 1"
-                      @click="moveFile(file.id, 'up')"
-                      :id="`itbms-picture-file${file.id}-up`"
-                      class="text-gray-500 hover:text-gray-700 p-1 rounded hover:bg-gray-100"
-                      title="เลื่อนขึ้น"
-                    >
-                      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15l7-7 7 7" />
-                      </svg>
-                    </button>
-                    
-                    <!-- Down Arrow - Only show if not last file -->
-                    <button
-                      v-if="file.id < uploadedFiles.length"
-                      @click="moveFile(file.id, 'down')"
-                      :id="`itbms-picture-file${file.id}-down`"
-                      class="text-gray-500 hover:text-gray-700 p-1 rounded hover:bg-gray-100"
-                      title="เลื่อนลง"
-                    >
-                      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
-                      </svg>
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-        
-        <div v-else class="col-span-1">
+        <div class="col-span-1">
           <div class="itbms-row">
             <!-- Main image placeholder -->
             <div class="w-full aspect-square bg-gray-100 flex items-center justify-center text-gray-500 border border-gray-200 rounded">

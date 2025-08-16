@@ -11,7 +11,7 @@ import java.time.Instant;
 public class ImageDisplayDTO {
     // private Integer id;
     // private Integer saleitemId;
-    // private String imageUrl;
+    private String imageUrl;
     // private String imageKey;
     private String fileName;
     // private Long fileSize;
@@ -19,9 +19,16 @@ public class ImageDisplayDTO {
     // private Boolean isPrimary;
     // private Integer sortOrder;
     private Integer imageViewOrder;
+    
     public ImageDisplayDTO(String fileName, Integer imageViewOrder) {
         this.fileName = fileName;
         this.imageViewOrder = imageViewOrder;
+    }
+    
+    public ImageDisplayDTO(String fileName, Integer imageViewOrder, String imageUrl) {
+        this.fileName = fileName;
+        this.imageViewOrder = imageViewOrder;
+        this.imageUrl = imageUrl;
     }
     
     // private Instant updatedOn;

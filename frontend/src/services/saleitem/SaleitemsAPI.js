@@ -44,7 +44,20 @@ export default class SaleItemsAPI {
         }
     }
 
-   
+    // New method for getting sale item with images using v2 endpoint
+    async getSaleItemByIdV2(id) {
+        try {
+            const response = await fetch(`${this.baseUrl}/v2/sale-items/${id}`);
+            if (!response.ok) {
+                throw new Error('Failed to fetch sale item');
+            }
+            const data = await response.json();
+            return data;
+        } catch (error) {
+            console.error('Error fetching sale item:', error);
+            throw error;
+        }
+    }
 
     async addSaleItem(saleItemData) {
         try {
@@ -62,6 +75,48 @@ export default class SaleItemsAPI {
             return data;
         } catch (error) {
             console.error('Error adding sale item:', error);
+            throw error;
+        }
+    }
+
+    // New method for adding sale item with file uploads
+    async addSaleItemWithImages(saleItemData, files = []) {
+        try {
+            const formData = new FormData();
+            
+            // Add sale item data as JSON string
+            formData.append('model', saleItemData.model);
+            formData.append('description', saleItemData.description);
+            formData.append('price', saleItemData.price);
+            formData.append('ramGb', saleItemData.ramGb || '');
+            formData.append('screenSizeInch', saleItemData.screenSizeInch || '');
+            formData.append('quantity', saleItemData.quantity);
+            formData.append('storageGb', saleItemData.storageGb || '');
+            formData.append('color', saleItemData.color || '');
+            formData.append('brand.id', saleItemData.brand.id);
+            formData.append('brand.name', saleItemData.brand.name || '');
+            
+            // Add files
+            files.forEach((file, index) => {
+                if (file && file.file) {
+                    formData.append('images', file.file);
+                }
+            });
+
+            const response = await fetch(`${this.baseUrl}/v2/sale-items`, {
+                method: 'POST',
+                body: formData
+            });
+            
+            if (!response.ok) {
+                const errorText = await response.text();
+                throw new Error(`Failed to add sale item: ${errorText}`);
+            }
+            
+            const data = await response.json();
+            return data;
+        } catch (error) {
+            console.error('Error adding sale item with images:', error);
             throw error;
         }
     }
@@ -85,9 +140,55 @@ export default class SaleItemsAPI {
             throw error;
         }
     }
+
+    // New method for updating sale item with file uploads
+    async updateSaleItemWithImages(id, saleItemData, files = []) {
+        try {
+            // For now, use the v1 endpoint for updates to avoid complexity
+            // TODO: Implement proper v2 update with file uploads
+            const response = await fetch(`${this.baseUrl}/v1/sale-items/${id}`, {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(saleItemData)
+            });
+            
+            if (!response.ok) {
+                const errorText = await response.text();
+                throw new Error(`Failed to update sale item: ${errorText}`);
+            }
+            
+            const data = await response.json();
+            return data;
+        } catch (error) {
+            console.error('Error updating sale item with images:', error);
+            throw error;
+        }
+    }
+
     async deleteSaleItem(id) {
         try {
             const response = await fetch(`${this.baseUrl}/v1/sale-items/${id}`, {
+                method: 'DELETE',
+            });
+            if (response.status === 404) {
+                throw new Error('404 - Sale item not found');
+            }
+            if (!response.ok) {
+                throw new Error('Failed to delete sale item');
+            }
+            return { success: true };
+        } catch (error) {
+            console.error('Error deleting sale item:', error);
+            throw error;
+        }
+    }
+
+    // New method for deleting sale item with images (v2)
+    async deleteSaleItemV2(id) {
+        try {
+            const response = await fetch(`${this.baseUrl}/v2/sale-items/${id}`, {
                 method: 'DELETE',
             });
             if (response.status === 404) {

@@ -288,7 +288,8 @@ public class SaleitemService {
             .filter(img -> img.getFileName() != null)
             .map(img -> new ImageDisplayDTO(
                 img.getFileName(),
-                img.getSortOrder() != null ? img.getSortOrder() : 1))
+                img.getSortOrder() != null ? img.getSortOrder() : 1,
+                img.getImageUrl()))
             .collect(Collectors.toList())
         : new java.util.ArrayList<>();
     dto.setSaleItemImages(imageDTOs);
@@ -500,7 +501,8 @@ public SaleItemDetailDTO updateSaleItemImagesV2(Integer id, List<MultipartFile> 
                 .filter(img -> img.getFileName() != null)
                 .map(img -> new ImageDisplayDTO(
                     img.getFileName(), 
-                    img.getSortOrder() != null ? img.getSortOrder() : 1
+                    img.getSortOrder() != null ? img.getSortOrder() : 1,
+                    img.getImageUrl()
                 ))
                 .collect(Collectors.toList());
             responseDTO.setSaleItemImages(imageDTOs);
