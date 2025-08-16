@@ -13,7 +13,6 @@ const emit = defineEmits(['update:selectedPriceRanges']);
 const showPriceDropdown = ref(false);
 const customMinPrice = ref('');
 const customMaxPrice = ref('');
-const showCustomInput = ref(false);
 
 // Predefined price ranges
 const PREDEFINED_RANGES = [
@@ -31,14 +30,11 @@ const addPriceRange = (range) => {
   const newSelectedRanges = [range];
   emit('update:selectedPriceRanges', newSelectedRanges);
   showPriceDropdown.value = false;
-  showCustomInput.value = false;
 };
 
 const removePriceRange = () => {
   emit('update:selectedPriceRanges', []);
 };
-
-
 
 const addCustomPriceRange = () => {
   const min = customMinPrice.value ? parseInt(customMinPrice.value) : null;
@@ -69,10 +65,6 @@ const openPriceDropdown = () => {
   showPriceDropdown.value = true;
 };
 
-const toggleCustomInput = () => {
-  showCustomInput.value = !showCustomInput.value;
-};
-
 function handleClickOutside(event) {
   if (
     showPriceDropdown.value &&
@@ -80,7 +72,6 @@ function handleClickOutside(event) {
     !event.target.closest('.itbms-price-filter-button')
   ) {
     showPriceDropdown.value = false;
-    showCustomInput.value = false;
   }
 }
 
@@ -95,88 +86,88 @@ onUnmounted(() => {
 
 <template>
   <div class="relative flex items-center w-full max-w-lg">
-    <div class="flex flex-wrap items-center gap-1 px-2 py-1 border rounded w-full bg-white min-h-[42px] itbms-price-filter">
-      <span v-for="range in selectedPriceRanges" :key="range.label" class="itbms-price-item bg-blue-100 text-blue-700 px-2 py-1 rounded flex items-center">
+    <div class="flex flex-wrap items-center gap-1 px-3 py-2 border border-gray-300 rounded-lg w-full bg-white min-h-[42px] itbms-price-filter shadow-sm hover:border-blue-400 transition-colors">
+      <span v-for="range in selectedPriceRanges" :key="range.label" class="itbms-price-item bg-blue-100 text-blue-700 px-3 py-1 rounded-full flex items-center text-sm font-medium">
         {{ range.label }}
-        <button class="itbms-price-item-clear ml-1 text-blue-500 hover:text-red-500" @click.stop="removePriceRange(range)" title="Remove">
-          <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
+        <button class="itbms-price-item-clear ml-2 text-blue-500 hover:text-red-500 transition-colors" @click.stop="removePriceRange(range)" title="Remove">
+          <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
             <path fill-rule="evenodd" d="M6.293 6.293a1 1 0 011.414 0L10 8.586l2.293-2.293a1 1 0 111.414 1.414L11.414 10l2.293 2.293a1 1 0 01-1.414 1.414L10 11.414l-2.293 4.293a1 1 0 01-1.414-1.414L8.586 10 6.293 7.707a1 1 0 010-1.414z" clip-rule="evenodd"/>
           </svg>
         </button>
       </span>
       <input
         type="text"
-        placeholder="Price Range"
-        class="flex-1 border-0 outline-none min-w-[120px] bg-transparent cursor-pointer"
+        placeholder="Price range"
+        class="flex-1 border-0 outline-none min-w-[120px] bg-transparent cursor-pointer text-gray-600 placeholder-gray-400"
         @click="openPriceDropdown"
         readonly
         style="background: transparent;"
       />
     </div>
     <button
-      class="itbms-price-filter-button flex items-center px-3 py-2 ml-2 rounded border border-gray-300 bg-white hover:bg-blue-100 relative"
+      class="itbms-price-filter-button flex items-center px-3 py-2 ml-2 rounded-lg border border-gray-300 bg-white hover:bg-blue-50 hover:border-blue-400 relative transition-all duration-200"
       @click.stop="showPriceDropdown = !showPriceDropdown"
       :aria-expanded="showPriceDropdown"
       type="button"
     >
-      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <svg class="w-4 h-4 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
       </svg>
       <div 
         v-if="showPriceDropdown" 
-        class="absolute left-0 top-full mt-1 w-64 bg-white border border-gray-200 rounded shadow-lg z-50 max-h-80 overflow-auto"
+        class="absolute left-0 top-full mt-2 w-80 bg-white border border-gray-200 rounded-xl shadow-xl z-50 max-h-96 overflow-y-auto"
         @click.stop
       >
+       
+
         <!-- Predefined Price Options -->
-        <div class="p-2 border-b">
-          <h4 class="font-semibold text-gray-700 mb-2">Price options</h4>
-          <div class="space-y-1">
+        <div class="p-4 border-b border-gray-100">
+          <div class="grid grid-cols-1 gap-2">
             <div v-for="range in PREDEFINED_RANGES" 
               :key="range.label" 
               @click.stop="addPriceRange(range)" 
-              class="itbms-price-item px-3 py-1.5 cursor-pointer hover:bg-blue-50 text-gray-700 hover:text-blue-700 text-sm"
+              class="itbms-price-item px-4 py-3 cursor-pointer hover:bg-blue-50 text-gray-700 hover:text-blue-700 text-sm rounded-lg border border-gray-200 hover:border-blue-300 transition-all duration-200 hover:shadow-sm"
             >
-              {{ range.label }}
+              <div class="flex items-center justify-between">
+                <span class="font-medium">{{ range.label }}</span>
+                <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+                </svg>
+              </div>
             </div>
           </div>
         </div>
         
         <!-- Custom Price Range -->
-        <div class="p-2">
-          <div class="flex items-center justify-between mb-2">
-            <h4 class="font-semibold text-gray-700">Custom Range</h4>
-            <button 
-              @click.stop="toggleCustomInput"
-              class="text-blue-500 hover:text-blue-700 text-sm"
-            >
-              {{ showCustomInput ? 'Cancel' : 'Add Custom' }}
-            </button>
-          </div>
+        <div class="p-4 bg-gray-50">
           
-          <div v-if="showCustomInput" class="space-y-2">
-            <div class="flex items-center gap-2">
-              <input
-                v-model="customMinPrice"
-                type="number"
-                placeholder="Min Price"
-                class="itbms-price-item-min flex-1 border rounded px-2 py-1 text-sm"
-                min="0"
-              />
-              <span class="text-gray-500">-</span>
-              <input
-                v-model="customMaxPrice"
-                type="number"
-                placeholder="Max Price"
-                class="itbms-price-item-max flex-1 border rounded px-2 py-1 text-sm"
-                min="0"
-              />
-              <span class="text-gray-500 text-sm">Baht</span>
+          
+          <div class="space-y-3">
+            <div class="flex items-center gap-3">
+              <div class="flex-1">
+                <input
+                  v-model="customMinPrice"
+                  type="number"
+                  placeholder="Min"
+                  class="itbms-price-item-min w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200"
+                  min="0"
+                />
+              </div>
+              <div class="flex-1">
+                <input
+                  v-model="customMaxPrice"
+                  type="number"
+                  placeholder="Max"
+                  class="itbms-price-item-max w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200"
+                  min="0"
+                />
+              </div>
             </div>
             <button 
               @click.stop="addCustomPriceRange"
-              class="w-full bg-blue-500 text-white py-1 px-2 rounded text-sm hover:bg-blue-600"
+              class="w-full bg-gradient-to-r from-blue-500 to-blue-600 text-white py-2 px-4 rounded-lg text-sm font-medium hover:from-blue-600 hover:to-blue-700 transition-all duration-200 shadow-sm hover:shadow-md"
             >
-              Add Range
+              Apply
             </button>
           </div>
         </div>
