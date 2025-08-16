@@ -154,18 +154,40 @@ public class SaleitemController {
     // delete single image of sale item and remove file from GCS
 
     // update sale item and image
-    @PutMapping("/v2/sale-items/{id}")
+    @PutMapping(value = "/v2/sale-items/{id}", consumes = org.springframework.http.MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<SaleItemDetailDTO> updateSaleItemV2(
             @PathVariable Integer id,
-            @ModelAttribute SaleItemWithImageInfo request) {
+            @RequestParam("saleItem") String saleItemJson,
+            @RequestParam(value = "imageInfos", required = false) String imageInfosJson,
+            @RequestParam(value = "images", required = false) List<org.springframework.web.multipart.MultipartFile> images
+    ) {
         try {
-            SaleItemDetailDTO responseDTO = saleitemService.updateSaleItemV2(id, request);
+            com.fasterxml.jackson.databind.ObjectMapper objectMapper = new com.fasterxml.jackson.databind.ObjectMapper();
+            sit.int221.backend.dtos.SaleItemDetailForCreateOrUpdateDto saleItem = objectMapper.readValue(saleItemJson, sit.int221.backend.dtos.SaleItemDetailForCreateOrUpdateDto.class);
+            java.util.List<sit.int221.backend.dtos.SaleItemImageRequest> imageInfos = imageInfosJson != null
+                ? objectMapper.readValue(imageInfosJson, new com.fasterxml.jackson.core.type.TypeReference<java.util.List<sit.int221.backend.dtos.SaleItemImageRequest>>() {})
+                : null;
+
+            sit.int221.backend.dtos.SaleItemWithImageInfo request = new sit.int221.backend.dtos.SaleItemWithImageInfo();
+            request.setSaleItem(saleItem);
+            request.setImageInfos(imageInfos);
+
+            // ส่ง images เข้า service ด้วย
+            SaleItemDetailDTO responseDTO = saleitemService.updateSaleItemV2(id, request, images);
+            if (responseDTO == null) {
+                System.err.println("[updateSaleItemV2][ERROR] responseDTO is null");
+                throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Sale item update failed (null response)");
+            }
             return ResponseEntity.ok(responseDTO);
         } catch (ItemNotFoundException e) {
+            System.err.println("[updateSaleItemV2][ERROR] ItemNotFoundException: " + e.getMessage());
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Sale item not found");
         } catch (SaleItemCreateException e) {
+            System.err.println("[updateSaleItemV2][ERROR] SaleItemCreateException: " + e.getMessage());
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getMessage());
         } catch (Exception e) {
+            System.err.println("[updateSaleItemV2][ERROR] Exception: " + e.getMessage());
+            e.printStackTrace();
             throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Sale item update failed");
         }
     }

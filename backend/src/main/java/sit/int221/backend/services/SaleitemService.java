@@ -1,3 +1,4 @@
+
 package sit.int221.backend.services;
 
 import java.math.BigDecimal;
@@ -275,24 +276,24 @@ public class SaleitemService {
     // Removed: FE will derive distinct storage sizes from existing list endpoint
 
     public SaleItemDetailDTO getSaleItemDetailById(Integer id) {
-        Saleitem saleitem = getSaleItemById(id);
-        SaleItemDetailDTO dto = modelMapper.map(saleitem, SaleItemDetailDTO.class);
+    Saleitem saleitem = getSaleItemById(id);
+    SaleItemDetailDTO dto = modelMapper.map(saleitem, SaleItemDetailDTO.class);
 
-        // Set brand name
-        dto.setBrandName(saleitem.getBrand().getName());
+    // Set brand name
+    dto.setBrandName(saleitem.getBrand().getName());
 
-        // Map images to saleItemImages
-        if (saleitem.getImages() != null && !saleitem.getImages().isEmpty()) {
-            List<ImageDisplayDTO> imageDTOs = saleitem.getImages().stream()
-                    .filter(img -> img.getFileName() != null)
-                    .map(img -> new ImageDisplayDTO(
-                            img.getFileName(),
-                            img.getSortOrder() != null ? img.getSortOrder() : 1))
-                    .collect(Collectors.toList());
-            dto.setSaleItemImages(imageDTOs);
-        }
+    // Map images to saleItemImages (always set, even if empty)
+    List<ImageDisplayDTO> imageDTOs = (saleitem.getImages() != null && !saleitem.getImages().isEmpty())
+        ? saleitem.getImages().stream()
+            .filter(img -> img.getFileName() != null)
+            .map(img -> new ImageDisplayDTO(
+                img.getFileName(),
+                img.getSortOrder() != null ? img.getSortOrder() : 1))
+            .collect(Collectors.toList())
+        : new java.util.ArrayList<>();
+    dto.setSaleItemImages(imageDTOs);
 
-        return dto;
+    return dto;
     }
 
     @Transactional(propagation = Propagation.REQUIRES_NEW)
@@ -515,26 +516,67 @@ public SaleItemDetailDTO updateSaleItemImagesV2(Integer id, List<MultipartFile> 
 }
 
     @Transactional(propagation = Propagation.REQUIRES_NEW)
-    public SaleItemDetailDTO updateSaleItemV2(Integer id, SaleItemWithImageInfo request) {
+    public SaleItemDetailDTO updateSaleItemV2(Integer id, SaleItemWithImageInfo request, List<org.springframework.web.multipart.MultipartFile> images) {
+        // Log imageInfos ที่ status = NEW และ log error ถ้า imageFile เป็น null หรือ empty
+        if (request.getImageInfos() != null) {
+            for (SaleItemImageRequest imageInfo : request.getImageInfos()) {
+                if ("NEW".equals(imageInfo.getStatus())) {
+                    if (imageInfo.getImageFile() == null || imageInfo.getImageFile().isEmpty()) {
+                        System.err.println("[updateSaleItemV2][ERROR] imageFile is null or empty for fileName=" + imageInfo.getFileName());
+                    } else {
+                        System.out.println("[updateSaleItemV2] Uploading new image: " + imageInfo.getFileName() + ", size=" + imageInfo.getImageFile().getSize());
+                    }
+                }
+            }
+        }
+        // Log imageInfos ที่ status = NEW แต่ไม่ได้ map imageFile
+        if (request.getImageInfos() != null) {
+            for (SaleItemImageRequest imageInfo : request.getImageInfos()) {
+                if ("NEW".equals(imageInfo.getStatus()) && imageInfo.getImageFile() == null) {
+                    System.err.println("[updateSaleItemV2][WARNING] imageInfo status=NEW but imageFile is null: fileName=" + imageInfo.getFileName());
+                }
+            }
+        }
+        // Map MultipartFile จาก images ไปยัง imageInfos (จับคู่ด้วย fileName)
+        if (request.getImageInfos() != null && images != null) {
+            for (SaleItemImageRequest imageInfo : request.getImageInfos()) {
+                if ("NEW".equals(imageInfo.getStatus()) && imageInfo.getFileName() != null) {
+                    for (org.springframework.web.multipart.MultipartFile file : images) {
+                        if (file.getOriginalFilename() != null && file.getOriginalFilename().equals(imageInfo.getFileName())) {
+                            imageInfo.setImageFile(file);
+                            break;
+                        }
+                    }
+                }
+            }
+        }
         try {
+            System.out.println("[updateSaleItemV2] id=" + id);
+            System.out.println("[updateSaleItemV2] request=" + request);
             // หา sale item ที่มีอยู่
             Saleitem existingSaleitem = getSaleItemById(id);
-            
+            System.out.println("[updateSaleItemV2] found saleitem: " + existingSaleitem);
+
             // อัพเดทข้อมูล sale item ถ้ามี
             if (request.getSaleItem() != null) {
                 SaleItemDetailForCreateOrUpdateDto saleItemData = request.getSaleItem();
-                
+                System.out.println("[updateSaleItemV2] saleItemData=" + saleItemData);
                 // Validate required fields
+                System.out.println("[updateSaleItemV2] model=" + saleItemData.getModel());
+                System.out.println("[updateSaleItemV2] description=" + saleItemData.getDescription());
+                System.out.println("[updateSaleItemV2] price=" + saleItemData.getPrice());
                 if (saleItemData.getModel() != null && saleItemData.getModel().trim().isEmpty()) {
+                    System.out.println("[updateSaleItemV2] Model is empty");
                     throw new SaleItemCreateException("Model cannot be empty");
                 }
                 if (saleItemData.getDescription() != null && saleItemData.getDescription().trim().isEmpty()) {
+                    System.out.println("[updateSaleItemV2] Description is empty");
                     throw new SaleItemCreateException("Description cannot be empty");
                 }
                 if (saleItemData.getPrice() != null && saleItemData.getPrice() < 0) {
+                    System.out.println("[updateSaleItemV2] Price < 0");
                     throw new SaleItemCreateException("Price must be >= 0");
                 }
-                
                 // อัพเดทข้อมูล
                 if (saleItemData.getModel() != null) {
                     existingSaleitem.setModel(saleItemData.getModel().trim());
@@ -560,113 +602,158 @@ public SaleItemDetailDTO updateSaleItemImagesV2(Integer id, List<MultipartFile> 
                 if (saleItemData.getColor() != null) {
                     existingSaleitem.setColor(saleItemData.getColor().trim());
                 }
-                
                 // อัพเดท brand ถ้ามี
                 if (saleItemData.getBrand() != null && saleItemData.getBrand().getId() != null) {
+                    System.out.println("[updateSaleItemV2] brandId=" + saleItemData.getBrand().getId());
                     Brand brand = brandRepository.findById(saleItemData.getBrand().getId())
                             .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Brand not found"));
                     existingSaleitem.setBrand(brand);
                 }
-                
                 existingSaleitem.setUpdatedOn(Instant.now());
+            } else {
+                System.out.println("[updateSaleItemV2] request.getSaleItem() == null");
             }
-            
-            // จัดการรูปภาพถ้ามี
-            if (request.getImageInfos() != null && !request.getImageInfos().isEmpty()) {
-                System.out.println("=== Processing images ===");
-                System.out.println("Total imageInfos: " + request.getImageInfos().size());
-                
-                // ลบรูปภาพเก่าทั้งหมดจาก GCS และ database
-                List<SaleitemImage> existingImages = saleitemImageRepository.findBySaleitemIdOrderBySortOrderAsc(id);
-                for (SaleitemImage existingImage : existingImages) {
-                    if (existingImage.getImageKey() != null) {
-                        try {
-                            googleCloudStorageService.deleteFile(existingImage.getImageKey());
-                            System.out.println("Deleted old image from GCS: " + existingImage.getImageKey());
-                        } catch (Exception e) {
-                            System.err.println("Failed to delete image from GCS: " + existingImage.getImageKey());
-                        }
-                    }
-                }
-                
-                // ลบรูปภาพเก่าจาก database
-                saleitemImageRepository.deleteBySaleitemId(id);
-                System.out.println("Deleted old images from database");
-                
-                // สร้างรูปภาพใหม่ทั้งหมด
-                List<SaleitemImage> newImages = new ArrayList<>();
+
+            // --- จัดการรูปภาพตาม status ---
+            List<SaleitemImage> existingImages = saleitemImageRepository.findBySaleitemIdOrderBySortOrderAsc(id);
+            java.util.Map<String, SaleitemImage> existingImageMap = existingImages.stream()
+                .collect(java.util.stream.Collectors.toMap(SaleitemImage::getFileName, img -> img));
+
+            List<SaleitemImage> imagesToSave = new java.util.ArrayList<>();
+            List<SaleitemImage> imagesToDelete = new java.util.ArrayList<>();
+
+            if (request.getImageInfos() != null) {
+                System.out.println("[updateSaleItemV2] imageInfos size=" + request.getImageInfos().size());
                 for (SaleItemImageRequest imageInfo : request.getImageInfos()) {
-                    MultipartFile imageFile = imageInfo.getImageFile();
-                    if (imageFile != null && !imageFile.isEmpty()) {
-                        SaleitemImage newImage = new SaleitemImage();
-                        newImage.setSaleitem(existingSaleitem);
-                        
-                        // สร้างชื่อไฟล์ตาม pattern: {saleitemId}-{order}.{extension}
+                    System.out.println("[updateSaleItemV2] imageInfo=" + imageInfo);
+                    String status = imageInfo.getStatus();
+                    String fileName = imageInfo.getFileName();
+                    Integer order = imageInfo.getOrder();
+                    System.out.println("[updateSaleItemV2] status=" + status + ", fileName=" + fileName + ", order=" + order);
+
+                    if ("ONLINE".equals(status)) {
+                        SaleitemImage img = existingImageMap.get(fileName);
+                        if (img != null) {
+                            if (order != null && !order.equals(img.getSortOrder())) {
+                                img.setSortOrder(order);
+                            }
+                            imagesToSave.add(img);
+                            existingImageMap.remove(fileName);
+                        }
+                    } else if ("MOVE".equals(status)) {
+                        SaleitemImage img = existingImageMap.get(fileName);
+                        if (img != null) {
+                            if (order != null && !order.equals(img.getSortOrder())) {
+                                img.setSortOrder(order);
+                            }
+                            imagesToSave.add(img);
+                            existingImageMap.remove(fileName);
+                        }
+                    } else if ("DELETE".equals(status)) {
+                        SaleitemImage img = existingImageMap.get(fileName);
+                        if (img != null) {
+                            imagesToDelete.add(img);
+                            existingImageMap.remove(fileName);
+                        }
+                    } else if ("NEW".equals(status)) {
+                        MultipartFile imageFile = imageInfo.getImageFile();
+                        System.out.println("[DEBUG][NEW] fileName=" + fileName + ", order=" + order);
+                        if (imageFile != null) {
+                            System.out.println("[DEBUG][NEW] imageFile originalName=" + imageFile.getOriginalFilename() + ", size=" + imageFile.getSize());
+                        } else {
+                            System.out.println("[DEBUG][NEW] imageFile is null");
+                        }
+                        // ถ้ามี fileName ซ้ำกับของเดิม ให้ overwrite ไฟล์ใน GCS ก่อน แล้วค่อยลบ DB รูปเก่า
+                        SaleitemImage oldImage = existingImageMap.get(fileName);
+                        String folder = "saleitems/" + existingSaleitem.getId();
                         String extension = "";
-                        if (imageFile.getOriginalFilename() != null && imageFile.getOriginalFilename().contains(".")) {
+                        if (imageFile != null && imageFile.getOriginalFilename() != null && imageFile.getOriginalFilename().contains(".")) {
                             extension = imageFile.getOriginalFilename().substring(imageFile.getOriginalFilename().lastIndexOf('.'));
                         }
-                        
-                        Integer order = imageInfo.getOrder();
-                        if (order == null) {
-                            order = 1; // default order ถ้าไม่มี
-                        }
-                        
                         String customFileName = existingSaleitem.getId() + "-" + order + extension;
-                        newImage.setFileName(customFileName);
-                        newImage.setSortOrder(order);
-                        newImage.setStatus("new");
-                        newImage.setFileSize(imageFile.getSize());
-                        newImage.setMimeType(imageFile.getContentType());
-                        newImage.setCreatedOn(Instant.now());
-                        newImage.setUpdatedOn(Instant.now());
-                        
-                        // อัพโหลดไปยัง GCS
-                        try {
-                            String folder = "saleitems/" + existingSaleitem.getId();
-                            String publicUrl = googleCloudStorageService.uploadFileWithCustomName(imageFile, folder, customFileName);
-                            String imageKey = folder + "/" + customFileName;
-                            newImage.setImageUrl(publicUrl);
-                            newImage.setImageKey(imageKey);
-                            System.out.println("Uploaded new image: " + customFileName);
-                        } catch (Exception ex) {
-                            throw new RuntimeException("Failed to upload image: " + imageFile.getOriginalFilename(), ex);
+                        String imageKey = folder + "/" + customFileName;
+                        if (imageFile != null && !imageFile.isEmpty()) {
+                            System.out.println("[updateSaleItemV2] Start uploading file (overwrite if exists): " + imageFile.getOriginalFilename());
+                            SaleitemImage newImage = new SaleitemImage();
+                            newImage.setSaleitem(existingSaleitem);
+                            newImage.setFileName(customFileName);
+                            newImage.setSortOrder(order);
+                            newImage.setStatus("NEW");
+                            newImage.setFileSize(imageFile.getSize());
+                            newImage.setMimeType(imageFile.getContentType());
+                            newImage.setCreatedOn(Instant.now());
+                            newImage.setUpdatedOn(Instant.now());
+
+                            String publicUrl = null;
+                            try {
+                                publicUrl = googleCloudStorageService.uploadFileWithCustomName(imageFile, folder, customFileName);
+                                newImage.setImageUrl(publicUrl);
+                                newImage.setImageKey(imageKey);
+                                System.out.println("[updateSaleItemV2] Uploaded file: " + customFileName + " to " + publicUrl);
+                            } catch (Exception ex) {
+                                System.err.println("[updateSaleItemV2][ERROR] Failed to upload file to GCS: " + ex.getMessage());
+                                ex.printStackTrace();
+                                throw new SaleItemCreateException("Failed to upload image to GCS: " + imageFile.getOriginalFilename());
+                            }
+                            imagesToSave.add(newImage);
+                        } else {
+                            System.err.println("[updateSaleItemV2][ERROR] imageFile is null or empty for fileName=" + fileName);
                         }
-                        
-                        newImages.add(newImage);
+                        // หลังจากอัปโหลดไฟล์ใหม่แล้ว ค่อยลบ DB รูปเก่า (ไม่ต้องลบไฟล์ใน GCS เพราะ overwrite ทับชื่อเดิม)
+                        if (oldImage != null) {
+                            System.out.println("[DEBUG][NEW] Found old image to replace: " + oldImage.getFileName() + ", key=" + oldImage.getImageKey());
+                            imagesToDelete.add(oldImage);
+                            existingImageMap.remove(fileName);
+                        } else {
+                            System.out.println("[DEBUG][NEW] No old image to replace for fileName=" + fileName);
+                        }
                     }
                 }
-                
-                // บันทึกรูปภาพใหม่
-                if (!newImages.isEmpty()) {
-                    saleitemImageRepository.saveAll(newImages);
-                    existingSaleitem.setImages(newImages);
-                    System.out.println("Saved " + newImages.size() + " new images successfully");
-                } else {
-                    System.out.println("No new images to save");
-                }
             } else {
-                System.out.println("No images provided - keeping existing images unchanged");
+                System.out.println("[updateSaleItemV2] request.getImageInfos() == null");
             }
-            
-            // บันทึก sale item
+
+            for (SaleitemImage img : existingImageMap.values()) {
+                imagesToDelete.add(img);
+            }
+
+            // รวบรวม imageKey ของไฟล์ใหม่ที่เพิ่ง upload (เพื่อกันลบไฟล์ใหม่)
+            java.util.Set<String> newImageKeys = new java.util.HashSet<>();
+            for (SaleitemImage img : imagesToSave) {
+                if (img.getImageKey() != null) {
+                    newImageKeys.add(img.getImageKey());
+                }
+            }
+            for (SaleitemImage img : imagesToDelete) {
+                if (img.getImageKey() != null && !newImageKeys.contains(img.getImageKey())) {
+                    try {
+                        googleCloudStorageService.deleteFile(img.getImageKey());
+                    } catch (Exception e) {
+                        System.out.println("[updateSaleItemV2] Failed to delete image from GCS: " + img.getImageKey());
+                    }
+                }
+                saleitemImageRepository.delete(img);
+            }
+
+            saleitemImageRepository.saveAll(imagesToSave);
+            if (existingSaleitem.getImages() != null) {
+                existingSaleitem.getImages().clear();
+                if (!imagesToSave.isEmpty()) {
+                    existingSaleitem.getImages().addAll(imagesToSave);
+                }
+            }
+
             Saleitem savedSaleitem = saleitemRepository.save(existingSaleitem);
-            
-            // Return DTO
+            System.out.println("[updateSaleItemV2] updated saleitem id=" + savedSaleitem.getId());
             return getSaleItemDetailById(savedSaleitem.getId());
-            
         } catch (SaleItemCreateException e) {
+            System.out.println("[updateSaleItemV2] SaleItemCreateException: " + e.getMessage());
+            e.printStackTrace();
             throw e;
         } catch (Exception e) {
+            System.out.println("[updateSaleItemV2] Exception: " + e.getMessage());
+            e.printStackTrace();
             throw new SaleItemCreateException("Failed to update sale item: " + e.getMessage());
         }
     }
-
-private String generateUniqueFileName(String originalFileName) {
-    String extension = "";
-    if (originalFileName != null && originalFileName.contains(".")) {
-        extension = originalFileName.substring(originalFileName.lastIndexOf('.'));
-    }
-    return UUID.randomUUID().toString() + extension;
-}
 }
