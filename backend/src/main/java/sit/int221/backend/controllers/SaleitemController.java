@@ -157,19 +157,22 @@ public class SaleitemController {
     @PutMapping(value = "/v2/sale-items/{id}", consumes = org.springframework.http.MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<SaleItemDetailDTO> updateSaleItemV2(
             @PathVariable Integer id,
-            @RequestParam("saleItem") String saleItemJson,
+            @RequestParam(value = "saleItem", required = false) String saleItemJson,
             @RequestParam(value = "imageInfos", required = false) String imageInfosJson,
             @RequestParam(value = "images", required = false) List<org.springframework.web.multipart.MultipartFile> images
     ) {
         try {
             com.fasterxml.jackson.databind.ObjectMapper objectMapper = new com.fasterxml.jackson.databind.ObjectMapper();
-            sit.int221.backend.dtos.SaleItemDetailForCreateOrUpdateDto saleItem = objectMapper.readValue(saleItemJson, sit.int221.backend.dtos.SaleItemDetailForCreateOrUpdateDto.class);
+            sit.int221.backend.dtos.SaleItemDetailForCreateOrUpdateDto saleItem = null;
+            if (saleItemJson != null && !saleItemJson.isEmpty()) {
+                saleItem = objectMapper.readValue(saleItemJson, sit.int221.backend.dtos.SaleItemDetailForCreateOrUpdateDto.class);
+            }
             java.util.List<sit.int221.backend.dtos.SaleItemImageRequest> imageInfos = imageInfosJson != null
                 ? objectMapper.readValue(imageInfosJson, new com.fasterxml.jackson.core.type.TypeReference<java.util.List<sit.int221.backend.dtos.SaleItemImageRequest>>() {})
                 : null;
 
             sit.int221.backend.dtos.SaleItemWithImageInfo request = new sit.int221.backend.dtos.SaleItemWithImageInfo();
-            request.setSaleItem(saleItem);
+            request.setSaleItem(saleItem); // อาจเป็น null ได้ ถ้าไม่ได้ส่งมา
             request.setImageInfos(imageInfos);
 
             // ส่ง images เข้า service ด้วย
