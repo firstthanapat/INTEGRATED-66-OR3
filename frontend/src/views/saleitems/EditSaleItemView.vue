@@ -42,7 +42,7 @@ const originalImages = ref([]);
 
 // Image management
 const uploadedFiles = ref([]);
-const warningMessage = ref([]);
+const warningMessage = ref('');
 const fileInputRef = ref(null);
 
 // Combined images for display and reordering
@@ -50,6 +50,52 @@ const combinedImages = ref([]);
 
 // Track deleted original images
 const deletedOriginalImages = ref([]);
+
+// Create array of 4 slots (null for empty slots)
+const imageSlots = computed(() => {
+  const slots = new Array(MAX_FILES).fill(null);
+  
+  // Fill slots with original images in their original positions (including deleted ones)
+  originalImages.value.forEach((img, index) => {
+    if (index < MAX_FILES) {
+      if (deletedOriginalImages.value.includes(img.fileName)) {
+        // Mark as deleted but keep position
+        slots[index] = {
+          ...img,
+          type: 'original',
+          id: `original-${img.fileName}`,
+          deleted: true
+        };
+      } else {
+        slots[index] = {
+          ...img,
+          type: 'original',
+          id: `original-${img.fileName}`,
+          deleted: false
+        };
+      }
+    }
+  });
+  
+  // Fill remaining slots with uploaded files in their original positions (including deleted ones)
+  uploadedFiles.value.forEach((file, index) => {
+    const slotIndex = originalImages.value.length + index;
+    if (slotIndex < MAX_FILES) {
+      slots[slotIndex] = {
+        ...file,
+        type: 'uploaded',
+        deleted: file.deleted || false
+      };
+    }
+  });
+  
+  return slots;
+});
+
+// Count available slots (null or deleted slots)
+const availableSlots = computed(() => {
+  return imageSlots.value.filter(slot => slot === null || slot.deleted).length;
+});
 
 // Drag and drop state
 const draggedItem = ref(null);
@@ -74,42 +120,16 @@ const createSafeObjectURL = (file) => {
   }
 };
 
-const updateCombinedImages = () => {
-  const combined = [];
-  
-  // Add original images (excluding deleted ones)
-  originalImages.value.forEach((img, index) => {
-    if (!deletedOriginalImages.value.includes(img.fileName)) {
-      combined.push({
-        ...img,
-        type: 'original',
-        displayId: combined.length + 1
-      });
-    }
-  });
-  
-  // Add new uploaded files
-  uploadedFiles.value.forEach((file, index) => {
-    combined.push({
-      ...file,
-      type: 'uploaded',
-      displayId: combined.length + 1
-    });
-  });
-  
-  combinedImages.value = combined;
-};
-
 const handleFileUpload = (event) => {
   try {
     const files = Array.from(event.target.files);
     warningMessage.value = '';
     
-    const currentTotalFiles = combinedImages.value.length;
-    if (currentTotalFiles + files.length > MAX_FILES) {
-      warningMessage.value = 'Maximum 4 pictures are allowed.';
-      const remainingSlots = MAX_FILES - currentTotalFiles;
-      files.splice(remainingSlots);
+    // Check if we have enough available slots
+    if (files.length > availableSlots.value) {
+      warningMessage.value = `Only ${availableSlots.value} slot(s) available. Uploading ${availableSlots.value} file(s) only.`;
+      // Only take the files that would fit
+      files.splice(availableSlots.value);
     }
     
     const validFiles = files.filter(file => {
@@ -122,19 +142,52 @@ const handleFileUpload = (event) => {
     
     if (validFiles.length === 0) return;
     
-    validFiles.forEach((file, index) => {
-      const newId = uploadedFiles.value.length + 1;
-      const fileInfo = {
-        id: newId,
-        name: file.name,
-        size: `${(file.size / 1024).toFixed(1)} KB`,
-        file: file,
-        status: 'NEW'
-      };
-      uploadedFiles.value.push(fileInfo);
-    });
+    // Find available slots and place files there
+    const slots = imageSlots.value;
+    let fileIndex = 0;
     
-    updateCombinedImages();
+    for (let i = 0; i < slots.length && fileIndex < validFiles.length; i++) {
+      if (slots[i] === null || slots[i].deleted) {
+        const file = validFiles[fileIndex];
+        
+        // If there's a deleted file in this slot, replace it
+        if (slots[i] && slots[i].deleted) {
+          if (slots[i].type === 'original') {
+            // Remove from deletedOriginalImages
+            const fileNameIndex = deletedOriginalImages.value.indexOf(slots[i].fileName);
+            if (fileNameIndex !== -1) {
+              deletedOriginalImages.value.splice(fileNameIndex, 1);
+            }
+          } else if (slots[i].type === 'uploaded') {
+            // Replace in uploadedFiles
+            const existingIndex = uploadedFiles.value.findIndex(f => f.id === slots[i].id);
+            if (existingIndex !== -1) {
+              uploadedFiles.value[existingIndex] = {
+                id: slots[i].id,
+                name: file.name,
+                size: `${(file.size / 1024).toFixed(1)} KB`,
+                file: file,
+                status: 'NEW',
+                deleted: false
+              };
+            }
+          }
+        } else {
+          // Add new file to this slot
+          const newId = uploadedFiles.value.length + 1;
+          uploadedFiles.value.push({
+            id: newId,
+            name: file.name,
+            size: `${(file.size / 1024).toFixed(1)} KB`,
+            file: file,
+            status: 'NEW',
+            deleted: false
+          });
+        }
+        fileIndex++;
+      }
+    }
+    
     event.target.value = '';
   } catch (error) {
     console.error('Error in handleFileUpload:', error);
@@ -142,27 +195,17 @@ const handleFileUpload = (event) => {
   }
 };
 
-const removeFile = (id) => {
-  uploadedFiles.value = uploadedFiles.value.filter(file => file.id !== id);
-  uploadedFiles.value.forEach((file, index) => {
-    file.id = index + 1;
-  });
-  updateCombinedImages();
-  warningMessage.value = '';
+const removeFile = (fileId) => {
+  const fileIndex = uploadedFiles.value.findIndex(f => f.id === fileId);
+  if (fileIndex !== -1) {
+    uploadedFiles.value[fileIndex].deleted = true;
+  }
 };
 
 const removeOriginalImage = (fileName) => {
-  // Add to deleted images list
-  deletedOriginalImages.value.push(fileName);
-  updateCombinedImages();
-  warningMessage.value = '';
-};
-
-const restoreOriginalImage = (fileName) => {
-  // Remove from deleted images list
-  deletedOriginalImages.value = deletedOriginalImages.value.filter(name => name !== fileName);
-  updateCombinedImages();
-  warningMessage.value = '';
+  if (!deletedOriginalImages.value.includes(fileName)) {
+    deletedOriginalImages.value.push(fileName);
+  }
 };
 
 const moveImage = (displayId, direction) => {
@@ -219,6 +262,34 @@ const updateOriginalArraysFromCombined = () => {
   uploadedFiles.value = uploadedFiles;
 };
 
+const updateCombinedImages = () => {
+  const combined = [];
+  
+  // Add original images (excluding deleted ones)
+  originalImages.value.forEach((img, index) => {
+    if (!deletedOriginalImages.value.includes(img.fileName)) {
+      combined.push({
+        ...img,
+        type: 'original',
+        displayId: combined.length + 1
+      });
+    }
+  });
+  
+  // Add new uploaded files
+  uploadedFiles.value.forEach((file, index) => {
+    if (!file.deleted) {
+      combined.push({
+        ...file,
+        type: 'uploaded',
+        displayId: combined.length + 1
+      });
+    }
+  });
+  
+  combinedImages.value = combined;
+};
+
 // Drag and drop functions
 const handleDragStart = (event, item) => {
   draggedItem.value = item;
@@ -270,27 +341,26 @@ const handleDrop = (event, targetItem) => {
   dragOverItem.value = null;
 };
 
+// Get active files (not deleted)
+const activeFiles = computed(() => {
+  return uploadedFiles.value.filter(file => !file.deleted);
+});
+
+// Get active original images (not deleted)
+const activeOriginalImages = computed(() => {
+  return originalImages.value.filter(img => !deletedOriginalImages.value.includes(img.fileName));
+});
+
 const openFileDialog = () => {
   try {
-    if (!uploadedFiles.value) {
-      warningMessage.value = 'Error: File system not initialized. Please refresh the page.';
+    if (availableSlots.value === 0) {
+      warningMessage.value = 'No available slots. Please delete some pictures first.';
       return;
     }
-    
-    const currentTotalFiles = combinedImages.value.length;
-    if (currentTotalFiles >= MAX_FILES) {
-      warningMessage.value = 'Maximum 4 pictures are allowed.';
-      return;
-    }
-    
-    if (fileInputRef.value) {
-      fileInputRef.value.click();
-    } else {
-      warningMessage.value = 'Error: File input not available. Please refresh the page.';
-    }
+    fileInputRef.value.click();
   } catch (error) {
-    console.error('Error in openFileDialog:', error);
-    warningMessage.value = 'Error opening file dialog. Please refresh the page.';
+    console.error('Error opening file dialog:', error);
+    warningMessage.value = 'Error opening file dialog. Please try again.';
   }
 };
 
@@ -486,46 +556,53 @@ const handleSave = async () => {
       }
     };
 
-    // Prepare image information based on combined order
-    let imageInfos = null;
+    // Prepare image information - remove deleted images and reorder them
+    let imageInfos = [];
     let images = [];
+    let orderCounter = 1;
 
-    if (combinedImages.value.length > 0 || deletedOriginalImages.value.length > 0) {
-      imageInfos = [];
-      
-      // Add images that are still present (either original or new)
-      combinedImages.value.forEach((img, index) => {
-        if (img.type === 'original') {
+    // Process each slot in order and remove gaps
+    imageSlots.value.forEach((slot, slotIndex) => {
+      if (slot && !slot.deleted) {
+        if (slot.type === 'original') {
+          // Original image that's still active
           imageInfos.push({
-            fileName: img.fileName,
-            order: index + 1,
+            fileName: slot.fileName,
+            order: orderCounter,
             status: 'ONLINE'
           });
-        } else if (img.type === 'uploaded') {
+          orderCounter++;
+        } else if (slot.type === 'uploaded') {
+          // New uploaded image
           imageInfos.push({
-            fileName: img.name,
-            order: index + 1,
+            fileName: slot.name,
+            order: orderCounter,
             status: 'NEW'
           });
           
           // Add file to images array
-          if (img.file) {
-            images.push(img.file);
+          if (slot.file) {
+            images.push(slot.file);
           }
+          orderCounter++;
         }
+      }
+    });
+    
+    // Add deleted original images with DELETE status
+    deletedOriginalImages.value.forEach(fileName => {
+      imageInfos.push({
+        fileName: fileName,
+        order: null,
+        status: 'DELETE'
       });
-      
-      // Add deleted original images with DELETE status
-      deletedOriginalImages.value.forEach(fileName => {
-        imageInfos.push({
-          fileName: fileName,
-          order: null,
-          status: 'DELETE'
-        });
-      });
-    }
+    });
 
-    await updateSaleItem(route.params.id, payload, imageInfos, images);
+    // Only send imageInfos if there are any changes
+    const finalImageInfos = imageInfos.length > 0 ? imageInfos : null;
+    const finalImages = images.length > 0 ? images : [];
+
+    await updateSaleItem(route.params.id, payload, finalImageInfos, finalImages);
     
   } catch (err) {
     error.value = err.message;
@@ -682,43 +759,72 @@ onMounted(async () => {
       <div v-else class="grid grid-cols-3 gap-6">
         <div class="col-span-1">
             <div class="itbms-row">
-              <div class="w-full aspect-square bg-gray-100 flex items-center justify-center text-gray-500 border border-gray-200 rounded">
-                <div v-if="combinedImages && combinedImages.length > 0 && combinedImages[0]" class="w-full h-full">
+              <!-- Main image display (first slot) -->
+              <div class="w-full aspect-square bg-gray-100 flex items-center justify-center text-gray-500 border border-gray-200 rounded relative">
+                <div v-if="imageSlots[0] && !imageSlots[0].deleted" class="w-full h-full">
                   <img 
-                    v-if="combinedImages[0].type === 'original'"
-                    :src="combinedImages[0].imageUrl" 
-                    :alt="combinedImages[0].fileName || 'Main image'"
+                    v-if="imageSlots[0].type === 'original'"
+                    :src="imageSlots[0].imageUrl" 
+                    :alt="imageSlots[0].fileName || 'Main image'"
                     class="w-full h-full object-cover rounded"
                     @error="console.error('Failed to load main image')"
                   />
                   <img 
-                    v-else-if="combinedImages[0].type === 'uploaded' && combinedImages[0].file"
-                    :src="createSafeObjectURL(combinedImages[0])" 
-                    :alt="combinedImages[0].name || 'Main image'"
+                    v-else-if="imageSlots[0].type === 'uploaded' && imageSlots[0].file"
+                    :src="createSafeObjectURL(imageSlots[0])" 
+                    :alt="imageSlots[0].name || 'Main image'"
                     class="w-full h-full object-cover rounded"
                     @error="console.error('Failed to load main image')"
                   />
+                  <!-- Delete button overlay -->
+                  <button
+                    @click="imageSlots[0].type === 'original' ? removeOriginalImage(imageSlots[0].fileName) : removeFile(imageSlots[0].id)"
+                    :id="`itbms-picture-slot1-clear`"
+                    class="absolute top-2 right-2 bg-red-500 hover:bg-red-600 text-white rounded-full w-6 h-6 flex items-center justify-center text-xs"
+                    title="ลบรูป"
+                  >
+                    ×
+                  </button>
                 </div>
                 <div v-else class="text-gray-500">No Picture</div>
               </div>
             
+            <!-- Thumbnail grid - show all 4 slots -->
             <div class="flex justify-center gap-4 mt-4">
-              <div v-for="i in 4" :key="i" class="w-20 h-20 bg-gray-100 flex items-center justify-center text-xs text-gray-500 border border-gray-200 rounded relative">
-                <div v-if="combinedImages && combinedImages[i-1]" class="w-full h-full">
+              <div 
+                v-for="(slot, index) in imageSlots" 
+                :key="index" 
+                class="w-20 h-20 bg-gray-100 flex items-center justify-center text-xs text-gray-500 border border-gray-200 rounded relative"
+              >
+                <div v-if="slot && !slot.deleted" class="w-full h-full">
                   <img 
-                    v-if="combinedImages[i-1].type === 'original'"
-                    :src="combinedImages[i-1].imageUrl" 
-                    :alt="combinedImages[i-1].fileName || 'Thumbnail'"
+                    v-if="slot.type === 'original'"
+                    :src="slot.imageUrl" 
+                    :alt="slot.fileName || 'Thumbnail'"
                     class="w-full h-full object-cover rounded"
                     @error="console.error('Failed to load thumbnail')"
                   />
                   <img 
-                    v-else-if="combinedImages[i-1].type === 'uploaded' && combinedImages[i-1].file"
-                    :src="createSafeObjectURL(combinedImages[i-1])" 
-                    :alt="combinedImages[i-1].name || 'Thumbnail'"
+                    v-else-if="slot.type === 'uploaded' && slot.file"
+                    :src="createSafeObjectURL(slot)" 
+                    :alt="slot.name || 'Thumbnail'"
                     class="w-full h-full object-cover rounded"
                     @error="console.error('Failed to load thumbnail')"
                   />
+                  <!-- Delete button overlay -->
+                  <button
+                    @click="slot.type === 'original' ? removeOriginalImage(slot.fileName) : removeFile(slot.id)"
+                    :id="`itbms-picture-slot${index + 1}-clear`"
+                    class="absolute top-1 right-1 bg-red-500 hover:bg-red-600 text-white rounded-full w-4 h-4 flex items-center justify-center text-xs"
+                    title="ลบรูป"
+                  >
+                    ×
+                  </button>
+                </div>
+                <div v-else-if="slot && slot.deleted" class="w-full h-full relative">
+                  <div class="w-full h-full bg-gray-200 flex items-center justify-center text-gray-500">
+                    No Picture
+                  </div>
                 </div>
                 <div v-else class="text-gray-500">No Picture</div>
               </div>
@@ -742,39 +848,63 @@ onMounted(async () => {
                 {{ warningMessage }}
               </div>
 
-              <!-- Combined Images List -->
-              <div v-if="combinedImages && combinedImages.length > 0" class="mb-4">
+              <!-- Active Images List -->
+              <div v-if="(activeOriginalImages && activeOriginalImages.length > 0) || (activeFiles && activeFiles.length > 0)" class="mb-4">
                 <div class="max-h-48 overflow-y-auto space-y-2 border border-gray-200 rounded p-2 bg-gray-50">
+                  <!-- Original Images -->
                   <div 
-                    v-for="img in combinedImages" 
-                    :key="`${img.type}-${img.type === 'original' ? img.fileName : img.id}`"
-                    :id="`itbms-image-${img.type}-${img.type === 'original' ? img.fileName : img.id}`"
-                    class="flex items-center justify-between p-3 rounded border cursor-move transition-all duration-200 bg-white shadow-sm"
-                    :class="{
-                      'opacity-50': draggedItem?.displayId === img.displayId,
-                      'border-green-400 bg-green-50 shadow-md': dragOverItem?.displayId === img.displayId && draggedItem?.displayId !== img.displayId,
-                      'border-gray-300 hover:border-gray-400': draggedItem?.displayId !== img.displayId && dragOverItem?.displayId !== img.displayId
-                    }"
-                    draggable="true"
-                    @dragstart="handleDragStart($event, img)"
-                    @dragend="handleDragEnd"
-                    @dragover="handleDragOver($event, img)"
-                    @drop="handleDrop($event, img)"
+                    v-for="img in activeOriginalImages" 
+                    :key="`original-${img.fileName}`"
+                    :id="`itbms-image-original-${img.fileName}`"
+                    class="flex items-center justify-between p-3 rounded border bg-white shadow-sm"
                   >
                     <div class="flex items-center flex-1 min-w-0">
                       <!-- Thumbnail -->
                       <div class="w-12 h-12 mr-3 flex-shrink-0">
                         <img 
-                          v-if="img.type === 'original'"
                           :src="img.imageUrl" 
                           :alt="img.fileName"
                           class="w-full h-full object-cover rounded border"
                           @error="console.error('Failed to load thumbnail')"
                         />
+                      </div>
+                      
+                      <!-- File info -->
+                      <div class="flex-1 min-w-0">
+                        <div class="text-sm font-medium text-gray-700 truncate">
+                          {{ img.fileName }}
+                        </div>
+                        <div class="text-xs text-gray-500">Original Image</div>
+                      </div>
+                    </div>
+                    
+                    <!-- Delete button -->
+                    <button
+                      @click="removeOriginalImage(img.fileName)"
+                      :id="`itbms-image-original-${img.fileName}-clear`"
+                      class="ml-2 text-red-500 hover:text-red-700 p-1 rounded-full hover:bg-red-100 transition-colors"
+                      title="ลบรูปภาพ"
+                    >
+                      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                      </svg>
+                    </button>
+                  </div>
+                  
+                  <!-- Uploaded Files -->
+                  <div 
+                    v-for="file in activeFiles" 
+                    :key="`uploaded-${file.id}`"
+                    :id="`itbms-image-uploaded-${file.id}`"
+                    class="flex items-center justify-between p-3 rounded border bg-white shadow-sm"
+                  >
+                    <div class="flex items-center flex-1 min-w-0">
+                      <!-- Thumbnail -->
+                      <div class="w-12 h-12 mr-3 flex-shrink-0">
                         <img 
-                          v-else-if="img.file"
-                          :src="createSafeObjectURL(img)" 
-                          :alt="img.name"
+                          v-if="file.file"
+                          :src="createSafeObjectURL(file)" 
+                          :alt="file.name"
                           class="w-full h-full object-cover rounded border"
                           @error="console.error('Failed to load thumbnail')"
                         />
@@ -788,22 +918,16 @@ onMounted(async () => {
                       <!-- File info -->
                       <div class="flex-1 min-w-0">
                         <div class="text-sm font-medium text-gray-700 truncate">
-                          {{ img.type === 'original' ? img.fileName : img.name || 'Unknown file' }}
+                          {{ file.name || 'Unknown file' }}
                         </div>
+                        <div class="text-xs text-gray-500">{{ file.size || 'Unknown size' }} (New)</div>
                       </div>
-                    </div>
-                    
-                    <!-- Drag handle -->
-                    <div class="ml-2 text-gray-400 cursor-move p-1 hover:bg-gray-100 rounded">
-                      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8h16M4 16h16" />
-                      </svg>
                     </div>
                     
                     <!-- Delete button -->
                     <button
-                      @click="img.type === 'original' ? removeOriginalImage(img.fileName) : removeFile(img.id)"
-                      :id="`itbms-image-${img.type}-${img.type === 'original' ? img.fileName : img.id}-clear`"
+                      @click="removeFile(file.id)"
+                      :id="`itbms-image-uploaded-${file.id}-clear`"
                       class="ml-2 text-red-500 hover:text-red-700 p-1 rounded-full hover:bg-red-100 transition-colors"
                       title="ลบรูปภาพ"
                     >
@@ -815,9 +939,9 @@ onMounted(async () => {
                     <!-- Move buttons -->
                     <div class="flex ml-2 space-x-1">
                       <button
-                        v-if="img.displayId > 1"
-                        @click="moveImage(img.displayId, 'up')"
-                        :id="`itbms-image-${img.type}-${img.type === 'original' ? img.fileName : img.id}-up`"
+                        v-if="file.id > 1"
+                        @click="moveFile(file.id, 'up')"
+                        :id="`itbms-image-uploaded-${file.id}-up`"
                         class="text-gray-500 hover:text-gray-700 p-1 rounded hover:bg-gray-100 transition-colors"
                         title="เลื่อนขึ้น"
                       >
@@ -827,9 +951,9 @@ onMounted(async () => {
                       </button>
                       
                       <button
-                        v-if="img.displayId < combinedImages.length"
-                        @click="moveImage(img.displayId, 'down')"
-                        :id="`itbms-image-${img.type}-${img.type === 'original' ? img.fileName : img.id}-down`"
+                        v-if="file.id < activeFiles.length"
+                        @click="moveFile(file.id, 'down')"
+                        :id="`itbms-image-uploaded-${file.id}-down`"
                         class="text-gray-500 hover:text-gray-700 p-1 rounded hover:bg-gray-100 transition-colors"
                         title="เลื่อนลง"
                       >

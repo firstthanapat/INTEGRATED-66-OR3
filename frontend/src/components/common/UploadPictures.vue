@@ -8,16 +8,34 @@ const warningMessage = ref('');
 const MAX_FILES = 4;
 const MAX_FILE_SIZE = 2 * 1024 * 1024; // 2MB in bytes
 
+// Create array of 4 slots (null for empty slots)
+const imageSlots = computed(() => {
+  const slots = new Array(MAX_FILES).fill(null);
+  
+  // Fill slots with files in their original positions (including deleted ones)
+  uploadedFiles.value.forEach((file, index) => {
+    if (index < MAX_FILES) {
+      slots[index] = file; // Keep original position, even if deleted
+    }
+  });
+  
+  return slots;
+});
+
+// Count available slots (null or deleted slots)
+const availableSlots = computed(() => {
+  return imageSlots.value.filter(slot => slot === null || slot.deleted).length;
+});
+
 const handleFileUpload = (event) => {
   const files = Array.from(event.target.files);
   warningMessage.value = '';
   
-  // Check if total files would exceed limit
-  if (uploadedFiles.value.length + files.length > MAX_FILES) {
-    warningMessage.value = 'Maximum 4 pictures are allowed.';
-    // Only take the first files that would fit
-    const remainingSlots = MAX_FILES - uploadedFiles.value.length;
-    files.splice(remainingSlots);
+  // Check if we have enough available slots
+  if (files.length > availableSlots.value) {
+    warningMessage.value = `Only ${availableSlots.value} slot(s) available. Uploading ${availableSlots.value} file(s) only.`;
+    // Only take the files that would fit
+    files.splice(availableSlots.value);
   }
   
   // Validate each file
@@ -37,16 +55,40 @@ const handleFileUpload = (event) => {
   setTimeout(() => {
     console.log('Files selected:', validFiles);
     
-    // Add new files to the list
-    validFiles.forEach((file, index) => {
-      const newId = uploadedFiles.value.length + 1;
-      uploadedFiles.value.push({
-        id: newId,
-        name: file.name,
-        size: `${(file.size / 1024).toFixed(1)} KB`,
-        file: file
-      });
-    });
+    // Find available slots and place files there
+    const slots = imageSlots.value;
+    let fileIndex = 0;
+    
+    for (let i = 0; i < slots.length && fileIndex < validFiles.length; i++) {
+      if (slots[i] === null || slots[i].deleted) {
+        const file = validFiles[fileIndex];
+        
+        // If there's a deleted file in this slot, replace it
+        if (slots[i] && slots[i].deleted) {
+          const existingIndex = uploadedFiles.value.findIndex(f => f.id === slots[i].id);
+          if (existingIndex !== -1) {
+            uploadedFiles.value[existingIndex] = {
+              id: slots[i].id,
+              name: file.name,
+              size: `${(file.size / 1024).toFixed(1)} KB`,
+              file: file,
+              deleted: false
+            };
+          }
+        } else {
+          // Add new file to this slot
+          const newId = uploadedFiles.value.length + 1;
+          uploadedFiles.value.push({
+            id: newId,
+            name: file.name,
+            size: `${(file.size / 1024).toFixed(1)} KB`,
+            file: file,
+            deleted: false
+          });
+        }
+        fileIndex++;
+      }
+    }
     
     isUploading.value = false;
   }, 1000);
@@ -99,14 +141,53 @@ const canUploadMore = computed(() => {
 
 <template>
   <div class="w-full">
-    <!-- Image Placeholders -->
+    <!-- Main image display (first slot) -->
+    <div class="w-full aspect-square bg-gray-100 flex items-center justify-center text-gray-500 border border-gray-200 rounded relative mb-4">
+      <div v-if="imageSlots[0] && !imageSlots[0].deleted" class="w-full h-full">
+        <img 
+          :src="imageSlots[0].file ? URL.createObjectURL(imageSlots[0].file) : ''" 
+          :alt="imageSlots[0].name || 'Thumbnail'"
+          class="w-full h-full object-cover rounded"
+          @error="console.error('Failed to load thumbnail')"
+        />
+        <!-- Delete button overlay -->
+        <button
+          @click="removeFile(imageSlots[0].id)"
+          :id="`itbms-picture-slot1-clear`"
+          class="absolute top-2 right-2 bg-red-500 hover:bg-red-600 text-white rounded-full w-6 h-6 flex items-center justify-center text-xs"
+          title="ลบรูป"
+        >
+          ×
+        </button>
+      </div>
+      <div v-else class="text-gray-500">No Picture</div>
+    </div>
+
+    <!-- Thumbnail grid - show all 4 slots -->
     <div class="grid grid-cols-4 gap-2 mb-4">
       <div 
-        v-for="n in 4" 
-        :key="n" 
-        class="aspect-square bg-gray-100 flex items-center justify-center text-xs text-gray-500 border border-gray-200 rounded"
+        v-for="(slot, index) in imageSlots" 
+        :key="index" 
+        class="aspect-square bg-gray-100 flex items-center justify-center text-xs text-gray-500 border border-gray-200 rounded relative"
       >
-        No Picture
+        <div v-if="slot && !slot.deleted" class="w-full h-full">
+          <img 
+            :src="slot.file ? URL.createObjectURL(slot.file) : ''" 
+            :alt="slot.name || 'Thumbnail'"
+            class="w-full h-full object-cover rounded"
+            @error="console.error('Failed to load thumbnail')"
+          />
+          <!-- Delete button overlay -->
+          <button
+            @click="removeFile(slot.id)"
+            :id="`itbms-picture-slot${index + 1}-clear`"
+            class="absolute top-1 right-1 bg-red-500 hover:bg-red-600 text-white rounded-full w-4 h-4 flex items-center justify-center text-xs"
+            title="ลบรูป"
+          >
+            ×
+          </button>
+        </div>
+        <div v-else class="text-gray-500">No Picture</div>
       </div>
     </div>
 

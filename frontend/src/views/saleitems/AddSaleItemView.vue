@@ -70,6 +70,25 @@ const isUploadSystemReady = computed(() => {
   return uploadedFiles.value !== null && uploadedFiles.value !== undefined;
 });
 
+// Create array of 4 slots (null for empty slots)
+const imageSlots = computed(() => {
+  const slots = new Array(MAX_FILES).fill(null);
+  
+  // Fill slots with files in their original positions (including deleted ones)
+  uploadedFiles.value.forEach((file, index) => {
+    if (index < MAX_FILES) {
+      slots[index] = file; // Keep original position, even if deleted
+    }
+  });
+  
+  return slots;
+});
+
+// Count available slots (null or deleted slots)
+const availableSlots = computed(() => {
+  return imageSlots.value.filter(slot => slot === null || slot.deleted).length;
+});
+
 const createSafeObjectURL = (file) => {
   try {
     if (file && typeof file === 'object' && file.file) {
@@ -87,10 +106,11 @@ const handleFileUpload = (event) => {
     const files = Array.from(event.target.files);
     warningMessage.value = '';
     
-    if (uploadedFiles.value.length + files.length > MAX_FILES) {
-      warningMessage.value = 'Maximum 4 pictures are allowed.';
-      const remainingSlots = MAX_FILES - uploadedFiles.value.length;
-      files.splice(remainingSlots);
+    // Check if we have enough available slots
+    if (files.length > availableSlots.value) {
+      warningMessage.value = `Only ${availableSlots.value} slot(s) available. Uploading ${availableSlots.value} file(s) only.`;
+      // Only take the files that would fit
+      files.splice(availableSlots.value);
     }
     
     const validFiles = files.filter(file => {
@@ -103,16 +123,40 @@ const handleFileUpload = (event) => {
     
     if (validFiles.length === 0) return;
     
-    validFiles.forEach((file, index) => {
-      const newId = uploadedFiles.value.length + 1;
-      const fileInfo = {
-        id: newId,
-        name: file.name,
-        size: `${(file.size / 1024).toFixed(1)} KB`,
-        file: file
-      };
-      uploadedFiles.value.push(fileInfo);
-    });
+    // Find available slots and place files there
+    const slots = imageSlots.value;
+    let fileIndex = 0;
+    
+    for (let i = 0; i < slots.length && fileIndex < validFiles.length; i++) {
+      if (slots[i] === null || slots[i].deleted) {
+        const file = validFiles[fileIndex];
+        
+        // If there's a deleted file in this slot, replace it
+        if (slots[i] && slots[i].deleted) {
+          const existingIndex = uploadedFiles.value.findIndex(f => f.id === slots[i].id);
+          if (existingIndex !== -1) {
+            uploadedFiles.value[existingIndex] = {
+              id: slots[i].id,
+              name: file.name,
+              size: `${(file.size / 1024).toFixed(1)} KB`,
+              file: file,
+              deleted: false
+            };
+          }
+        } else {
+          // Add new file to this slot
+          const newId = uploadedFiles.value.length + 1;
+          uploadedFiles.value.push({
+            id: newId,
+            name: file.name,
+            size: `${(file.size / 1024).toFixed(1)} KB`,
+            file: file,
+            deleted: false
+          });
+        }
+        fileIndex++;
+      }
+    }
     
     event.target.value = '';
   } catch (error) {
@@ -122,15 +166,16 @@ const handleFileUpload = (event) => {
 };
 
 const removeFile = (id) => {
-  uploadedFiles.value = uploadedFiles.value.filter(file => file.id !== id);
-  uploadedFiles.value.forEach((file, index) => {
-    file.id = index + 1;
-  });
+  const fileIndex = uploadedFiles.value.findIndex(file => file.id === id);
+  if (fileIndex !== -1) {
+    // Mark as deleted instead of removing
+    uploadedFiles.value[fileIndex].deleted = true;
+  }
   warningMessage.value = '';
 };
 
 const moveFile = (id, direction) => {
-  const currentIndex = uploadedFiles.value.findIndex(file => file.id === id);
+  const currentIndex = uploadedFiles.value.findIndex(file => file.id === id && !file.deleted);
   if (currentIndex === -1) return;
   
   let newIndex;
@@ -142,36 +187,28 @@ const moveFile = (id, direction) => {
     return;
   }
   
+  // Swap files
   [uploadedFiles.value[currentIndex], uploadedFiles.value[newIndex]] = 
   [uploadedFiles.value[newIndex], uploadedFiles.value[currentIndex]];
-  
-  uploadedFiles.value.forEach((file, index) => {
-    file.id = index + 1;
-  });
 };
 
 const openFileDialog = () => {
   try {
-    if (!uploadedFiles.value) {
-      warningMessage.value = 'Error: File system not initialized. Please refresh the page.';
+    if (availableSlots.value === 0) {
+      warningMessage.value = 'No available slots. Please delete some pictures first.';
       return;
     }
-    
-    if (uploadedFiles.value.length >= MAX_FILES) {
-      warningMessage.value = 'Maximum 4 pictures are allowed.';
-      return;
-    }
-    
-    if (fileInputRef.value) {
-      fileInputRef.value.click();
-    } else {
-      warningMessage.value = 'Error: File input not available. Please refresh the page.';
-    }
+    fileInputRef.value.click();
   } catch (error) {
-    console.error('Error in openFileDialog:', error);
-    warningMessage.value = 'Error opening file dialog. Please refresh the page.';
+    console.error('Error opening file dialog:', error);
+    warningMessage.value = 'Error opening file dialog. Please try again.';
   }
 };
+
+// Get files that are not deleted
+const activeFiles = computed(() => {
+  return uploadedFiles.value.filter(file => !file.deleted);
+});
 
 const fetchBrands = async () => {
   try {
@@ -197,9 +234,9 @@ const handleGoBack = () => {
   }
 };
 
-const addSaleItem = async (payload) => {
+const addSaleItem = async (payload, filesToUpload) => {
   try {
-    const response = await fetcher.saleitems.addSaleItemWithImages(payload, uploadedFiles.value);
+    const response = await fetcher.saleitems.addSaleItemWithImages(payload, filesToUpload);
     if (response && response.id) {
       if (route.query.from === 'list') {
         router.push({ 
@@ -240,7 +277,22 @@ const handleSave = async () => {
       }
     };
 
-    await addSaleItem(payload);
+    // Prepare files for upload - remove deleted files and reorder them
+    const filesToUpload = [];
+    const activeFilesList = activeFiles.value;
+    
+    // Reorder files to remove gaps (files that are not deleted)
+    activeFilesList.forEach((file, index) => {
+      if (!file.deleted) {
+        filesToUpload.push({
+          ...file,
+          // Update the order to be consecutive (1, 2, 3, 4)
+          order: index + 1
+        });
+      }
+    });
+
+    await addSaleItem(payload, filesToUpload);
   } catch (err) {
     error.value = err.message;
     console.error(error.value, err);
@@ -390,27 +442,51 @@ onMounted(async () => {
       <div v-else class="grid grid-cols-3 gap-6">
         <div class="col-span-1">
           <div class="itbms-row">
-            <div class="w-full aspect-square bg-gray-100 flex items-center justify-center text-gray-500 border border-gray-200 rounded">
-              <div v-if="uploadedFiles && uploadedFiles.length > 0 && uploadedFiles[0] && uploadedFiles[0].file" class="w-full h-full">
+            <!-- Main image display (first slot) -->
+            <div class="w-full aspect-square bg-gray-100 flex items-center justify-center text-gray-500 border border-gray-200 rounded relative">
+              <div v-if="imageSlots[0] && !imageSlots[0].deleted" class="w-full h-full">
                 <img 
-                  :src="createSafeObjectURL(uploadedFiles[0])" 
-                  :alt="uploadedFiles[0].name || 'Uploaded image'"
+                  :src="createSafeObjectURL(imageSlots[0])" 
+                  :alt="imageSlots[0].name || 'Uploaded image'"
                   class="w-full h-full object-cover rounded"
                   @error="console.error('Failed to load image')"
                 />
+                <!-- Delete button overlay -->
+                <button
+                  @click="removeFile(imageSlots[0].id)"
+                  :id="`itbms-picture-slot1-clear`"
+                  class="absolute top-2 right-2 bg-red-500 hover:bg-red-600 text-white rounded-full w-6 h-6 flex items-center justify-center text-xs"
+                  title="ลบรูป"
+                >
+                  ×
+                </button>
               </div>
               <div v-else class="text-gray-500">No Picture</div>
             </div>
             
+            <!-- Thumbnail grid - show all 4 slots -->
             <div class="flex justify-center gap-4 mt-4">
-              <div v-for="i in 4" :key="i" class="w-20 h-20 bg-gray-100 flex items-center justify-center text-xs text-gray-500 border border-gray-200 rounded">
-                <div v-if="uploadedFiles && uploadedFiles[i-1] && uploadedFiles[i-1].file" class="w-full h-full">
+              <div 
+                v-for="(slot, index) in imageSlots" 
+                :key="index" 
+                class="w-20 h-20 bg-gray-100 flex items-center justify-center text-xs text-gray-500 border border-gray-200 rounded relative"
+              >
+                <div v-if="slot && !slot.deleted" class="w-full h-full">
                   <img 
-                    :src="createSafeObjectURL(uploadedFiles[i-1])" 
-                    :alt="uploadedFiles[i-1].name || 'Thumbnail'"
+                    :src="createSafeObjectURL(slot)" 
+                    :alt="slot.name || 'Thumbnail'"
                     class="w-full h-full object-cover rounded"
                     @error="console.error('Failed to load thumbnail')"
                   />
+                  <!-- Delete button overlay -->
+                  <button
+                    @click="removeFile(slot.id)"
+                    :id="`itbms-picture-slot${index + 1}-clear`"
+                    class="absolute top-1 right-1 bg-red-500 hover:bg-red-600 text-white rounded-full w-4 h-4 flex items-center justify-center text-xs"
+                    title="ลบรูป"
+                  >
+                    ×
+                  </button>
                 </div>
                 <div v-else class="text-gray-500">No Picture</div>
               </div>
@@ -434,9 +510,9 @@ onMounted(async () => {
                 {{ warningMessage }}
               </div>
 
-              <div v-if="uploadedFiles && uploadedFiles.length > 0" class="max-h-40 overflow-y-auto space-y-2 border border-gray-200 rounded p-2">
+              <div v-if="activeFiles && activeFiles.length > 0" class="max-h-40 overflow-y-auto space-y-2 border border-gray-200 rounded p-2">
                 <div 
-                  v-for="file in uploadedFiles" 
+                  v-for="file in activeFiles" 
                   :key="file.id"
                   :id="`itbms-picture-file${file.id}`"
                   class="flex items-center justify-between bg-gray-100 p-2 rounded border border-gray-200"
@@ -471,7 +547,7 @@ onMounted(async () => {
                     </button>
                     
                     <button
-                      v-if="file.id < uploadedFiles.length"
+                      v-if="file.id < activeFiles.length"
                       @click="moveFile(file.id, 'down')"
                       :id="`itbms-picture-file${file.id}-down`"
                       class="text-gray-500 hover:text-gray-700 p-1 rounded hover:bg-gray-100"
