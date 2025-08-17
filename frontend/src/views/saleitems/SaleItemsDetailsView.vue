@@ -56,6 +56,13 @@ const fetchItemById = async () => {
       notFound.value = true;
     } else {
       item.value = result;
+      
+      // Reset selected image index if it's out of bounds
+      if (result.saleItemImages && result.saleItemImages.length > 0) {
+        if (selectedImageIndex.value >= result.saleItemImages.length) {
+          selectedImageIndex.value = 0;
+        }
+      }
     }
   } catch (err) {
     console.error('Error fetching item:', err);
@@ -182,7 +189,7 @@ const breadcrumbItems = computed(() => [
           <!-- Main Image -->
           <div class="w-full aspect-square bg-gray-100 flex items-center justify-center border border-gray-200 rounded">
             <img 
-              v-if="item.saleItemImages && item.saleItemImages.length > 0" 
+              v-if="item.saleItemImages && item.saleItemImages.length > 0 && selectedImageIndex < item.saleItemImages.length" 
               :src="item.saleItemImages[selectedImageIndex].imageUrl" 
               :alt="item.model" 
               class="w-full h-full object-cover rounded"
@@ -225,6 +232,8 @@ const breadcrumbItems = computed(() => [
               <div class="text-gray-400 text-xs">No Image</div>
             </div>
           </div>
+          
+
         </div>
 
         <div class="itbms-row space-y-4">

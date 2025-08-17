@@ -167,6 +167,44 @@ export default class SaleItemsAPI {
         }
     }
 
+    // New method for updating sale item with images using v2 endpoint
+    async updateSaleItemWithImagesV2(id, saleItemData, imageInfos = null, images = []) {
+        try {
+            const formData = new FormData();
+            
+            // Add sale item data as JSON string
+            formData.append('saleItem', JSON.stringify(saleItemData));
+            
+            // Add image information if provided
+            if (imageInfos && imageInfos.length > 0) {
+                formData.append('imageInfos', JSON.stringify(imageInfos));
+            }
+            
+            // Add files
+            images.forEach((file) => {
+                if (file) {
+                    formData.append('images', file);
+                }
+            });
+
+            const response = await fetch(`${this.baseUrl}/v2/sale-items/${id}`, {
+                method: 'PUT',
+                body: formData
+            });
+            
+            if (!response.ok) {
+                const errorText = await response.text();
+                throw new Error(`Failed to update sale item: ${errorText}`);
+            }
+            
+            const data = await response.json();
+            return data;
+        } catch (error) {
+            console.error('Error updating sale item with images v2:', error);
+            throw error;
+        }
+    }
+
     async deleteSaleItem(id) {
         try {
             const response = await fetch(`${this.baseUrl}/v1/sale-items/${id}`, {

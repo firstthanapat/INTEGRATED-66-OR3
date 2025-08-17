@@ -38,6 +38,248 @@ const errors = ref({
 });
 
 const originalForm = ref(null);
+const originalImages = ref([]);
+
+// Image management
+const uploadedFiles = ref([]);
+const warningMessage = ref([]);
+const fileInputRef = ref(null);
+
+// Combined images for display and reordering
+const combinedImages = ref([]);
+
+// Drag and drop state
+const draggedItem = ref(null);
+const dragOverItem = ref(null);
+
+const MAX_FILES = 4;
+const MAX_FILE_SIZE = 2 * 1024 * 1024; // 2MB in bytes
+
+const isUploadSystemReady = computed(() => {
+  return uploadedFiles.value !== null && uploadedFiles.value !== undefined;
+});
+
+const createSafeObjectURL = (file) => {
+  try {
+    if (file && typeof file === 'object' && file.file) {
+      return URL.createObjectURL(file.file);
+    }
+    return null;
+  } catch (error) {
+    console.error('Error creating object URL:', error);
+    return null;
+  }
+};
+
+const updateCombinedImages = () => {
+  const combined = [];
+  
+  // Add original images
+  originalImages.value.forEach((img, index) => {
+    combined.push({
+      ...img,
+      type: 'original',
+      displayId: index + 1
+    });
+  });
+  
+  // Add new uploaded files
+  uploadedFiles.value.forEach((file, index) => {
+    combined.push({
+      ...file,
+      type: 'uploaded',
+      displayId: combined.length + index + 1
+    });
+  });
+  
+  combinedImages.value = combined;
+};
+
+const handleFileUpload = (event) => {
+  try {
+    const files = Array.from(event.target.files);
+    warningMessage.value = '';
+    
+    const currentTotalFiles = combinedImages.value.length;
+    if (currentTotalFiles + files.length > MAX_FILES) {
+      warningMessage.value = 'Maximum 4 pictures are allowed.';
+      const remainingSlots = MAX_FILES - currentTotalFiles;
+      files.splice(remainingSlots);
+    }
+    
+    const validFiles = files.filter(file => {
+      if (file.size > MAX_FILE_SIZE) {
+        warningMessage.value = `File "${file.name}" exceeds 2MB limit.`;
+        return false;
+      }
+      return true;
+    });
+    
+    if (validFiles.length === 0) return;
+    
+    validFiles.forEach((file, index) => {
+      const newId = uploadedFiles.value.length + 1;
+      const fileInfo = {
+        id: newId,
+        name: file.name,
+        size: `${(file.size / 1024).toFixed(1)} KB`,
+        file: file,
+        status: 'NEW'
+      };
+      uploadedFiles.value.push(fileInfo);
+    });
+    
+    updateCombinedImages();
+    event.target.value = '';
+  } catch (error) {
+    console.error('Error in handleFileUpload:', error);
+    warningMessage.value = 'Error uploading files. Please try again.';
+  }
+};
+
+const removeFile = (id) => {
+  uploadedFiles.value = uploadedFiles.value.filter(file => file.id !== id);
+  uploadedFiles.value.forEach((file, index) => {
+    file.id = index + 1;
+  });
+  updateCombinedImages();
+  warningMessage.value = '';
+};
+
+const removeOriginalImage = (fileName) => {
+  originalImages.value = originalImages.value.filter(img => img.fileName !== fileName);
+  updateCombinedImages();
+  warningMessage.value = '';
+};
+
+const moveImage = (displayId, direction) => {
+  const currentIndex = combinedImages.value.findIndex(img => img.displayId === displayId);
+  if (currentIndex === -1) return;
+  
+  let newIndex;
+  if (direction === 'up' && currentIndex > 0) {
+    newIndex = currentIndex - 1;
+  } else if (direction === 'down' && currentIndex < combinedImages.value.length - 1) {
+    newIndex = currentIndex + 1;
+  } else {
+    return;
+  }
+  
+  // Swap items
+  [combinedImages.value[currentIndex], combinedImages.value[newIndex]] = 
+  [combinedImages.value[newIndex], combinedImages.value[currentIndex]];
+  
+  // Update display IDs
+  combinedImages.value.forEach((img, index) => {
+    img.displayId = index + 1;
+  });
+  
+  // Update original arrays based on combined order
+  updateOriginalArraysFromCombined();
+  
+  // Force reactivity update
+  combinedImages.value = [...combinedImages.value];
+};
+
+const updateOriginalArraysFromCombined = () => {
+  const originalImages = [];
+  const uploadedFiles = [];
+  
+  combinedImages.value.forEach((img, index) => {
+    if (img.type === 'original') {
+      originalImages.push({
+        ...img,
+        sortOrder: index + 1,
+        displayId: index + 1
+      });
+    } else if (img.type === 'uploaded') {
+      uploadedFiles.push({
+        ...img,
+        id: uploadedFiles.length + 1,
+        displayId: index + 1
+      });
+    }
+  });
+  
+  // Update the original arrays
+  originalImages.value = originalImages;
+  uploadedFiles.value = uploadedFiles;
+};
+
+// Drag and drop functions
+const handleDragStart = (event, item) => {
+  draggedItem.value = item;
+  event.dataTransfer.effectAllowed = 'move';
+  event.target.style.opacity = '0.5';
+};
+
+const handleDragEnd = (event) => {
+  event.target.style.opacity = '1';
+  draggedItem.value = null;
+  dragOverItem.value = null;
+};
+
+const handleDragOver = (event, item) => {
+  event.preventDefault();
+  event.dataTransfer.dropEffect = 'move';
+  
+  if (draggedItem.value !== item) {
+    dragOverItem.value = item;
+  }
+};
+
+const handleDrop = (event, targetItem) => {
+  event.preventDefault();
+  
+  if (!draggedItem.value || draggedItem.value === targetItem) return;
+  
+  const draggedIndex = combinedImages.value.findIndex(img => img.displayId === draggedItem.value.displayId);
+  const targetIndex = combinedImages.value.findIndex(img => img.displayId === targetItem.displayId);
+  
+  if (draggedIndex !== -1 && targetIndex !== -1 && draggedIndex !== targetIndex) {
+    // Move the dragged item to target position
+    const [draggedImage] = combinedImages.value.splice(draggedIndex, 1);
+    combinedImages.value.splice(targetIndex, 0, draggedImage);
+    
+    // Update display IDs
+    combinedImages.value.forEach((img, index) => {
+      img.displayId = index + 1;
+    });
+    
+    // Update original arrays based on combined order
+    updateOriginalArraysFromCombined();
+    
+    // Force reactivity update
+    combinedImages.value = [...combinedImages.value];
+  }
+  
+  // Clear drag state
+  dragOverItem.value = null;
+};
+
+const openFileDialog = () => {
+  try {
+    if (!uploadedFiles.value) {
+      warningMessage.value = 'Error: File system not initialized. Please refresh the page.';
+      return;
+    }
+    
+    const currentTotalFiles = combinedImages.value.length;
+    if (currentTotalFiles >= MAX_FILES) {
+      warningMessage.value = 'Maximum 4 pictures are allowed.';
+      return;
+    }
+    
+    if (fileInputRef.value) {
+      fileInputRef.value.click();
+    } else {
+      warningMessage.value = 'Error: File input not available. Please refresh the page.';
+    }
+  } catch (error) {
+    console.error('Error in openFileDialog:', error);
+    warningMessage.value = 'Error opening file dialog. Please refresh the page.';
+  }
+};
 
 const isFormValid = computed(() => {
   return form.value.brand && 
@@ -69,7 +311,19 @@ const isFormChanged = computed(() => {
   // Check if form data has been modified
   const formDataChanged = JSON.stringify(current) !== JSON.stringify(original);
   
-  return formDataChanged;
+  // Check if images have been modified (including reordering, adding, or removing)
+  const imagesChanged = uploadedFiles.value.length > 0 || 
+                       originalImages.value.length !== (originalForm.value._originalImagesCount || 0) ||
+                       combinedImages.value.some((img, index) => {
+                         if (img.type === 'original') {
+                           // Check if original image order has changed
+                           const originalIndex = originalForm.value._originalImagesOrder?.indexOf(img.fileName) || index;
+                           return originalIndex !== index;
+                         }
+                         return false;
+                       });
+  
+  return formDataChanged || imagesChanged;
 });
 
 const fetchBrands = async () => {
@@ -98,7 +352,7 @@ const fetchSaleItem = async () => {
       await fetchBrands();
     }
     
-    const data = await fetcher.saleitems.getSaleItemById(route.params.id);
+    const data = await fetcher.saleitems.getSaleItemByIdV2(route.params.id);
     if (!data) {
       throw new Error('Item not found');
     }
@@ -126,6 +380,27 @@ const fetchSaleItem = async () => {
       quantity: data.quantity ? data.quantity.toString() : '',
     };
     originalForm.value = { ...form.value };
+
+    // Load existing images
+    if (data.saleItemImages && data.saleItemImages.length > 0) {
+      originalImages.value = data.saleItemImages.map((img, index) => ({
+        fileName: img.fileName,
+        imageUrl: img.imageUrl,
+        sortOrder: img.sortOrder || index + 1,
+        status: 'ONLINE'
+      }));
+      
+      // Store original image count and order for change detection
+      originalForm.value._originalImagesCount = originalImages.value.length;
+      originalForm.value._originalImagesOrder = originalImages.value.map(img => img.fileName);
+    } else {
+      originalImages.value = [];
+      originalForm.value._originalImagesCount = 0;
+      originalForm.value._originalImagesOrder = [];
+    }
+    
+    // Initialize combined images
+    updateCombinedImages();
   } catch (err) {
     console.error('Error fetching sale item:', err);
     error.value = 'Failed to load sale item. Please try again.';
@@ -147,10 +422,16 @@ const goToSaleItemDetails = () => {
   router.push({ name: 'sale-item-details', params: { id: route.params.id } });
 };
 
-const updateSaleItem = async (id, payload) => {
+const updateSaleItem = async (id, payload, imageInfos = null, images = []) => {
   try {
-    // For now, use the regular update method since file uploads in updates are not implemented yet
-    await fetcher.saleitems.updateSaleItem(id, payload);
+    if (imageInfos || images.length > 0) {
+      // Use v2 endpoint for image updates
+      await fetcher.saleitems.updateSaleItemWithImagesV2(id, payload, imageInfos, images);
+    } else {
+      // Use v1 endpoint for data-only updates
+      await fetcher.saleitems.updateSaleItem(id, payload);
+    }
+    
     // เช็คว่ามี query from=list มาจากหน้า list หรือไม่
     if (route.query.from === 'list') {
       router.push({ 
@@ -189,7 +470,24 @@ const handleSave = async () => {
       }
     };
 
-    await updateSaleItem(route.params.id, payload);
+    // Prepare image information based on combined order
+    let imageInfos = null;
+    let images = [];
+
+    if (combinedImages.value.length > 0) {
+      imageInfos = combinedImages.value.map((img, index) => ({
+        fileName: img.type === 'original' ? img.fileName : img.name,
+        order: index + 1,
+        status: img.type === 'original' ? 'ONLINE' : 'NEW'
+      }));
+      
+      // Only include actual file objects for new images
+      images = combinedImages.value
+        .filter(img => img.type === 'uploaded')
+        .map(img => img.file);
+    }
+
+    await updateSaleItem(route.params.id, payload, imageInfos, images);
     
   } catch (err) {
     error.value = err.message;
@@ -311,6 +609,14 @@ const breadcrumbItems = computed(() => {
 
 onMounted(async () => {
   try {
+    if (!uploadedFiles.value) {
+      uploadedFiles.value = [];
+    }
+    if (!originalImages.value) {
+      originalImages.value = [];
+    }
+    warningMessage.value = '';
+    
     if (!brands.value) brands.value = [];
     if (!loading.value) loading.value = false;
     if (!error.value) error.value = null;
@@ -331,20 +637,206 @@ onMounted(async () => {
 
       <div v-if="error" class="text-red-500 text-center mb-4 itbms-message">{{ error }}</div>
 
-      <div class="grid grid-cols-3 gap-6">
+      <div v-if="!isUploadSystemReady" class="text-red-500 text-center mb-4">
+        Error: Component not properly initialized. Please refresh the page.
+      </div>
+
+      <div v-else class="grid grid-cols-3 gap-6">
         <div class="col-span-1">
-          <div class="itbms-row">
-            <div class="w-full aspect-square bg-gray-100 flex items-center justify-center text-gray-500 border border-gray-200 rounded">
-              <div class="text-gray-500">No Picture</div>
-            </div>
+            <div class="itbms-row">
+              <div class="w-full aspect-square bg-gray-100 flex items-center justify-center text-gray-500 border border-gray-200 rounded">
+                <div v-if="combinedImages && combinedImages.length > 0 && combinedImages[0]" class="w-full h-full">
+                  <img 
+                    v-if="combinedImages[0].type === 'original'"
+                    :src="combinedImages[0].imageUrl" 
+                    :alt="combinedImages[0].fileName || 'Main image'"
+                    class="w-full h-full object-cover rounded"
+                    @error="console.error('Failed to load main image')"
+                  />
+                  <img 
+                    v-else-if="combinedImages[0].type === 'uploaded' && combinedImages[0].file"
+                    :src="createSafeObjectURL(combinedImages[0])" 
+                    :alt="combinedImages[0].name || 'Main image'"
+                    class="w-full h-full object-cover rounded"
+                    @error="console.error('Failed to load main image')"
+                  />
+                </div>
+                <div v-else class="text-gray-500">No Picture</div>
+              </div>
             
             <div class="flex justify-center gap-4 mt-4">
-              <div v-for="i in 4" :key="i" class="w-20 h-20 bg-gray-100 flex items-center justify-center text-xs text-gray-500 border border-gray-200 rounded">
-                <div class="text-gray-500">No Picture</div>
+              <div v-for="i in 4" :key="i" class="w-20 h-20 bg-gray-100 flex items-center justify-center text-xs text-gray-500 border border-gray-200 rounded relative">
+                <div v-if="combinedImages && combinedImages[i-1]" class="w-full h-full">
+                  <img 
+                    v-if="combinedImages[i-1].type === 'original'"
+                    :src="combinedImages[i-1].imageUrl" 
+                    :alt="combinedImages[i-1].fileName || 'Thumbnail'"
+                    class="w-full h-full object-cover rounded"
+                    @error="console.error('Failed to load thumbnail')"
+                  />
+                  <img 
+                    v-else-if="combinedImages[i-1].type === 'uploaded' && combinedImages[i-1].file"
+                    :src="createSafeObjectURL(combinedImages[i-1])" 
+                    :alt="combinedImages[i-1].name || 'Thumbnail'"
+                    class="w-full h-full object-cover rounded"
+                    @error="console.error('Failed to load thumbnail')"
+                  />
+                  <!-- Position indicator -->
+                  <div class="absolute top-1 left-1 bg-blue-500 text-white text-xs px-1 py-0.5 rounded-full">
+                    {{ i }}
+                  </div>
+                  <!-- New indicator for uploaded images -->
+                  <div v-if="combinedImages[i-1].type === 'uploaded'" class="absolute top-1 right-1 bg-green-500 text-white text-xs px-1 py-0.5 rounded-full">
+                    ใหม่
+                  </div>
+                </div>
+                <div v-else class="text-gray-500">No Picture</div>
+              </div>
+            </div>
+            
+            <div class="mt-4">
+              <button
+                @click="openFileDialog"
+                id="itbms-upload-button"
+                class="w-full bg-orange-500 hover:bg-orange-600 text-white font-medium py-2 px-4 rounded-lg transition-colors flex items-center justify-center"
+              >
+                <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m3-3v12" />
+                </svg>
+                Upload Pictures
+              </button>
+            </div>
+            
+            <div class="mt-4">
+              <div v-if="warningMessage && warningMessage.length > 0" class="mb-4 p-2 bg-yellow-100 border border-yellow-400 text-yellow-700 rounded text-sm">
+                {{ warningMessage }}
+              </div>
+
+              <!-- Combined Images List -->
+              <div v-if="combinedImages && combinedImages.length > 0" class="mb-4">
+                <h4 class="text-sm font-medium text-gray-700 mb-2 flex items-center">
+                  <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                  </svg>
+                  รูปภาพทั้งหมด ({{ combinedImages.length }}/4) - ลากเพื่อเรียงลำดับ
+                </h4>
+                <div class="max-h-48 overflow-y-auto space-y-2 border border-gray-200 rounded p-2 bg-gray-50">
+                  <div 
+                    v-for="img in combinedImages" 
+                    :key="`${img.type}-${img.type === 'original' ? img.fileName : img.id}`"
+                    :id="`itbms-image-${img.type}-${img.type === 'original' ? img.fileName : img.id}`"
+                    class="flex items-center justify-between p-3 rounded border cursor-move transition-all duration-200 bg-white shadow-sm"
+                    :class="{
+                      'opacity-50': draggedItem?.displayId === img.displayId,
+                      'border-green-400 bg-green-50 shadow-md': dragOverItem?.displayId === img.displayId && draggedItem?.displayId !== img.displayId,
+                      'border-gray-300 hover:border-gray-400': draggedItem?.displayId !== img.displayId && dragOverItem?.displayId !== img.displayId
+                    }"
+                    draggable="true"
+                    @dragstart="handleDragStart($event, img)"
+                    @dragend="handleDragEnd"
+                    @dragover="handleDragOver($event, img)"
+                    @drop="handleDrop($event, img)"
+                  >
+                    <div class="flex items-center flex-1 min-w-0">
+                      <!-- Thumbnail -->
+                      <div class="w-12 h-12 mr-3 flex-shrink-0">
+                        <img 
+                          v-if="img.type === 'original'"
+                          :src="img.imageUrl" 
+                          :alt="img.fileName"
+                          class="w-full h-full object-cover rounded border"
+                          @error="console.error('Failed to load thumbnail')"
+                        />
+                        <img 
+                          v-else-if="img.file"
+                          :src="createSafeObjectURL(img)" 
+                          :alt="img.name"
+                          class="w-full h-full object-cover rounded border"
+                          @error="console.error('Failed to load thumbnail')"
+                        />
+                        <div v-else class="w-full h-full bg-gray-200 rounded border flex items-center justify-center">
+                          <svg class="w-6 h-6 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                          </svg>
+                        </div>
+                      </div>
+                      
+                      <!-- File info -->
+                      <div class="flex-1 min-w-0">
+                        <div class="text-sm font-medium text-gray-700 truncate">
+                          {{ img.type === 'original' ? img.fileName : img.name || 'Unknown file' }}
+                        </div>
+                        <div class="text-xs text-gray-500 flex items-center">
+                          <!-- <span class="bg-blue-100 text-blue-800 px-2 py-1 rounded-full text-xs mr-2">
+                            ตำแหน่งที่ {{ img.displayId }}
+                          </span> -->
+                          <span v-if="img.type === 'uploaded'" class="bg-green-100 text-green-800 px-2 py-1 rounded-full text-xs">
+                            ใหม่
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                    
+                    <!-- Drag handle -->
+                    <div class="ml-2 text-gray-400 cursor-move p-1 hover:bg-gray-100 rounded">
+                      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8h16M4 16h16" />
+                      </svg>
+                    </div>
+                    
+                    <!-- Delete button -->
+                    <button
+                      @click="img.type === 'original' ? removeOriginalImage(img.fileName) : removeFile(img.id)"
+                      :id="`itbms-image-${img.type}-${img.type === 'original' ? img.fileName : img.id}-clear`"
+                      class="ml-2 text-red-500 hover:text-red-700 p-1 rounded-full hover:bg-red-100 transition-colors"
+                      title="ลบรูปภาพ"
+                    >
+                      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                      </svg>
+                    </button>
+                    
+                    <!-- Move buttons -->
+                    <div class="flex ml-2 space-x-1">
+                      <button
+                        v-if="img.displayId > 1"
+                        @click="moveImage(img.displayId, 'up')"
+                        :id="`itbms-image-${img.type}-${img.type === 'original' ? img.fileName : img.id}-up`"
+                        class="text-gray-500 hover:text-gray-700 p-1 rounded hover:bg-gray-100 transition-colors"
+                        title="เลื่อนขึ้น"
+                      >
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15l7-7 7 7" />
+                        </svg>
+                      </button>
+                      
+                      <button
+                        v-if="img.displayId < combinedImages.length"
+                        @click="moveImage(img.displayId, 'down')"
+                        :id="`itbms-image-${img.type}-${img.type === 'original' ? img.fileName : img.id}-down`"
+                        class="text-gray-500 hover:text-gray-700 p-1 rounded hover:bg-gray-100 transition-colors"
+                        title="เลื่อนลง"
+                      >
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                        </svg>
+                      </button>
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
         </div>
+
+        <input
+          ref="fileInputRef"
+          type="file"
+          multiple
+          accept="image/*"
+          @change="handleFileUpload"
+          class="hidden"
+        />
 
         <form class="col-span-2 grid grid-cols-2 gap-4" @submit.prevent="handleSave">
           <div>

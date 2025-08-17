@@ -256,6 +256,24 @@ public class SaleitemService {
                 .map(item -> {
                     SaleItemDetailDTO dto = modelMapper.map(item, SaleItemDetailDTO.class);
                     dto.setBrandName(item.getBrand().getName());
+                    
+                    // Map images to saleItemImages
+                    List<ImageDisplayDTO> imageDTOs = (item.getImages() != null && !item.getImages().isEmpty())
+                        ? item.getImages().stream()
+                            .filter(img -> img.getFileName() != null)
+                            .sorted((img1, img2) -> {
+                                Integer order1 = img1.getSortOrder() != null ? img1.getSortOrder() : 1;
+                                Integer order2 = img2.getSortOrder() != null ? img2.getSortOrder() : 1;
+                                return order1.compareTo(order2);
+                            })
+                            .map(img -> new ImageDisplayDTO(
+                                img.getFileName(),
+                                img.getSortOrder() != null ? img.getSortOrder() : 1,
+                                img.getImageUrl()))
+                            .collect(Collectors.toList())
+                        : new java.util.ArrayList<>();
+                    dto.setSaleItemImages(imageDTOs);
+                    
                     return dto;
                 })
                 .collect(Collectors.toList());
@@ -286,6 +304,11 @@ public class SaleitemService {
     List<ImageDisplayDTO> imageDTOs = (saleitem.getImages() != null && !saleitem.getImages().isEmpty())
         ? saleitem.getImages().stream()
             .filter(img -> img.getFileName() != null)
+            .sorted((img1, img2) -> {
+                Integer order1 = img1.getSortOrder() != null ? img1.getSortOrder() : 1;
+                Integer order2 = img2.getSortOrder() != null ? img2.getSortOrder() : 1;
+                return order1.compareTo(order2);
+            })
             .map(img -> new ImageDisplayDTO(
                 img.getFileName(),
                 img.getSortOrder() != null ? img.getSortOrder() : 1,
