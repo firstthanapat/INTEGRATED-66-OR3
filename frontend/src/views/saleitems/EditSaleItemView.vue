@@ -48,6 +48,9 @@ const fileInputRef = ref(null);
 // Combined images for display and reordering
 const combinedImages = ref([]);
 
+// Track deleted original images
+const deletedOriginalImages = ref([]);
+
 // Drag and drop state
 const draggedItem = ref(null);
 const dragOverItem = ref(null);
@@ -74,13 +77,15 @@ const createSafeObjectURL = (file) => {
 const updateCombinedImages = () => {
   const combined = [];
   
-  // Add original images
+  // Add original images (excluding deleted ones)
   originalImages.value.forEach((img, index) => {
-    combined.push({
-      ...img,
-      type: 'original',
-      displayId: index + 1
-    });
+    if (!deletedOriginalImages.value.includes(img.fileName)) {
+      combined.push({
+        ...img,
+        type: 'original',
+        displayId: combined.length + 1
+      });
+    }
   });
   
   // Add new uploaded files
@@ -88,7 +93,7 @@ const updateCombinedImages = () => {
     combined.push({
       ...file,
       type: 'uploaded',
-      displayId: combined.length + index + 1
+      displayId: combined.length + 1
     });
   });
   
@@ -147,7 +152,15 @@ const removeFile = (id) => {
 };
 
 const removeOriginalImage = (fileName) => {
-  originalImages.value = originalImages.value.filter(img => img.fileName !== fileName);
+  // Add to deleted images list
+  deletedOriginalImages.value.push(fileName);
+  updateCombinedImages();
+  warningMessage.value = '';
+};
+
+const restoreOriginalImage = (fileName) => {
+  // Remove from deleted images list
+  deletedOriginalImages.value = deletedOriginalImages.value.filter(name => name !== fileName);
   updateCombinedImages();
   warningMessage.value = '';
 };
@@ -311,9 +324,9 @@ const isFormChanged = computed(() => {
   // Check if form data has been modified
   const formDataChanged = JSON.stringify(current) !== JSON.stringify(original);
   
-  // Check if images have been modified (including reordering, adding, or removing)
+  // Check if images have been modified (including reordering, adding, removing)
   const imagesChanged = uploadedFiles.value.length > 0 || 
-                       originalImages.value.length !== (originalForm.value._originalImagesCount || 0) ||
+                       deletedOriginalImages.value.length > 0 ||
                        combinedImages.value.some((img, index) => {
                          if (img.type === 'original') {
                            // Check if original image order has changed
@@ -399,6 +412,9 @@ const fetchSaleItem = async () => {
       originalForm.value._originalImagesOrder = [];
     }
     
+    // Initialize deleted images list
+    deletedOriginalImages.value = [];
+    
     // Initialize combined images
     updateCombinedImages();
   } catch (err) {
@@ -474,17 +490,39 @@ const handleSave = async () => {
     let imageInfos = null;
     let images = [];
 
-    if (combinedImages.value.length > 0) {
-      imageInfos = combinedImages.value.map((img, index) => ({
-        fileName: img.type === 'original' ? img.fileName : img.name,
-        order: index + 1,
-        status: img.type === 'original' ? 'ONLINE' : 'NEW'
-      }));
+    if (combinedImages.value.length > 0 || deletedOriginalImages.value.length > 0) {
+      imageInfos = [];
       
-      // Only include actual file objects for new images
-      images = combinedImages.value
-        .filter(img => img.type === 'uploaded')
-        .map(img => img.file);
+      // Add images that are still present (either original or new)
+      combinedImages.value.forEach((img, index) => {
+        if (img.type === 'original') {
+          imageInfos.push({
+            fileName: img.fileName,
+            order: index + 1,
+            status: 'ONLINE'
+          });
+        } else if (img.type === 'uploaded') {
+          imageInfos.push({
+            fileName: img.name,
+            order: index + 1,
+            status: 'NEW'
+          });
+          
+          // Add file to images array
+          if (img.file) {
+            images.push(img.file);
+          }
+        }
+      });
+      
+      // Add deleted original images with DELETE status
+      deletedOriginalImages.value.forEach(fileName => {
+        imageInfos.push({
+          fileName: fileName,
+          order: null,
+          status: 'DELETE'
+        });
+      });
     }
 
     await updateSaleItem(route.params.id, payload, imageInfos, images);
@@ -681,14 +719,6 @@ onMounted(async () => {
                     class="w-full h-full object-cover rounded"
                     @error="console.error('Failed to load thumbnail')"
                   />
-                  <!-- Position indicator -->
-                  <div class="absolute top-1 left-1 bg-blue-500 text-white text-xs px-1 py-0.5 rounded-full">
-                    {{ i }}
-                  </div>
-                  <!-- New indicator for uploaded images -->
-                  <div v-if="combinedImages[i-1].type === 'uploaded'" class="absolute top-1 right-1 bg-green-500 text-white text-xs px-1 py-0.5 rounded-full">
-                    ใหม่
-                  </div>
                 </div>
                 <div v-else class="text-gray-500">No Picture</div>
               </div>
@@ -714,12 +744,6 @@ onMounted(async () => {
 
               <!-- Combined Images List -->
               <div v-if="combinedImages && combinedImages.length > 0" class="mb-4">
-                <h4 class="text-sm font-medium text-gray-700 mb-2 flex items-center">
-                  <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                  </svg>
-                  รูปภาพทั้งหมด ({{ combinedImages.length }}/4) - ลากเพื่อเรียงลำดับ
-                </h4>
                 <div class="max-h-48 overflow-y-auto space-y-2 border border-gray-200 rounded p-2 bg-gray-50">
                   <div 
                     v-for="img in combinedImages" 
@@ -765,14 +789,6 @@ onMounted(async () => {
                       <div class="flex-1 min-w-0">
                         <div class="text-sm font-medium text-gray-700 truncate">
                           {{ img.type === 'original' ? img.fileName : img.name || 'Unknown file' }}
-                        </div>
-                        <div class="text-xs text-gray-500 flex items-center">
-                          <!-- <span class="bg-blue-100 text-blue-800 px-2 py-1 rounded-full text-xs mr-2">
-                            ตำแหน่งที่ {{ img.displayId }}
-                          </span> -->
-                          <span v-if="img.type === 'uploaded'" class="bg-green-100 text-green-800 px-2 py-1 rounded-full text-xs">
-                            ใหม่
-                          </span>
                         </div>
                       </div>
                     </div>
