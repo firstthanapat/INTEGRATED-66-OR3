@@ -13,6 +13,7 @@ const emit = defineEmits(['update:selectedPriceRanges']);
 const showPriceDropdown = ref(false);
 const customMinPrice = ref('');
 const customMaxPrice = ref('');
+const priceValidationError = ref('');
 
 // Predefined price ranges
 const PREDEFINED_RANGES = [
@@ -23,6 +24,26 @@ const PREDEFINED_RANGES = [
   { label: '30,001 - 40,000 Baht', min: 30001, max: 40000 },
   { label: '40,001 - 50,000 Baht', min: 40001, max: 50000 }
 ];
+
+const validateCustomPriceRange = () => {
+  const hasMin = customMinPrice.value && String(customMinPrice.value).trim() !== '';
+  const hasMax = customMaxPrice.value && String(customMaxPrice.value).trim() !== '';
+  
+  if (hasMax && !hasMin) {
+    priceValidationError.value = 'Please specify minimum price when maximum price is provided.';
+    return false;
+  }
+  
+  priceValidationError.value = '';
+  return true;
+};
+
+// Disable Apply when only max provided (min-only or both values are allowed)
+const isApplyDisabled = computed(() => {
+  const hasMin = customMinPrice.value && String(customMinPrice.value).trim() !== '';
+  const hasMax = customMaxPrice.value && String(customMaxPrice.value).trim() !== '';
+  return hasMax && !hasMin;
+});
 
 const addPriceRange = (range) => {
   if (!range) return;
@@ -37,6 +58,14 @@ const removePriceRange = () => {
 };
 
 const addCustomPriceRange = () => {
+  // Clear previous validation error
+  priceValidationError.value = '';
+  
+  // Validate before proceeding
+  if (!validateCustomPriceRange()) {
+    return;
+  }
+  
   const min = customMinPrice.value ? parseInt(customMinPrice.value) : null;
   const max = customMaxPrice.value ? parseInt(customMaxPrice.value) : null;
   
@@ -63,6 +92,8 @@ const addCustomPriceRange = () => {
 
 const openPriceDropdown = () => {
   showPriceDropdown.value = true;
+  // Clear validation error when opening dropdown
+  priceValidationError.value = '';
 };
 
 function handleClickOutside(event) {
@@ -72,6 +103,8 @@ function handleClickOutside(event) {
     !event.target.closest('.itbms-price-filter-button')
   ) {
     showPriceDropdown.value = false;
+    // Clear validation error when closing dropdown
+    priceValidationError.value = '';
   }
 }
 
@@ -141,6 +174,10 @@ onUnmounted(() => {
         <!-- Custom Price Range -->
         <div class="p-4 bg-gray-50">
           
+          <!-- Validation Error Display -->
+          <div v-if="priceValidationError" class="mb-3 p-3 bg-red-50 border border-red-200 rounded-lg">
+            <p class="text-red-600 text-sm font-medium">{{ priceValidationError }}</p>
+          </div>
           
           <div class="space-y-3">
             <div class="flex items-center gap-3">
@@ -151,6 +188,7 @@ onUnmounted(() => {
                   placeholder="Min"
                   class="itbms-price-item-min w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200"
                   min="0"
+                  @input="validateCustomPriceRange"
                 />
               </div>
               <div class="flex-1">
@@ -160,12 +198,16 @@ onUnmounted(() => {
                   placeholder="Max"
                   class="itbms-price-item-max w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200"
                   min="0"
+                  @input="validateCustomPriceRange"
                 />
               </div>
             </div>
             <button 
               @click.stop="addCustomPriceRange"
               class="w-full bg-gradient-to-r from-blue-500 to-blue-600 text-white py-2 px-4 rounded-lg text-sm font-medium hover:from-blue-600 hover:to-blue-700 transition-all duration-200 shadow-sm hover:shadow-md"
+              :class="{ 'opacity-50 cursor-not-allowed hover:from-blue-500 hover:to-blue-600': isApplyDisabled }"
+              :disabled="isApplyDisabled"
+              aria-disabled="isApplyDisabled"
             >
               Apply
             </button>
