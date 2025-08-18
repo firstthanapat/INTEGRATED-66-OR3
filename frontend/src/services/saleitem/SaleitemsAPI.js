@@ -274,4 +274,33 @@ export default class SaleItemsAPI {
     }
 
     // Removed: FE will compute distinct storage sizes from list endpoint
+
+    async getStorageSizes() {
+        try {
+            // Fetch all sale items to extract unique storage sizes
+            const response = await fetch(`${this.baseUrl}/v1/sale-items/list`);
+            if (!response.ok) {
+                throw new Error('Failed to fetch sale items for storage sizes');
+            }
+            const data = await response.json();
+            
+            // Extract unique storage sizes and format them
+            const storageSizes = new Set();
+            data.forEach(item => {
+                if (item.storageGb !== null && item.storageGb !== undefined) {
+                    storageSizes.add(`${item.storageGb}Gb`);
+                }
+            });
+            
+            // Convert to array and sort
+            return Array.from(storageSizes).sort((a, b) => {
+                const aNum = parseInt(a);
+                const bNum = parseInt(b);
+                return aNum - bNum;
+            });
+        } catch (error) {
+            console.error('Error fetching storage sizes:', error);
+            throw error;
+        }
+    }
 }
