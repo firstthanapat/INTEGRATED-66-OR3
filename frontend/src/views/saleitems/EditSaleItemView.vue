@@ -73,19 +73,16 @@ const imageSlots = computed(() => {
     }
   });
 
-  // Place uploaded (active) files into the earliest available (null or deleted) slots
-  const activeUploads = uploadedFiles.value.filter(f => !f.deleted);
-  let uploadPtr = 0;
-  for (let i = 0; i < MAX_FILES && uploadPtr < activeUploads.length; i++) {
-    if (slots[i] === null || slots[i]?.deleted) {
-      const file = activeUploads[uploadPtr++];
-      slots[i] = {
+  // Place uploaded files in their assigned slotIndex
+  uploadedFiles.value.forEach(file => {
+    if (file.slotIndex !== undefined && file.slotIndex < MAX_FILES) {
+      slots[file.slotIndex] = {
         ...file,
         type: 'uploaded',
-        deleted: false
+        deleted: !!file.deleted
       };
     }
-  }
+  });
 
   return slots;
 });
@@ -129,6 +126,13 @@ const handleFileUpload = (event) => {
       files.splice(availableSlots.value);
     }
 
+    // Find available slot indexes
+    const slots = imageSlots.value;
+    let slotIndexes = [];
+    for (let i = 0; i < MAX_FILES; i++) {
+      if (!slots[i] || slots[i].deleted) slotIndexes.push(i);
+    }
+
     const validFiles = files.filter(file => {
       if (file.size > MAX_FILE_SIZE) {
         warningMessage.value = `File "${file.name}" exceeds 2MB limit.`;
@@ -138,18 +142,19 @@ const handleFileUpload = (event) => {
     });
     if (validFiles.length === 0) return;
 
-    // Just append uploads; imageSlots will place them into available slots (null or deleted originals)
-    for (const file of validFiles) {
-      const newId = (uploadedFiles.value.at(-1)?.id || 0) + 1;
+    // Assign each file to a slot index
+    validFiles.forEach((file, idx) => {
+      const slotIndex = slotIndexes[idx];
       uploadedFiles.value.push({
-        id: newId,
+        id: (uploadedFiles.value.at(-1)?.id || 0) + 1,
         name: file.name,
         size: `${(file.size / 1024).toFixed(1)} KB`,
         file: file,
         status: 'NEW',
-        deleted: false
+        deleted: false,
+        slotIndex // <-- remember which slot this file is in
       });
-    }
+    });
 
     event.target.value = '';
     updateCombinedImages();
