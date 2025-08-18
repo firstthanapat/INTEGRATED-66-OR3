@@ -175,21 +175,46 @@ const removeFile = (id) => {
 };
 
 const moveFile = (id, direction) => {
-  const currentIndex = uploadedFiles.value.findIndex(file => file.id === id && !file.deleted);
-  if (currentIndex === -1) return;
+  // Find the file in the slots to get its current position
+  const currentSlotIndex = imageSlots.value.findIndex(slot => slot && slot.id === id && !slot.deleted);
+  if (currentSlotIndex === -1) return;
   
-  let newIndex;
-  if (direction === 'up' && currentIndex > 0) {
-    newIndex = currentIndex - 1;
-  } else if (direction === 'down' && currentIndex < uploadedFiles.value.length - 1) {
-    newIndex = currentIndex + 1;
+  let newSlotIndex;
+  if (direction === 'up' && currentSlotIndex > 0) {
+    newSlotIndex = currentSlotIndex - 1;
+  } else if (direction === 'down' && currentSlotIndex < MAX_FILES - 1) {
+    newSlotIndex = currentSlotIndex + 1;
   } else {
     return;
   }
   
-  // Swap files
-  [uploadedFiles.value[currentIndex], uploadedFiles.value[newIndex]] = 
-  [uploadedFiles.value[newIndex], uploadedFiles.value[currentIndex]];
+  // Check if the target slot is empty or has a deleted file
+  const targetSlot = imageSlots.value[newSlotIndex];
+  if (targetSlot && !targetSlot.deleted) {
+    // Swap with existing file
+    const currentFile = imageSlots.value[currentSlotIndex];
+    const targetFile = imageSlots.value[newSlotIndex];
+    
+    // Find the actual indices in uploadedFiles array
+    const currentFileIndex = uploadedFiles.value.findIndex(file => file.id === currentFile.id);
+    const targetFileIndex = uploadedFiles.value.findIndex(file => file.id === targetFile.id);
+    
+    if (currentFileIndex !== -1 && targetFileIndex !== -1) {
+      // Swap files in the uploadedFiles array
+      [uploadedFiles.value[currentFileIndex], uploadedFiles.value[targetFileIndex]] = 
+      [uploadedFiles.value[targetFileIndex], uploadedFiles.value[currentFileIndex]];
+    }
+  } else {
+    // Move to empty slot
+    const currentFile = imageSlots.value[currentSlotIndex];
+    const currentFileIndex = uploadedFiles.value.findIndex(file => file.id === currentFile.id);
+    
+    if (currentFileIndex !== -1) {
+      // Remove from current position and insert at new position
+      const [movedFile] = uploadedFiles.value.splice(currentFileIndex, 1);
+      uploadedFiles.value.splice(newSlotIndex, 0, movedFile);
+    }
+  }
 };
 
 const openFileDialog = () => {
@@ -209,6 +234,11 @@ const openFileDialog = () => {
 const activeFiles = computed(() => {
   return uploadedFiles.value.filter(file => !file.deleted);
 });
+
+// Get the position of a file in the image slots
+const getFileSlotPosition = (fileId) => {
+  return imageSlots.value.findIndex(slot => slot && slot.id === fileId && !slot.deleted);
+};
 
 const fetchBrands = async () => {
   try {
@@ -535,7 +565,7 @@ onMounted(async () => {
                   
                   <div class="flex ml-2 space-x-1">
                     <button
-                      v-if="file.id > 1"
+                      v-if="getFileSlotPosition(file.id) > 0"
                       @click="moveFile(file.id, 'up')"
                       :id="`itbms-picture-file${file.id}-up`"
                       class="text-gray-500 hover:text-gray-700 p-1 rounded hover:bg-gray-100"
@@ -547,7 +577,7 @@ onMounted(async () => {
                     </button>
                     
                     <button
-                      v-if="file.id < activeFiles.length"
+                      v-if="getFileSlotPosition(file.id) < MAX_FILES - 1"
                       @click="moveFile(file.id, 'down')"
                       :id="`itbms-picture-file${file.id}-down`"
                       class="text-gray-500 hover:text-gray-700 p-1 rounded hover:bg-gray-100"
