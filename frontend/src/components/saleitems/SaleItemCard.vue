@@ -18,14 +18,6 @@ const props = defineProps({
     class="itbms-row bg-white rounded-xl shadow-md hover:shadow-xl transition-shadow p-4 flex flex-col items-center border border-gray-100"
   >
     <img 
-      v-if="item.saleItemImages && item.saleItemImages.length > 0"
-      :src="item.saleItemImages[0].imageUrl" 
-      :alt="item.model" 
-      class="w-28 h-28 object-contain mb-4 rounded-lg bg-gray-50" 
-      @error="$event.target.src = '/images/iphone15promax.png'"
-    />
-    <img 
-      v-else
       src="/images/iphone15promax.png" 
       alt="product" 
       class="w-28 h-28 object-contain mb-4 rounded-lg bg-gray-50" 
