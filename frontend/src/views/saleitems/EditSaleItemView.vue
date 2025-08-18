@@ -1,5 +1,5 @@
 <script setup>
-import { ref, onMounted, computed } from 'vue';
+import { ref, onMounted, computed, nextTick } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import fetcher from '@/libs/fetcher';
 import ErrorDisplay from '@/components/common/ErrorDisplay.vue';
@@ -56,34 +56,78 @@ const combinedImages = ref([]);
 // Track deleted original images
 const deletedOriginalImages = ref([]);
 
+// Track slot positions for original images (so originals can move between slots)
+const originalSlotIndices = ref({});
+
 // Create array of 4 slots (null for empty slots)
 const imageSlots = computed(() => {
   const slots = new Array(MAX_FILES).fill(null);
 
-  // Place original images in their positions; mark deleted ones
+  // Create a mapping of slot positions
+  const slotMapping = new Array(MAX_FILES).fill(null);
+  
+  // First, place original images in their assigned positions (excluding deleted ones)
   originalImages.value.forEach((img, index) => {
-    if (index < MAX_FILES) {
+    const assignedIndex = Number.isInteger(originalSlotIndices.value[img.fileName])
+      ? originalSlotIndices.value[img.fileName]
+      : index;
+    if (assignedIndex < MAX_FILES) {
       const isDeleted = deletedOriginalImages.value.includes(img.fileName);
+      
+      // Only place non-deleted images in slots
+      if (!isDeleted) {
+        slotMapping[assignedIndex] = {
+          ...img,
+          type: 'original',
+          displayId: assignedIndex + 1,
+          slotIndex: assignedIndex,
+          deleted: false
+        };
+      }
+    }
+  });
+  
+  // Then, place uploaded files in their assigned slots or available slots
+  uploadedFiles.value.forEach((file) => {
+    if (!file.deleted) {
+      let targetSlot = file.slotIndex;
+      
+      // If no slot assigned, find first available slot
+      if (targetSlot === undefined || targetSlot === null) {
+        targetSlot = slotMapping.findIndex(slot => slot === null);
+      }
+      
+      // If target slot is occupied, find next available
+      if (targetSlot !== -1 && slotMapping[targetSlot] !== null) {
+        targetSlot = slotMapping.findIndex(slot => slot === null);
+      }
+      
+      if (targetSlot !== -1 && targetSlot < MAX_FILES) {
+        slotMapping[targetSlot] = {
+          ...file,
+          type: 'uploaded',
+          displayId: targetSlot + 1,
+          deleted: false
+        };
+      }
+    }
+  });
+
+  // Convert slotMapping to slots array
+  slotMapping.forEach((slot, index) => {
+    if (slot) {
       slots[index] = {
-        ...img,
-        type: 'original',
-        id: `original-${img.fileName}`,
-        deleted: isDeleted
+        ...slot,
+        type: slot.type,
+        id: slot.type === 'original' ? `original-${slot.fileName}` : slot.id,
+        deleted: slot.deleted,
+        slotIndex: index,
+        displayId: index + 1
       };
     }
   });
 
-  // Place uploaded files in their assigned slotIndex
-  uploadedFiles.value.forEach(file => {
-    if (file.slotIndex !== undefined && file.slotIndex < MAX_FILES) {
-      slots[file.slotIndex] = {
-        ...file,
-        type: 'uploaded',
-        deleted: !!file.deleted
-      };
-    }
-  });
-
+  console.log('imageSlots computed:', slots.map(slot => slot ? `${slot.type}:${slot.type === 'original' ? slot.fileName : slot.name}` : 'null'));
   return slots;
 });
 
@@ -126,13 +170,6 @@ const handleFileUpload = (event) => {
       files.splice(availableSlots.value);
     }
 
-    // Find available slot indexes
-    const slots = imageSlots.value;
-    let slotIndexes = [];
-    for (let i = 0; i < MAX_FILES; i++) {
-      if (!slots[i] || slots[i].deleted) slotIndexes.push(i);
-    }
-
     const validFiles = files.filter(file => {
       if (file.size > MAX_FILE_SIZE) {
         warningMessage.value = `File "${file.name}" exceeds 2MB limit.`;
@@ -142,18 +179,28 @@ const handleFileUpload = (event) => {
     });
     if (validFiles.length === 0) return;
 
-    // Assign each file to a slot index
+    // Find available slots (null or deleted slots)
+    const availableSlotIndices = [];
+    imageSlots.value.forEach((slot, index) => {
+      if (slot === null || slot.deleted) {
+        availableSlotIndices.push(index);
+      }
+    });
+
+    // Add files to uploadedFiles array with proper slot assignment
     validFiles.forEach((file, idx) => {
-      const slotIndex = slotIndexes[idx];
-      uploadedFiles.value.push({
-        id: (uploadedFiles.value.at(-1)?.id || 0) + 1,
-        name: file.name,
-        size: `${(file.size / 1024).toFixed(1)} KB`,
-        file: file,
-        status: 'NEW',
-        deleted: false,
-        slotIndex // <-- remember which slot this file is in
-      });
+      if (idx < availableSlotIndices.length) {
+        const slotIndex = availableSlotIndices[idx];
+        uploadedFiles.value.push({
+          id: (uploadedFiles.value.at(-1)?.id || 0) + 1,
+          name: file.name,
+          size: `${(file.size / 1024).toFixed(1)} KB`,
+          file: file,
+          status: 'NEW',
+          deleted: false,
+          slotIndex: slotIndex // Assign to specific slot
+        });
+      }
     });
 
     event.target.value = '';
@@ -182,32 +229,120 @@ const removeOriginalImage = (fileName) => {
 };
 
 const moveImage = (displayId, direction) => {
-  const currentIndex = combinedImages.value.findIndex(img => img.displayId === displayId);
-  if (currentIndex === -1) return;
+  console.log('moveImage called:', { displayId, direction });
   
-  let newIndex;
-  if (direction === 'up' && currentIndex > 0) {
-    newIndex = currentIndex - 1;
-  } else if (direction === 'down' && currentIndex < combinedImages.value.length - 1) {
-    newIndex = currentIndex + 1;
-  } else {
+  // Find the current image in imageSlots (visual grid)
+  const currentSlotIndex = imageSlots.value.findIndex(slot => 
+    slot && !slot.deleted && slot.displayId === displayId
+  );
+  if (currentSlotIndex === -1) {
+    console.log('Current image not found');
     return;
   }
-  
-  // Swap items
-  [combinedImages.value[currentIndex], combinedImages.value[newIndex]] = 
-  [combinedImages.value[newIndex], combinedImages.value[currentIndex]];
-  
-  // Update display IDs
-  combinedImages.value.forEach((img, index) => {
-    img.displayId = index + 1;
+
+  // Find target slot (including empty slots)
+  let targetSlotIndex;
+  if (direction === 'up' && currentSlotIndex > 0) {
+    targetSlotIndex = currentSlotIndex - 1;
+  } else if (direction === 'down' && currentSlotIndex < MAX_FILES - 1) {
+    targetSlotIndex = currentSlotIndex + 1;
+  } else {
+    console.log('Invalid direction or boundary');
+    return;
+  }
+
+  const currentImage = imageSlots.value[currentSlotIndex];
+  const targetSlot = imageSlots.value[targetSlotIndex];
+
+  console.log('Move operation:', {
+    currentSlotIndex,
+    targetSlotIndex,
+    currentImage: currentImage ? `${currentImage.type}:${currentImage.type === 'original' ? currentImage.fileName : currentImage.name}` : 'null',
+    targetSlot: targetSlot ? `${targetSlot.type}:${targetSlot.type === 'original' ? targetSlot.fileName : targetSlot.name}` : 'null'
   });
-  
-  // Update original arrays based on combined order
-  updateOriginalArraysFromCombined();
-  
-  // Force reactivity update
-  combinedImages.value = [...combinedImages.value];
+
+  // Helper to update uploaded file by id
+  const findUploadedIdx = (id) => uploadedFiles.value.findIndex(f => f.id === id);
+
+  if (currentImage.type === 'uploaded') {
+    const a = findUploadedIdx(currentImage.id);
+    if (a === -1) return;
+    
+    if (targetSlot && !targetSlot.deleted) {
+      // Target slot is occupied, swap
+      if (targetSlot.type === 'uploaded') {
+        const b = findUploadedIdx(targetSlot.id);
+        if (b === -1) return;
+        const old = uploadedFiles.value[a].slotIndex;
+        uploadedFiles.value[a].slotIndex = uploadedFiles.value[b].slotIndex;
+        uploadedFiles.value[b].slotIndex = old;
+        console.log('Swapped uploaded files:', { a, b, oldSlot: old, newSlot: uploadedFiles.value[a].slotIndex });
+      } else if (targetSlot.type === 'original') {
+        // Swap uploaded with original
+        const targetOrigKey = targetSlot.fileName;
+        const oldUploadedSlot = uploadedFiles.value[a].slotIndex;
+        const oldOriginalSlot = originalSlotIndices.value[targetOrigKey] ?? targetSlotIndex;
+        
+        uploadedFiles.value[a].slotIndex = oldOriginalSlot;
+        originalSlotIndices.value[targetOrigKey] = oldUploadedSlot;
+        console.log('Swapped uploaded with original:', { 
+          uploadedSlot: oldUploadedSlot, 
+          originalSlot: oldOriginalSlot,
+          targetOrigKey 
+        });
+      }
+    } else {
+      // Target slot is empty or deleted, move there
+      uploadedFiles.value[a].slotIndex = targetSlotIndex;
+      console.log('Moved uploaded to empty slot:', { from: currentSlotIndex, to: targetSlotIndex });
+    }
+  } else if (currentImage.type === 'original') {
+    const currentOrigKey = currentImage.fileName;
+    
+    if (targetSlot && !targetSlot.deleted) {
+      // Target slot is occupied, swap
+      if (targetSlot.type === 'original') {
+        const targetOrigKey = targetSlot.fileName;
+        const old = originalSlotIndices.value[currentOrigKey] ?? currentSlotIndex;
+        originalSlotIndices.value[currentOrigKey] = originalSlotIndices.value[targetOrigKey] ?? targetSlotIndex;
+        originalSlotIndices.value[targetOrigKey] = old;
+        console.log('Swapped original images:', { 
+          currentOrigKey, 
+          targetOrigKey, 
+          oldSlot: old, 
+          newSlot: originalSlotIndices.value[currentOrigKey] 
+        });
+      } else if (targetSlot.type === 'uploaded') {
+        // Swap original with uploaded
+        const b = findUploadedIdx(targetSlot.id);
+        if (b !== -1) {
+          const oldOriginalSlot = originalSlotIndices.value[currentOrigKey] ?? currentSlotIndex;
+          const oldUploadedSlot = uploadedFiles.value[b].slotIndex;
+          
+          originalSlotIndices.value[currentOrigKey] = oldUploadedSlot;
+          uploadedFiles.value[b].slotIndex = oldOriginalSlot;
+          console.log('Swapped original with uploaded:', { 
+            originalSlot: oldOriginalSlot, 
+            uploadedSlot: oldUploadedSlot,
+            currentOrigKey 
+          });
+        }
+      }
+    } else {
+      // Target slot is empty or deleted, move there
+      originalSlotIndices.value[currentOrigKey] = targetSlotIndex;
+      console.log('Moved original to empty slot:', { from: currentSlotIndex, to: targetSlotIndex, currentOrigKey });
+    }
+  }
+
+  console.log('Before updateCombinedImages:', {
+    originalSlotIndices: { ...originalSlotIndices.value },
+    uploadedFiles: uploadedFiles.value.map(f => ({ id: f.id, slotIndex: f.slotIndex }))
+  });
+
+  nextTick(() => {
+    updateCombinedImages();
+  });
 };
 
 
@@ -215,44 +350,147 @@ const moveImage = (displayId, direction) => {
 
 
 const updateCombinedImages = () => {
-  // Reflect the actual visual order shown in slots
-  const combined = [];
-  const slots = imageSlots.value;
-  for (let i = 0; i < slots.length; i++) {
-    const slot = slots[i];
-    if (slot && !slot.deleted) {
-      combined.push({
-        ...slot,
-        displayId: combined.length + 1
-      });
+  console.log('updateCombinedImages called');
+  console.log('Input state:', {
+    originalImages: originalImages.value.map(img => ({ fileName: img.fileName, slotIndex: originalSlotIndices.value[img.fileName] })),
+    uploadedFiles: uploadedFiles.value.map(f => ({ id: f.id, slotIndex: f.slotIndex, deleted: f.deleted })),
+    deletedOriginalImages: deletedOriginalImages.value
+  });
+  
+  // Create array of 4 slots
+  const slots = new Array(MAX_FILES).fill(null);
+  
+  // First, place original images in their assigned positions (including deleted ones)
+  originalImages.value.forEach((img, index) => {
+    const assignedIndex = Number.isInteger(originalSlotIndices.value[img.fileName])
+      ? originalSlotIndices.value[img.fileName]
+      : index;
+    if (assignedIndex < MAX_FILES) {
+      const isDeleted = deletedOriginalImages.value.includes(img.fileName);
+      
+      // Only place non-deleted images in slots
+      if (!isDeleted) {
+        slots[assignedIndex] = {
+          ...img,
+          type: 'original',
+          displayId: assignedIndex + 1,
+          slotIndex: assignedIndex,
+          deleted: false
+        };
+        console.log(`Placed original ${img.fileName} at slot ${assignedIndex}`);
+      } else {
+        console.log(`Skipped deleted original ${img.fileName} at slot ${assignedIndex}`);
+      }
     }
-  }
+  });
+  
+  // Then, place uploaded files in their assigned slots or available slots
+  uploadedFiles.value.forEach((file) => {
+    if (!file.deleted) {
+      let targetSlot = file.slotIndex;
+      
+      // If no slot assigned, find first available slot
+      if (targetSlot === undefined || targetSlot === null) {
+        targetSlot = slots.findIndex(slot => slot === null);
+      }
+      
+      // If target slot is occupied, find next available
+      if (targetSlot !== -1 && slots[targetSlot] !== null) {
+        targetSlot = slots.findIndex(slot => slot === null);
+      }
+      
+      if (targetSlot !== -1 && targetSlot < MAX_FILES) {
+        slots[targetSlot] = {
+          ...file,
+          type: 'uploaded',
+          displayId: targetSlot + 1,
+          deleted: false,
+          slotIndex: targetSlot
+        };
+        console.log(`Placed uploaded ${file.name} at slot ${targetSlot}`);
+      }
+    }
+  });
+  
+  console.log('Final slots:', slots.map(slot => slot ? `${slot.type}:${slot.type === 'original' ? slot.fileName : slot.name}` : 'null'));
+  
+  // Convert slots array to combined array (remove null entries)
+  const combined = slots.filter(slot => slot !== null);
   combinedImages.value = combined;
+  
+  // Force reactivity update for imageSlots computed property
+  nextTick(() => {
+    // Force reactivity by triggering a reactive update
+    combinedImages.value = [...combinedImages.value];
+  });
 };
 
 const updateOriginalArraysFromCombined = () => {
+  console.log('updateOriginalArraysFromCombined called');
+  console.log('Current imageSlots:', imageSlots.value.map(slot => slot ? `${slot.type}:${slot.type === 'original' ? slot.fileName : slot.name}` : 'null'));
+  
   const newOriginalImages = [];
   const newUploadedFiles = [];
   
-  combinedImages.value.forEach((img, index) => {
+  // Get all non-deleted images from imageSlots (visual order)
+  const activeImages = imageSlots.value
+    .filter(slot => slot && !slot.deleted)
+    .map((slot, index) => ({
+      ...slot,
+      displayId: index + 1
+    }));
+  
+  console.log('Active images from imageSlots:', activeImages.map(img => `${img.type}:${img.type === 'original' ? img.fileName : img.name}`));
+  
+  // Preserve visual order by maintaining the sequence
+  let originalIndex = 0;
+  let uploadedIndex = 0;
+  
+  activeImages.forEach((img) => {
     if (img.type === 'original') {
       newOriginalImages.push({
         ...img,
-        sortOrder: index + 1,
-        displayId: index + 1
+        sortOrder: originalIndex + 1,
+        displayId: originalIndex + 1
       });
+      originalIndex++;
     } else if (img.type === 'uploaded') {
       newUploadedFiles.push({
         ...img,
-        id: newUploadedFiles.length + 1,
-        displayId: index + 1
+        id: uploadedIndex + 1,
+        displayId: uploadedIndex + 1
       });
+      uploadedIndex++;
     }
+  });
+  
+  console.log('Separated arrays:', {
+    newOriginalImages: newOriginalImages.map(img => img.fileName),
+    newUploadedFiles: newUploadedFiles.map(f => f.name)
   });
   
   // Update the original arrays
   originalImages.value = newOriginalImages;
   uploadedFiles.value = newUploadedFiles;
+  
+  // Reset slot indices to match visual order (not separated order)
+  originalSlotIndices.value = {};
+  uploadedFiles.value.forEach((file, idx) => {
+    file.slotIndex = idx;
+  });
+  
+  // Map original images to their visual positions
+  activeImages.forEach((img, visualIndex) => {
+    if (img.type === 'original') {
+      originalSlotIndices.value[img.fileName] = visualIndex;
+    }
+  });
+  
+  console.log('Updated arrays:', {
+    originalImages: originalImages.value.map(img => img.fileName),
+    uploadedFiles: uploadedFiles.value.map(f => f.name),
+    originalSlotIndices: originalSlotIndices.value
+  });
 };
 
 // Drag and drop functions
@@ -282,24 +520,79 @@ const handleDrop = (event, targetItem) => {
   
   if (!draggedItem.value || draggedItem.value === targetItem) return;
   
-  const draggedIndex = combinedImages.value.findIndex(img => img.displayId === draggedItem.value.displayId);
-  const targetIndex = combinedImages.value.findIndex(img => img.displayId === targetItem.displayId);
+  // Find the dragged and target items in imageSlots
+  const draggedSlotIndex = imageSlots.value.findIndex(slot => 
+    slot && !slot.deleted && slot.displayId === draggedItem.value.displayId
+  );
+  const targetSlotIndex = imageSlots.value.findIndex(slot => 
+    slot && !slot.deleted && slot.displayId === targetItem.displayId
+  );
   
-  if (draggedIndex !== -1 && targetIndex !== -1 && draggedIndex !== targetIndex) {
-    // Move the dragged item to target position
-    const [draggedImage] = combinedImages.value.splice(draggedIndex, 1);
-    combinedImages.value.splice(targetIndex, 0, draggedImage);
+  if (draggedSlotIndex !== -1 && targetSlotIndex !== -1 && draggedSlotIndex !== targetSlotIndex) {
+    // Get the dragged and target images
+    const draggedImage = imageSlots.value[draggedSlotIndex];
+    const targetSlot = imageSlots.value[targetSlotIndex];
     
-    // Update display IDs
-    combinedImages.value.forEach((img, index) => {
-      img.displayId = index + 1;
-    });
+    // Helper to update uploaded file by id
+    const findUploadedIdx = (id) => uploadedFiles.value.findIndex(f => f.id === id);
     
-    // Update original arrays based on combined order
-    updateOriginalArraysFromCombined();
+    // Handle the move/swap similar to moveImage
+    if (draggedImage.type === 'original') {
+      const currentOrigKey = draggedImage.fileName;
+      
+      if (targetSlot && !targetSlot.deleted) {
+        // Target slot is occupied, swap
+        if (targetSlot.type === 'original') {
+          const targetOrigKey = targetSlot.fileName;
+          const old = originalSlotIndices.value[currentOrigKey] ?? draggedSlotIndex;
+          originalSlotIndices.value[currentOrigKey] = originalSlotIndices.value[targetOrigKey] ?? targetSlotIndex;
+          originalSlotIndices.value[targetOrigKey] = old;
+        } else if (targetSlot.type === 'uploaded') {
+          // Swap original with uploaded
+          const b = findUploadedIdx(targetSlot.id);
+          if (b !== -1) {
+            const oldOriginalSlot = originalSlotIndices.value[currentOrigKey] ?? draggedSlotIndex;
+            const oldUploadedSlot = uploadedFiles.value[b].slotIndex;
+            
+            originalSlotIndices.value[currentOrigKey] = oldUploadedSlot;
+            uploadedFiles.value[b].slotIndex = oldOriginalSlot;
+          }
+        }
+      } else {
+        // Target slot is empty or deleted, move there
+        originalSlotIndices.value[currentOrigKey] = targetSlotIndex;
+      }
+    } else if (draggedImage.type === 'uploaded') {
+      const a = findUploadedIdx(draggedImage.id);
+      if (a === -1) return;
+      
+      if (targetSlot && !targetSlot.deleted) {
+        // Target slot is occupied, swap
+        if (targetSlot.type === 'uploaded') {
+          const b = findUploadedIdx(targetSlot.id);
+          if (b === -1) return;
+          const old = uploadedFiles.value[a].slotIndex;
+          uploadedFiles.value[a].slotIndex = uploadedFiles.value[b].slotIndex;
+          uploadedFiles.value[b].slotIndex = old;
+        } else if (targetSlot.type === 'original') {
+          // Swap uploaded with original
+          const targetOrigKey = targetSlot.fileName;
+          const oldUploadedSlot = uploadedFiles.value[a].slotIndex;
+          const oldOriginalSlot = originalSlotIndices.value[targetOrigKey] ?? targetSlotIndex;
+          
+          uploadedFiles.value[a].slotIndex = oldOriginalSlot;
+          originalSlotIndices.value[targetOrigKey] = oldUploadedSlot;
+        }
+      } else {
+        // Target slot is empty or deleted, move there
+        uploadedFiles.value[a].slotIndex = targetSlotIndex;
+      }
+    }
     
     // Force reactivity update
-    combinedImages.value = [...combinedImages.value];
+    nextTick(() => {
+      updateCombinedImages();
+    });
   }
   
   // Clear drag state
@@ -368,7 +661,7 @@ const isFormChanged = computed(() => {
   if (originalForm.value._originalImagesOrder && originalForm.value._originalImagesOrder.length > 0) {
     // Build current order of original images (excluding deleted)
     const currentOriginalOrder = combinedImages.value
-      .filter(img => img.type === 'original')
+      .filter(img => img.type === 'original' && !img.deleted)
       .map(img => img.fileName);
     orderChanged = JSON.stringify(currentOriginalOrder) !== JSON.stringify(originalForm.value._originalImagesOrder);
   }
@@ -453,6 +746,11 @@ const fetchSaleItem = async () => {
     
     // Initialize deleted images list
     deletedOriginalImages.value = [];
+    // Initialize original slot positions mapping
+    originalSlotIndices.value = {};
+    originalImages.value.forEach((img, idx) => {
+      if (idx < MAX_FILES) originalSlotIndices.value[img.fileName] = idx;
+    });
     
     // Initialize combined images
     updateCombinedImages();
@@ -507,13 +805,24 @@ const urlToFile = async (url, filename, mimeType) => {
 };
 
 const buildOrderedFilesIncludingOriginals = async () => {
-  // Use combinedImages which reflects the actual visual order after drag/drop
+  // First, update the arrays to remove deleted items and reorder
+  updateOriginalArraysFromCombined();
+  
+  // Use the updated arrays which now have the correct order without deleted items
   const files = [];
-  for (const img of combinedImages.value) {
-    if (!img || img.deleted) continue;
-    if (img.type === 'uploaded' && img.file) {
-      files.push(img.file);
-    } else if (img.type === 'original') {
+  
+  // Build files array in the correct visual order
+  const activeImages = imageSlots.value
+    .filter(slot => slot && !slot.deleted)
+    .map((slot, index) => ({
+      ...slot,
+      displayId: index + 1
+    }));
+  
+  console.log('Building files in visual order:', activeImages.map(img => `${img.type}:${img.type === 'original' ? img.fileName : img.name}`));
+  
+  for (const img of activeImages) {
+    if (img.type === 'original') {
       try {
         const urlObj = new URL(img.imageUrl);
         const name = (img.fileName || urlObj.pathname.split('/').pop() || `${route.params.id}-${files.length + 1}.jpg`);
@@ -524,8 +833,12 @@ const buildOrderedFilesIncludingOriginals = async () => {
       } catch (e) {
         console.warn('Failed to fetch original image, it will be skipped:', img.imageUrl, e);
       }
+    } else if (img.type === 'uploaded' && img.file) {
+      files.push(img.file);
     }
   }
+  
+  console.log('Files to be sent to backend:', files.map(f => f.name));
   return files;
 };
 
@@ -813,16 +1126,16 @@ onMounted(async () => {
                 {{ warningMessage }}
               </div>
 
-              <!-- Active Images List -->
-              <div v-if="combinedImages && combinedImages.length > 0" class="mb-4">
-                <div class="max-h-48 overflow-y-auto space-y-2 border border-gray-200 rounded p-2 bg-gray-50">
-                  <!-- Combined Images List -->
-                  <div 
-                    v-for="img in combinedImages" 
-                    :key="`${img.type}-${img.type === 'original' ? img.fileName : img.id}`"
-                    :id="`itbms-image-${img.type}-${img.type === 'original' ? img.fileName : img.id}`"
-                    class="flex items-center justify-between p-3 rounded border bg-white shadow-sm"
-                  >
+                             <!-- Active Images List -->
+               <div class="mb-4">
+                 <div v-if="combinedImages && combinedImages.filter(img => !img.deleted).length > 0" class="max-h-48 overflow-y-auto space-y-2 border border-gray-200 rounded p-2 bg-gray-50">
+                   <!-- Combined Images List -->
+                   <div 
+                     v-for="img in combinedImages.filter(img => !img.deleted)" 
+                     :key="`${img.type}-${img.type === 'original' ? img.fileName : img.id}`"
+                     :id="`itbms-image-${img.type}-${img.type === 'original' ? img.fileName : img.id}`"
+                     class="flex items-center justify-between p-3 rounded border bg-white shadow-sm"
+                   >
                     <div class="flex items-center flex-1 min-w-0">
                       <!-- Thumbnail -->
                       <div class="w-12 h-12 mr-3 flex-shrink-0">
@@ -883,9 +1196,19 @@ onMounted(async () => {
                           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15l7-7 7 7" />
                         </svg>
                       </button>
+                      <button
+                        v-else
+                        class="text-gray-300 p-1 rounded cursor-not-allowed"
+                        title="ไม่สามารถเลื่อนขึ้นได้"
+                        disabled
+                      >
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15l7-7 7 7" />
+                        </svg>
+                      </button>
                       
                       <button
-                        v-if="img.displayId < combinedImages.length"
+                        v-if="img.displayId < MAX_FILES"
                         @click="moveImage(img.displayId, 'down')"
                         :id="`itbms-image-${img.type}-${img.type === 'original' ? img.fileName : img.id}-down`"
                         class="text-gray-500 hover:text-gray-700 p-1 rounded hover:bg-gray-100 transition-colors"
@@ -895,8 +1218,21 @@ onMounted(async () => {
                           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
                         </svg>
                       </button>
+                      <button
+                        v-else
+                        class="text-gray-300 p-1 rounded cursor-not-allowed"
+                        title="ไม่สามารถเลื่อนลงได้"
+                        disabled
+                      >
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                        </svg>
+                      </button>
                     </div>
                   </div>
+                </div>
+                <div v-else class="text-center py-4 text-gray-500 border border-gray-200 rounded bg-gray-50">
+                  ไม่มีรูปภาพที่อัพโหลด
                 </div>
               </div>
             </div>
