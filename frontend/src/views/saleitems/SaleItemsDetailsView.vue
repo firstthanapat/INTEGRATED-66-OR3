@@ -55,7 +55,20 @@ const fetchItemById = async () => {
     if (Object.keys(result).length === 0) {
       notFound.value = true;
     } else {
-      item.value = result;
+      const addCacheBust = (url) => {
+        if (!url) return url;
+        const sep = url.includes('?') ? '&' : '?';
+        return `${url}${sep}v=${Date.now()}`;
+      };
+
+      // cache-bust image urls so UI reflects the latest after re-order/overwrite
+      item.value = {
+        ...result,
+        saleItemImages: (result.saleItemImages || []).map(img => ({
+          ...img,
+          imageUrl: addCacheBust(img.imageUrl)
+        }))
+      };
       
       // Reset selected image index if it's out of bounds
       if (result.saleItemImages && result.saleItemImages.length > 0) {

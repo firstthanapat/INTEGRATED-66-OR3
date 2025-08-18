@@ -79,47 +79,7 @@ export default class SaleItemsAPI {
         }
     }
 
-    // New method for adding sale item with file uploads
-    async addSaleItemWithImages(saleItemData, files = []) {
-        try {
-            const formData = new FormData();
-            
-            // Add sale item data as JSON string
-            formData.append('model', saleItemData.model);
-            formData.append('description', saleItemData.description);
-            formData.append('price', saleItemData.price);
-            formData.append('ramGb', saleItemData.ramGb || '');
-            formData.append('screenSizeInch', saleItemData.screenSizeInch || '');
-            formData.append('quantity', saleItemData.quantity);
-            formData.append('storageGb', saleItemData.storageGb || '');
-            formData.append('color', saleItemData.color || '');
-            formData.append('brand.id', saleItemData.brand.id);
-            formData.append('brand.name', saleItemData.brand.name || '');
-            
-            // Add files
-            files.forEach((file, index) => {
-                if (file && file.file) {
-                    formData.append('images', file.file);
-                }
-            });
-
-            const response = await fetch(`${this.baseUrl}/v2/sale-items`, {
-                method: 'POST',
-                body: formData
-            });
-            
-            if (!response.ok) {
-                const errorText = await response.text();
-                throw new Error(`Failed to add sale item: ${errorText}`);
-            }
-            
-            const data = await response.json();
-            return data;
-        } catch (error) {
-            console.error('Error adding sale item with images:', error);
-            throw error;
-        }
-    }
+    // Removed image-upload endpoint in frontend layer; use JSON-only add endpoint instead
 
     async updateSaleItem(id, saleItemData) {
         try {
@@ -141,46 +101,26 @@ export default class SaleItemsAPI {
         }
     }
 
-    // New method for updating sale item with file uploads
-    async updateSaleItemWithImages(id, saleItemData, files = []) {
-        try {
-            // For now, use the v1 endpoint for updates to avoid complexity
-            // TODO: Implement proper v2 update with file uploads
-            const response = await fetch(`${this.baseUrl}/v1/sale-items/${id}`, {
-                method: 'PUT',
-                headers: {
-                    'Content-Type': 'application/json',
-                },
-                body: JSON.stringify(saleItemData)
-            });
-            
-            if (!response.ok) {
-                const errorText = await response.text();
-                throw new Error(`Failed to update sale item: ${errorText}`);
-            }
-            
-            const data = await response.json();
-            return data;
-        } catch (error) {
-            console.error('Error updating sale item with images:', error);
-            throw error;
-        }
-    }
-
-    // New method for updating sale item with images using v2 endpoint
-    async updateSaleItemWithImagesV2(id, saleItemData, imageInfos = null, images = []) {
+    // Update sale item with images using v2 endpoint (replacement semantics)
+    async updateSaleItemWithImagesV2(id, saleItemData = null, images = []) {
         try {
             const formData = new FormData();
             
-            // Add sale item data as JSON string
-            formData.append('saleItem', JSON.stringify(saleItemData));
-            
-            // Add image information if provided
-            if (imageInfos && imageInfos.length > 0) {
-                formData.append('imageInfos', JSON.stringify(imageInfos));
+            // Append sale item fields (optional) similar to POST v2
+            if (saleItemData) {
+                if (saleItemData.model !== undefined) formData.append('model', saleItemData.model ?? '');
+                if (saleItemData.description !== undefined) formData.append('description', saleItemData.description ?? '');
+                if (saleItemData.price !== undefined) formData.append('price', saleItemData.price ?? '');
+                if (saleItemData.ramGb !== undefined) formData.append('ramGb', saleItemData.ramGb ?? '');
+                if (saleItemData.screenSizeInch !== undefined) formData.append('screenSizeInch', saleItemData.screenSizeInch ?? '');
+                if (saleItemData.quantity !== undefined) formData.append('quantity', saleItemData.quantity ?? '');
+                if (saleItemData.storageGb !== undefined) formData.append('storageGb', saleItemData.storageGb ?? '');
+                if (saleItemData.color !== undefined) formData.append('color', saleItemData.color ?? '');
+                if (saleItemData.brand && saleItemData.brand.id !== undefined) formData.append('brand.id', saleItemData.brand.id);
+                if (saleItemData.brand && saleItemData.brand.name !== undefined) formData.append('brand.name', saleItemData.brand.name ?? '');
             }
             
-            // Add files
+            // Add files in order
             images.forEach((file) => {
                 if (file) {
                     formData.append('images', file);
@@ -204,6 +144,8 @@ export default class SaleItemsAPI {
             throw error;
         }
     }
+
+    // Removed image-upload PUT v2 in frontend layer; edits will use JSON-only update
 
     async deleteSaleItem(id) {
         try {

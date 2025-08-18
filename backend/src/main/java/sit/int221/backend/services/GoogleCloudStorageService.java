@@ -69,6 +69,33 @@ public class GoogleCloudStorageService {
         return storage.signUrl(blobInfo, 60, TimeUnit.MINUTES).toString();
     }
 
+    public String renameFile(String sourceKey, String targetKey) throws IOException {
+        BlobId sourceId = BlobId.of(bucketName, sourceKey);
+        Blob sourceBlob = storage.get(sourceId);
+        if (sourceBlob == null) {
+            throw new IOException("Source file not found: " + sourceKey);
+        }
+
+        BlobId targetId = BlobId.of(bucketName, targetKey);
+        Blob existingTarget = storage.get(targetId);
+        if (existingTarget != null) {
+            storage.delete(targetId);
+        }
+
+        BlobInfo targetInfo = BlobInfo.newBuilder(targetId)
+                .setContentType(sourceBlob.getContentType())
+                .build();
+        Storage.CopyRequest copyRequest = Storage.CopyRequest.newBuilder()
+                .setSource(sourceBlob.getBlobId())
+                .setTarget(targetInfo)
+                .build();
+        storage.copy(copyRequest);
+
+        storage.delete(sourceId);
+
+        return generatePublicUrl(targetKey);
+    }
+
     private String generateFileName(String originalFileName) {
         String extension = "";
         if (originalFileName != null && originalFileName.contains(".")) {

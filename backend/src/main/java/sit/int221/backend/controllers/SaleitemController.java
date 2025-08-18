@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.http.MediaType;
 
 import sit.int221.backend.dtos.SaleItemDetailDTO;
 import sit.int221.backend.dtos.SaleitemDTO;
@@ -39,11 +40,45 @@ public class SaleitemController {
     @Autowired
     private ModelMapper modelMapper;
 
+    @Autowired
+    private sit.int221.backend.repositories.SaleitemImageRepository saleitemImageRepository;
+
+    @Autowired
+    private sit.int221.backend.services.GoogleCloudStorageService googleCloudStorageService;
+
     @GetMapping("/v1/sale-items")
     public List<SaleitemDTO> getAllSaleitem() {
         return saleitemService.getAllSaleitem().stream()
                 .map(item -> modelMapper.map(item, SaleitemDTO.class))
                 .toList();
+    }
+
+    // Proxy download for a specific sale item image to avoid CORS issues when FE needs the original file
+    @GetMapping(value = "/v2/sale-items/{id}/images/{fileName}")
+    public ResponseEntity<byte[]> downloadSaleItemImage(
+            @PathVariable Integer id,
+            @PathVariable String fileName) {
+        try {
+            var imageOpt = saleitemImageRepository.findBySaleitemIdAndFileName(id, fileName);
+            if (imageOpt.isEmpty()) {
+                throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Image not found");
+            }
+            var image = imageOpt.get();
+            byte[] bytes = googleCloudStorageService.downloadFile(image.getImageKey());
+            MediaType contentType = MediaType.APPLICATION_OCTET_STREAM;
+            if (image.getMimeType() != null) {
+                try {
+                    contentType = MediaType.parseMediaType(image.getMimeType());
+                } catch (Exception ignore) {}
+            }
+            return ResponseEntity.ok()
+                    .contentType(contentType)
+                    .body(bytes);
+        } catch (ResponseStatusException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Failed to download image");
+        }
     }
 
     // get sale item by id

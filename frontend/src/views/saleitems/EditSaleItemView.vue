@@ -8,6 +8,11 @@ import BreadcrumbNavigation from '@/components/common/BreadcrumbNavigation.vue';
 
 const router = useRouter();
 const route = useRoute();
+const addCacheBust = (url) => {
+  if (!url) return url;
+  const sep = url.includes('?') ? '&' : '?';
+  return `${url}${sep}v=${Date.now()}`;
+};
 
 const brands = ref([]);
 const loading = ref(false);
@@ -54,41 +59,34 @@ const deletedOriginalImages = ref([]);
 // Create array of 4 slots (null for empty slots)
 const imageSlots = computed(() => {
   const slots = new Array(MAX_FILES).fill(null);
-  
-  // Fill slots with original images in their original positions (including deleted ones)
+
+  // Place original images in their positions; mark deleted ones
   originalImages.value.forEach((img, index) => {
     if (index < MAX_FILES) {
-      if (deletedOriginalImages.value.includes(img.fileName)) {
-        // Mark as deleted but keep position
-        slots[index] = {
-          ...img,
-          type: 'original',
-          id: `original-${img.fileName}`,
-          deleted: true
-        };
-      } else {
-        slots[index] = {
-          ...img,
-          type: 'original',
-          id: `original-${img.fileName}`,
-          deleted: false
-        };
-      }
-    }
-  });
-  
-  // Fill remaining slots with uploaded files in their original positions (including deleted ones)
-  uploadedFiles.value.forEach((file, index) => {
-    const slotIndex = originalImages.value.length + index;
-    if (slotIndex < MAX_FILES) {
-      slots[slotIndex] = {
-        ...file,
-        type: 'uploaded',
-        deleted: file.deleted || false
+      const isDeleted = deletedOriginalImages.value.includes(img.fileName);
+      slots[index] = {
+        ...img,
+        type: 'original',
+        id: `original-${img.fileName}`,
+        deleted: isDeleted
       };
     }
   });
-  
+
+  // Place uploaded (active) files into the earliest available (null or deleted) slots
+  const activeUploads = uploadedFiles.value.filter(f => !f.deleted);
+  let uploadPtr = 0;
+  for (let i = 0; i < MAX_FILES && uploadPtr < activeUploads.length; i++) {
+    if (slots[i] === null || slots[i]?.deleted) {
+      const file = activeUploads[uploadPtr++];
+      slots[i] = {
+        ...file,
+        type: 'uploaded',
+        deleted: false
+      };
+    }
+  }
+
   return slots;
 });
 
@@ -102,7 +100,7 @@ const draggedItem = ref(null);
 const dragOverItem = ref(null);
 
 const MAX_FILES = 4;
-const MAX_FILE_SIZE = 2 * 1024 * 1024; // 2MB in bytes
+const MAX_FILE_SIZE = 2 * 1024 * 1024; // 2MB per file (aligned with requirement)
 
 const isUploadSystemReady = computed(() => {
   return uploadedFiles.value !== null && uploadedFiles.value !== undefined;
@@ -124,14 +122,13 @@ const handleFileUpload = (event) => {
   try {
     const files = Array.from(event.target.files);
     warningMessage.value = '';
-    
-    // Check if we have enough available slots
+
+    // Limit by remaining available slots
     if (files.length > availableSlots.value) {
       warningMessage.value = `Only ${availableSlots.value} slot(s) available. Uploading ${availableSlots.value} file(s) only.`;
-      // Only take the files that would fit
       files.splice(availableSlots.value);
     }
-    
+
     const validFiles = files.filter(file => {
       if (file.size > MAX_FILE_SIZE) {
         warningMessage.value = `File "${file.name}" exceeds 2MB limit.`;
@@ -139,58 +136,22 @@ const handleFileUpload = (event) => {
       }
       return true;
     });
-    
     if (validFiles.length === 0) return;
-    
-    // Find available slots and place files there
-    const slots = imageSlots.value;
-    let fileIndex = 0;
-    
-    for (let i = 0; i < slots.length && fileIndex < validFiles.length; i++) {
-      if (slots[i] === null || slots[i].deleted) {
-        const file = validFiles[fileIndex];
-        
-        // If there's a deleted file in this slot, replace it
-        if (slots[i] && slots[i].deleted) {
-          if (slots[i].type === 'original') {
-            // Remove from deletedOriginalImages
-            const fileNameIndex = deletedOriginalImages.value.indexOf(slots[i].fileName);
-            if (fileNameIndex !== -1) {
-              deletedOriginalImages.value.splice(fileNameIndex, 1);
-            }
-          } else if (slots[i].type === 'uploaded') {
-            // Replace in uploadedFiles
-            const existingIndex = uploadedFiles.value.findIndex(f => f.id === slots[i].id);
-            if (existingIndex !== -1) {
-              uploadedFiles.value[existingIndex] = {
-                id: slots[i].id,
-                name: file.name,
-                size: `${(file.size / 1024).toFixed(1)} KB`,
-                file: file,
-                status: 'NEW',
-                deleted: false
-              };
-            }
-          }
-        } else {
-          // Add new file to this slot
-          const newId = uploadedFiles.value.length + 1;
-          uploadedFiles.value.push({
-            id: newId,
-            name: file.name,
-            size: `${(file.size / 1024).toFixed(1)} KB`,
-            file: file,
-            status: 'NEW',
-            deleted: false
-          });
-        }
-        fileIndex++;
-      }
+
+    // Just append uploads; imageSlots will place them into available slots (null or deleted originals)
+    for (const file of validFiles) {
+      const newId = (uploadedFiles.value.at(-1)?.id || 0) + 1;
+      uploadedFiles.value.push({
+        id: newId,
+        name: file.name,
+        size: `${(file.size / 1024).toFixed(1)} KB`,
+        file: file,
+        status: 'NEW',
+        deleted: false
+      });
     }
-    
+
     event.target.value = '';
-    
-    // Update combined images immediately after file upload
     updateCombinedImages();
   } catch (error) {
     console.error('Error in handleFileUpload:', error);
@@ -249,30 +210,18 @@ const moveImage = (displayId, direction) => {
 
 
 const updateCombinedImages = () => {
+  // Reflect the actual visual order shown in slots
   const combined = [];
-  
-  // Add original images (excluding deleted ones)
-  originalImages.value.forEach((img, index) => {
-    if (!deletedOriginalImages.value.includes(img.fileName)) {
+  const slots = imageSlots.value;
+  for (let i = 0; i < slots.length; i++) {
+    const slot = slots[i];
+    if (slot && !slot.deleted) {
       combined.push({
-        ...img,
-        type: 'original',
+        ...slot,
         displayId: combined.length + 1
       });
     }
-  });
-  
-  // Add new uploaded files
-  uploadedFiles.value.forEach((file, index) => {
-    if (!file.deleted) {
-      combined.push({
-        ...file,
-        type: 'uploaded',
-        displayId: combined.length + 1
-      });
-    }
-  });
-  
+  }
   combinedImages.value = combined;
 };
 
@@ -402,21 +351,25 @@ const isFormChanged = computed(() => {
   const current = normalizeForm(form.value);
   const original = normalizeForm(originalForm.value);
 
-  // Check if form data has been modified
   const formDataChanged = JSON.stringify(current) !== JSON.stringify(original);
-  
-  // Check if images have been modified (including reordering, adding, removing)
-  const imagesChanged = uploadedFiles.value.length > 0 || 
-                       deletedOriginalImages.value.length > 0 ||
-                       combinedImages.value.some((img, index) => {
-                         if (img.type === 'original') {
-                           // Check if original image order has changed
-                           const originalIndex = originalForm.value._originalImagesOrder?.indexOf(img.fileName) || index;
-                           return originalIndex !== index;
-                         }
-                         return false;
-                       });
-  
+
+  // Images changed if:
+  // - there are any newly uploaded (not deleted)
+  // - there are any deletions of original images
+  // - the order of original images differs from the original order
+  const hasNewUploads = uploadedFiles.value.some(f => !f.deleted);
+  const hasDeletions = deletedOriginalImages.value.length > 0;
+  let orderChanged = false;
+  if (originalForm.value._originalImagesOrder && originalForm.value._originalImagesOrder.length > 0) {
+    // Build current order of original images (excluding deleted)
+    const currentOriginalOrder = combinedImages.value
+      .filter(img => img.type === 'original')
+      .map(img => img.fileName);
+    orderChanged = JSON.stringify(currentOriginalOrder) !== JSON.stringify(originalForm.value._originalImagesOrder);
+  }
+
+  const imagesChanged = hasNewUploads || hasDeletions || orderChanged;
+
   return formDataChanged || imagesChanged;
 });
 
@@ -479,7 +432,7 @@ const fetchSaleItem = async () => {
     if (data.saleItemImages && data.saleItemImages.length > 0) {
       originalImages.value = data.saleItemImages.map((img, index) => ({
         fileName: img.fileName,
-        imageUrl: img.imageUrl,
+        imageUrl: addCacheBust(img.imageUrl),
         sortOrder: img.sortOrder || index + 1,
         status: 'ONLINE'
       }));
@@ -521,13 +474,8 @@ const goToSaleItemDetails = () => {
 
 const updateSaleItem = async (id, payload, imageInfos = null, images = []) => {
   try {
-    if (imageInfos || images.length > 0) {
-      // Use v2 endpoint for image updates
-      await fetcher.saleitems.updateSaleItemWithImagesV2(id, payload, imageInfos, images);
-    } else {
-      // Use v1 endpoint for data-only updates
-      await fetcher.saleitems.updateSaleItem(id, payload);
-    }
+    // Data-only updates (images managed elsewhere)
+    await fetcher.saleitems.updateSaleItem(id, payload);
     
     // เช็คว่ามี query from=list มาจากหน้า list หรือไม่
     if (route.query.from === 'list') {
@@ -545,6 +493,35 @@ const updateSaleItem = async (id, payload, imageInfos = null, images = []) => {
   } catch (err) {
     throw new Error('Error updating sale item');
   }
+};
+
+const urlToFile = async (url, filename, mimeType) => {
+  const res = await fetch(url);
+  const blob = await res.blob();
+  return new File([blob], filename, { type: mimeType || blob.type || 'application/octet-stream' });
+};
+
+const buildOrderedFilesIncludingOriginals = async () => {
+  // Use combinedImages which reflects the actual visual order after drag/drop
+  const files = [];
+  for (const img of combinedImages.value) {
+    if (!img || img.deleted) continue;
+    if (img.type === 'uploaded' && img.file) {
+      files.push(img.file);
+    } else if (img.type === 'original') {
+      try {
+        const urlObj = new URL(img.imageUrl);
+        const name = (img.fileName || urlObj.pathname.split('/').pop() || `${route.params.id}-${files.length + 1}.jpg`);
+        // Use backend proxy to avoid CORS when fetching original images
+        const proxyUrl = `${import.meta.env.VITE_API_URL}/v2/sale-items/${route.params.id}/images/${encodeURIComponent(name)}`;
+        const file = await urlToFile(proxyUrl, name, undefined);
+        files.push(file);
+      } catch (e) {
+        console.warn('Failed to fetch original image, it will be skipped:', img.imageUrl, e);
+      }
+    }
+  }
+  return files;
 };
 
 const handleSave = async () => {
@@ -567,53 +544,25 @@ const handleSave = async () => {
       }
     };
 
-    // Prepare image information - remove deleted images and reorder them
-    let imageInfos = [];
-    let images = [];
-    let orderCounter = 1;
-
-    // Process each slot in order and remove gaps
-    imageSlots.value.forEach((slot, slotIndex) => {
-      if (slot && !slot.deleted) {
-        if (slot.type === 'original') {
-          // Original image that's still active
-          imageInfos.push({
-            fileName: slot.fileName,
-            order: orderCounter,
-            status: 'ONLINE'
-          });
-          orderCounter++;
-        } else if (slot.type === 'uploaded') {
-          // New uploaded image
-          imageInfos.push({
-            fileName: slot.name,
-            order: orderCounter,
-            status: 'NEW'
-          });
-          
-          // Add file to images array
-          if (slot.file) {
-            images.push(slot.file);
-          }
-          orderCounter++;
-        }
+    const orderedFiles = await buildOrderedFilesIncludingOriginals();
+    if (orderedFiles.length > 0 || deletedOriginalImages.value.length > 0) {
+      await fetcher.saleitems.updateSaleItemWithImagesV2(route.params.id, payload, orderedFiles);
+      // redirect like JSON update branch
+      if (route.query.from === 'list') {
+        router.push({ 
+          path: '/sale-items/list', 
+          query: { message: 'The sale item has been updated.' } 
+        });
+      } else {
+        router.push({ 
+          name: 'sale-item-details', 
+          params: { id: route.params.id }, 
+          query: { message: 'The sale item has been updated.' } 
+        });
       }
-    });
-    
-    // Add deleted original images with DELETE status
-    deletedOriginalImages.value.forEach(fileName => {
-      imageInfos.push({
-        fileName: fileName,
-        order: null,
-        status: 'DELETE'
-      });
-    });
-
-    // Only send imageInfos if there are any changes
-    const finalImageInfos = imageInfos.length > 0 ? imageInfos : null;
-    const finalImages = images.length > 0 ? images : [];
-
-    await updateSaleItem(route.params.id, payload, finalImageInfos, finalImages);
+    } else {
+      await updateSaleItem(route.params.id, payload, null, []);
+    }
     
   } catch (err) {
     error.value = err.message;
@@ -774,7 +723,7 @@ onMounted(async () => {
               <div class="w-full aspect-square bg-gray-100 flex items-center justify-center text-gray-500 border border-gray-200 rounded relative">
                 <div v-if="imageSlots[0] && !imageSlots[0].deleted" class="w-full h-full">
                   <img 
-                    v-if="imageSlots[0].type === 'original'"
+                    v-if="imageSlots[0].type === 'original' && !imageSlots[0].deleted"
                     :src="imageSlots[0].imageUrl" 
                     :alt="imageSlots[0].fileName || 'Main image'"
                     class="w-full h-full object-cover rounded"
@@ -809,7 +758,7 @@ onMounted(async () => {
               >
                 <div v-if="slot && !slot.deleted" class="w-full h-full">
                   <img 
-                    v-if="slot.type === 'original'"
+                    v-if="slot.type === 'original' && !slot.deleted"
                     :src="slot.imageUrl" 
                     :alt="slot.fileName || 'Thumbnail'"
                     class="w-full h-full object-cover rounded"
