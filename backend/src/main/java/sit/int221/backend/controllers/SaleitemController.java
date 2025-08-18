@@ -1,7 +1,5 @@
 package sit.int221.backend.controllers;
 
-import java.time.LocalDateTime;
-import java.util.HashMap;
 import java.util.List;
 
 import org.modelmapper.ModelMapper;
@@ -25,7 +23,6 @@ import sit.int221.backend.dtos.SaleItemDetailDTO;
 import sit.int221.backend.dtos.SaleitemDTO;
 import sit.int221.backend.dtos.SaleitemRequestDTO;
 import sit.int221.backend.dtos.SaleItemDetailForCreateOrUpdateDto;
-import sit.int221.backend.dtos.SaleItemWithImageInfo;
 import sit.int221.backend.entities.Saleitem;
 import sit.int221.backend.exceptions.ItemNotFoundException;
 import sit.int221.backend.exceptions.SaleItemCreateException;
@@ -157,41 +154,22 @@ public class SaleitemController {
     @PutMapping(value = "/v2/sale-items/{id}", consumes = org.springframework.http.MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<SaleItemDetailDTO> updateSaleItemV2(
             @PathVariable Integer id,
-            @RequestParam(value = "saleItem", required = false) String saleItemJson,
-            @RequestParam(value = "imageInfos", required = false) String imageInfosJson,
-            @RequestParam(value = "images", required = false) List<org.springframework.web.multipart.MultipartFile> images
-    ) {
+            @ModelAttribute SaleItemDetailForCreateOrUpdateDto saleItem,
+            @RequestParam(value = "images", required = false) List<MultipartFile> images) {
         try {
-            com.fasterxml.jackson.databind.ObjectMapper objectMapper = new com.fasterxml.jackson.databind.ObjectMapper();
-            sit.int221.backend.dtos.SaleItemDetailForCreateOrUpdateDto saleItem = null;
-            if (saleItemJson != null && !saleItemJson.isEmpty()) {
-                saleItem = objectMapper.readValue(saleItemJson, sit.int221.backend.dtos.SaleItemDetailForCreateOrUpdateDto.class);
-            }
-            java.util.List<sit.int221.backend.dtos.SaleItemImageRequest> imageInfos = imageInfosJson != null
-                ? objectMapper.readValue(imageInfosJson, new com.fasterxml.jackson.core.type.TypeReference<java.util.List<sit.int221.backend.dtos.SaleItemImageRequest>>() {})
-                : null;
-
-            sit.int221.backend.dtos.SaleItemWithImageInfo request = new sit.int221.backend.dtos.SaleItemWithImageInfo();
-            request.setSaleItem(saleItem); // อาจเป็น null ได้ ถ้าไม่ได้ส่งมา
-            request.setImageInfos(imageInfos);
-
-            // ส่ง images เข้า service ด้วย
-            SaleItemDetailDTO responseDTO = saleitemService.updateSaleItemV2(id, request, images);
-            if (responseDTO == null) {
-                System.err.println("[updateSaleItemV2][ERROR] responseDTO is null");
-                throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Sale item update failed (null response)");
-            }
+            SaleItemDetailDTO responseDTO = saleitemService.updateSaleItemImagesReplaceV2(id, saleItem, images);
             return ResponseEntity.ok(responseDTO);
         } catch (ItemNotFoundException e) {
-            System.err.println("[updateSaleItemV2][ERROR] ItemNotFoundException: " + e.getMessage());
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Sale item not found");
         } catch (SaleItemCreateException e) {
-            System.err.println("[updateSaleItemV2][ERROR] SaleItemCreateException: " + e.getMessage());
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getMessage());
         } catch (Exception e) {
-            System.err.println("[updateSaleItemV2][ERROR] Exception: " + e.getMessage());
+            System.err.println("[updateSaleItemV2][ERROR] " + e.getClass().getSimpleName() + ": " + e.getMessage());
             e.printStackTrace();
-            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Sale item update failed");
+            throw new ResponseStatusException(
+                HttpStatus.INTERNAL_SERVER_ERROR,
+                e.getMessage() != null ? e.getMessage() : "Sale item update failed"
+            );
         }
     }
 

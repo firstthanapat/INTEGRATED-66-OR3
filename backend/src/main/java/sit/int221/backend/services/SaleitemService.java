@@ -33,7 +33,6 @@ import org.springframework.web.multipart.MultipartFile;
 import java.util.ArrayList;
 
 import sit.int221.backend.dtos.ImageDisplayDTO;
-import java.util.UUID;
 import sit.int221.backend.dtos.SaleItemWithImageInfo;
 import sit.int221.backend.dtos.SaleItemImageRequest;
 
@@ -674,6 +673,129 @@ public class SaleitemService {
         } catch (Exception e) {
             System.out.println("[updateSaleItemV2] Exception: " + e.getMessage());
             e.printStackTrace();
+            throw new SaleItemCreateException("Failed to update sale item: " + e.getMessage());
+        }
+    }
+
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public SaleItemDetailDTO updateSaleItemImagesReplaceV2(Integer id,
+            SaleItemDetailForCreateOrUpdateDto saleItemData,
+            List<MultipartFile> images) {
+        try {
+            // Find existing sale item
+            Saleitem existingSaleitem = getSaleItemById(id);
+
+            // Optional: update basic sale item fields if provided
+            if (saleItemData != null) {
+                if (saleItemData.getModel() != null && saleItemData.getModel().trim().isEmpty()) {
+                    throw new SaleItemCreateException("Model cannot be empty");
+                }
+                if (saleItemData.getDescription() != null && saleItemData.getDescription().trim().isEmpty()) {
+                    throw new SaleItemCreateException("Description cannot be empty");
+                }
+                if (saleItemData.getPrice() != null && saleItemData.getPrice() < 0) {
+                    throw new SaleItemCreateException("Price must be >= 0");
+                }
+
+                if (saleItemData.getModel() != null) {
+                    existingSaleitem.setModel(saleItemData.getModel().trim());
+                }
+                if (saleItemData.getDescription() != null) {
+                    existingSaleitem.setDescription(saleItemData.getDescription().trim());
+                }
+                if (saleItemData.getPrice() != null) {
+                    existingSaleitem.setPrice(saleItemData.getPrice());
+                }
+                if (saleItemData.getRamGb() != null) {
+                    existingSaleitem.setRamGb(saleItemData.getRamGb());
+                }
+                if (saleItemData.getScreenSizeInch() != null) {
+                    existingSaleitem.setScreenSizeInch(java.math.BigDecimal.valueOf(saleItemData.getScreenSizeInch()));
+                }
+                if (saleItemData.getQuantity() != null) {
+                    existingSaleitem.setQuantity(saleItemData.getQuantity());
+                }
+                if (saleItemData.getStorageGb() != null) {
+                    existingSaleitem.setStorageGb(saleItemData.getStorageGb());
+                }
+                if (saleItemData.getColor() != null) {
+                    existingSaleitem.setColor(saleItemData.getColor().trim());
+                }
+                if (saleItemData.getBrand() != null && saleItemData.getBrand().getId() != null) {
+                    Brand brand = brandRepository.findById(saleItemData.getBrand().getId())
+                            .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Brand not found"));
+                    existingSaleitem.setBrand(brand);
+                }
+                existingSaleitem.setUpdatedOn(Instant.now());
+            }
+
+            // Delete all existing images (GCS + DB via orphanRemoval)
+            List<SaleitemImage> existingImages = saleitemImageRepository.findBySaleitemIdOrderBySortOrderAsc(id);
+            if (existingImages != null && !existingImages.isEmpty()) {
+                for (SaleitemImage img : existingImages) {
+                    String key = img.getImageKey();
+                    if (key != null && !key.isBlank()) {
+                        try {
+                            googleCloudStorageService.deleteFile(key);
+                        } catch (Exception ex) {
+                            System.out.println("[updateSaleItemImagesReplaceV2] Failed to delete image from GCS: " + key);
+                        }
+                    }
+                }
+            }
+            // Clear managed collection so orphanRemoval deletes rows on save
+            if (existingSaleitem.getImages() != null) {
+                existingSaleitem.getImages().clear();
+            }
+
+            // Upload new images in order if provided
+            List<SaleitemImage> imagesToSave = new ArrayList<>();
+            if (images != null && !images.isEmpty()) {
+                String folder = "saleitems/" + existingSaleitem.getId();
+                for (int i = 0; i < images.size(); i++) {
+                    MultipartFile image = images.get(i);
+                    if (image == null || image.isEmpty()) {
+                        continue;
+                    }
+                    SaleitemImage saleitemImage = new SaleitemImage();
+                    saleitemImage.setSaleitem(existingSaleitem);
+
+                    String extension = "";
+                    if (image.getOriginalFilename() != null && image.getOriginalFilename().contains(".")) {
+                        extension = image.getOriginalFilename().substring(image.getOriginalFilename().lastIndexOf('.'));
+                    }
+                    String customFileName = existingSaleitem.getId() + "-" + (i + 1) + extension;
+                    saleitemImage.setFileName(customFileName);
+                    saleitemImage.setSortOrder(i + 1);
+                    saleitemImage.setStatus("new");
+                    saleitemImage.setCreatedOn(Instant.now());
+                    saleitemImage.setUpdatedOn(Instant.now());
+                    saleitemImage.setFileSize(image.getSize());
+                    saleitemImage.setMimeType(image.getContentType());
+
+                    try {
+                        String publicUrl = googleCloudStorageService.uploadFileWithCustomName(image, folder, customFileName);
+                        String imageKey = folder + "/" + customFileName;
+                        saleitemImage.setImageUrl(publicUrl);
+                        saleitemImage.setImageKey(imageKey);
+                    } catch (Exception ex) {
+                        throw new SaleItemCreateException("Failed to upload image: " + image.getOriginalFilename());
+                    }
+
+                    saleitemImage.setIsPrimary(i == 0);
+                    imagesToSave.add(saleitemImage);
+                    // Add to managed collection instead of replacing reference
+                    existingSaleitem.getImages().add(saleitemImage);
+                }
+            }
+
+            Saleitem saved = saleitemRepository.save(existingSaleitem);
+            return getSaleItemDetailById(saved.getId());
+        } catch (ItemNotFoundException e) {
+            throw e;
+        } catch (SaleItemCreateException e) {
+            throw e;
+        } catch (Exception e) {
             throw new SaleItemCreateException("Failed to update sale item: " + e.getMessage());
         }
     }

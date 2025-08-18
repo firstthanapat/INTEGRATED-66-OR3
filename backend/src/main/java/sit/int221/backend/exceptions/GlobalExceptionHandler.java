@@ -8,6 +8,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MissingServletRequestParameterException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.MultipartException;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -68,6 +70,18 @@ public ResponseEntity<Map<String, Object>> handleResponseStatusException(Respons
     error.put("message", ex.getReason());
     error.put("path", "/itb-mshop/v2/sale-items"); // This could be made dynamic if needed
     return new ResponseEntity<>(error, ex.getStatusCode());
+}
+
+@ExceptionHandler({ MaxUploadSizeExceededException.class, MultipartException.class })
+@ResponseStatus(HttpStatus.BAD_REQUEST)
+public ResponseEntity<Map<String, Object>> handleMultipartErrors(Exception ex) {
+    Map<String, Object> error = new HashMap<>();
+    error.put("timestamp", LocalDateTime.now().toString());
+    error.put("status", HttpStatus.BAD_REQUEST.value());
+    error.put("error", "Bad Request");
+    error.put("message", ex.getMessage());
+    error.put("path", "/itb-mshop/v2/sale-items");
+    return new ResponseEntity<>(error, HttpStatus.BAD_REQUEST);
 }
 
 }
