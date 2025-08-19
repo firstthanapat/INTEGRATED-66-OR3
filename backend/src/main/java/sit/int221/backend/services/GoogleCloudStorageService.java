@@ -1,6 +1,7 @@
 package sit.int221.backend.services;
 
 import com.google.cloud.storage.*;
+import com.google.api.gax.paging.Page;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
@@ -51,6 +52,19 @@ public class GoogleCloudStorageService {
     public void deleteFile(String imageKey) {
         BlobId blobId = BlobId.of(bucketName, imageKey);
         storage.delete(blobId);
+    }
+
+    public void deleteFolder(String folderPath) {
+        // Ensure folder path ends with "/" for proper prefix matching
+        String prefix = folderPath.endsWith("/") ? folderPath : folderPath + "/";
+        
+        // List all blobs in the folder
+        Page<Blob> blobs = storage.list(bucketName, Storage.BlobListOption.prefix(prefix));
+        
+        // Delete all blobs in the folder
+        for (Blob blob : blobs.iterateAll()) {
+            storage.delete(blob.getBlobId());
+        }
     }
 
     public byte[] downloadFile(String imageKey) throws IOException {

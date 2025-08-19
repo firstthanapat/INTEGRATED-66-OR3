@@ -416,18 +416,12 @@ public class SaleitemService {
     public void deleteSaleItemV2(Integer id) {
         Saleitem saleitem = getSaleItemById(id);
     
-        // ลบไฟล์รูปออกจาก GCS ก่อน (ถ้ามี key)
-        if (saleitem.getImages() != null && !saleitem.getImages().isEmpty()) {
-            for (SaleitemImage image : saleitem.getImages()) {
-                String key = image.getImageKey();
-                if (key != null && !key.isBlank()) {
-                    try {
-                        googleCloudStorageService.deleteFile(key);
-                    } catch (Exception e) {
-                        System.err.println("Failed to delete image from GCS: " + key);
-                    }
-                }
-            }
+        // ลบโฟลเดอร์รูปทั้งหมดออกจาก GCS
+        String folderPath = "saleitems/" + id;
+        try {
+            googleCloudStorageService.deleteFolder(folderPath);
+        } catch (Exception e) {
+            System.err.println("Failed to delete folder from GCS: " + folderPath + ", error: " + e.getMessage());
         }
     
         // ลบข้อมูลรูปใน DB แล้วค่อยลบ sale item
@@ -729,19 +723,12 @@ public class SaleitemService {
                 existingSaleitem.setUpdatedOn(Instant.now());
             }
 
-            // Delete all existing images (GCS + DB via orphanRemoval)
-            List<SaleitemImage> existingImages = saleitemImageRepository.findBySaleitemIdOrderBySortOrderAsc(id);
-            if (existingImages != null && !existingImages.isEmpty()) {
-                for (SaleitemImage img : existingImages) {
-                    String key = img.getImageKey();
-                    if (key != null && !key.isBlank()) {
-                        try {
-                            googleCloudStorageService.deleteFile(key);
-                        } catch (Exception ex) {
-                            System.out.println("[updateSaleItemImagesReplaceV2] Failed to delete image from GCS: " + key);
-                        }
-                    }
-                }
+            // Delete all existing images from GCS folder
+            String folderPath = "saleitems/" + id;
+            try {
+                googleCloudStorageService.deleteFolder(folderPath);
+            } catch (Exception ex) {
+                System.out.println("[updateSaleItemImagesReplaceV2] Failed to delete folder from GCS: " + folderPath + ", error: " + ex.getMessage());
             }
             // Clear managed collection so orphanRemoval deletes rows on save
             if (existingSaleitem.getImages() != null) {

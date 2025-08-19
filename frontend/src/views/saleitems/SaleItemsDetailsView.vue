@@ -93,29 +93,29 @@ const deleteItem = async () => {
   showDeleteConfirm.value = true;
 };
 
-const confirmDelete = async () => {
-  try {
-    const response = await fetcher.saleitems.deleteSaleItem(route.params.id);
-    if (response && response.success) {
-      showDeleteConfirm.value = false;
-      router.push({
-        path: '/sale-items',
-        query: { message: 'The sale item has been deleted.' }
-      });
-    } else {
-      throw new Error('Delete operation failed');
-    }
-  } catch (err) {
-    console.error('fail to delete:', err);
-    if (err.message.includes('404') || err.message.includes('not found')) {
-      error.value = 'The requested sale item does not exist.';
-      notFound.value = true;
-    } else {
-      error.value = 'Failed to delete item. Please try again.';
-    }
-    showDeleteConfirm.value = false;
-  }
-};
+    const confirmDelete = async () => {
+      try {
+        const response = await fetcher.saleitems.deleteSaleItemV2(route.params.id);
+        if (response && response.success) {
+          showDeleteConfirm.value = false;
+          router.push({
+            path: '/sale-items',
+            query: { message: 'The sale item has been deleted.' }
+          });
+        } else {
+          throw new Error('Delete operation failed');
+        }
+      } catch (err) {
+        console.error('fail to delete:', err);
+        if (err.message.includes('404') || err.message.includes('not found')) {
+          error.value = 'The requested sale item does not exist.';
+          notFound.value = true;
+        } else {
+          error.value = 'Failed to delete item. Please try again.';
+        }
+        showDeleteConfirm.value = false;
+      }
+    };
 
 const cancelDelete = () => {
   showDeleteConfirm.value = false;

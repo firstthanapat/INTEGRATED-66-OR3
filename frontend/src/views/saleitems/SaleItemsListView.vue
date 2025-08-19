@@ -58,7 +58,7 @@ const addSaleItem = () => {
 
 const handleDelete = async () => {
   try {
-    await fetcher.saleitems.deleteSaleItem(itemToDelete.value.id);
+            await fetcher.saleitems.deleteSaleItemV2(itemToDelete.value.id);
     showDeleteModal.value = false;
     itemToDelete.value = null;
     await fetchItems();
