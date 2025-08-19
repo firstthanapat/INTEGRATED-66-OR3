@@ -34,6 +34,7 @@ const validateCustomPriceRange = () => {
     return false;
   }
   
+  
   priceValidationError.value = '';
   return true;
 };
@@ -42,7 +43,8 @@ const validateCustomPriceRange = () => {
 const isApplyDisabled = computed(() => {
   const hasMin = customMinPrice.value && String(customMinPrice.value).trim() !== '';
   const hasMax = customMaxPrice.value && String(customMaxPrice.value).trim() !== '';
-  return hasMax && !hasMin;
+  
+  return false; 
 });
 
 const addPriceRange = (range) => {
@@ -69,18 +71,20 @@ const addCustomPriceRange = () => {
   const min = customMinPrice.value ? parseInt(customMinPrice.value) : null;
   const max = customMaxPrice.value ? parseInt(customMaxPrice.value) : null;
   
-  if (min !== null) {
+  if (min !== null || max !== null) {
     let label = '';
-    if (max !== null) {
+    if (min !== null && max !== null) {
       if (max >= min) {
         label = `${min.toLocaleString()} - ${max.toLocaleString()} Baht`;
       } else {
         return; // Invalid range
       }
-    } else {
-      // Per PBI: only min provided => equal to that exact value
+    } else if (min !== null) {
+      
       label = `${min.toLocaleString()} Baht`;
-      // Ensure max is null to signal equality on BE
+    } else if (max !== null) {
+      
+      label = `Up to ${max.toLocaleString()} Baht`;
     }
     
     const customRange = { label, min, max, isCustom: true };
