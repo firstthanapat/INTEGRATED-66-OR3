@@ -184,7 +184,7 @@ export default class SaleItemsAPI {
         }
     }
    
-    async getSaleItemsPaginated({ page = 0, size = 10, filterBrands = [], filterPriceRanges = [], filterStorageSizes = [], sortField = '', sortDirection = 'asc' } = {}) {
+    async getSaleItemsPaginated({ page = 0, size = 10, filterBrands = [], filterPriceRanges = [], filterStorageSizes = [], sortField = '', sortDirection = 'asc', searchKeyword = '' } = {}) {
         try {
             const params = new URLSearchParams();
             params.append('page', page);
@@ -203,6 +203,9 @@ export default class SaleItemsAPI {
             }
             if (sortField) params.append('sortField', sortField);
             if (sortDirection) params.append('sortDirection', sortDirection);
+            if (searchKeyword && searchKeyword.trim()) {
+                params.append('searchKeyword', searchKeyword.trim());
+            }
             const response = await fetch(`${this.baseUrl}/v2/sale-items?${params.toString()}`);
             if (!response.ok) {
                 throw new Error('Failed to fetch sale items (paginated)');

@@ -47,6 +47,7 @@ const allStorageSizes = ref([]);
 const selectedBrands = ref([]);
 const selectedPriceRanges = ref([]);
 const selectedStorageSizes = ref([]);
+const searchKeyword = ref('');
 
 const PAGE_SIZE_OPTIONS = [5, 10, 20];
 
@@ -62,6 +63,7 @@ function saveSettings() {
       selectedBrands: selectedBrands.value,
       selectedPriceRanges: selectedPriceRanges.value,
       selectedStorageSizes: selectedStorageSizes.value,
+      searchKeyword: searchKeyword.value,
       page: page.value,
       pageSize: pageSize.value
     };
@@ -81,6 +83,7 @@ function loadSettings() {
       if (Array.isArray(s.selectedBrands)) selectedBrands.value = s.selectedBrands;
       if (Array.isArray(s.selectedPriceRanges)) selectedPriceRanges.value = s.selectedPriceRanges;
       if (Array.isArray(s.selectedStorageSizes)) selectedStorageSizes.value = s.selectedStorageSizes;
+      if (typeof s.searchKeyword === 'string') searchKeyword.value = s.searchKeyword;
       if (typeof s.page === 'number') page.value = s.page;
       if (typeof s.pageSize === 'number') pageSize.value = s.pageSize;
     }
@@ -122,7 +125,8 @@ const fetchItems = async () => {
       filterPriceRanges: selectedPriceRanges.value,
       filterStorageSizes: selectedStorageSizes.value,
       sortField: sortField.value,
-      sortDirection: sortDirection.value
+      sortDirection: sortDirection.value,
+      searchKeyword: searchKeyword.value
     });
     items.value = res.content;
     totalPages.value = res.totalPages;
@@ -162,7 +166,8 @@ const handlePageChange = async (newPage) => {
         filterPriceRanges: selectedPriceRanges.value,
         filterStorageSizes: selectedStorageSizes.value,
         sortField: sortField.value,
-        sortDirection: sortDirection.value
+        sortDirection: sortDirection.value,
+        searchKeyword: searchKeyword.value
       });
       totalPages.value = res.totalPages;
       newPage = res.totalPages - 1;
@@ -238,6 +243,15 @@ watch(selectedStorageSizes, (newSizes, oldSizes) => {
   fetchItems();
 }, { deep: true });
 
+watch(searchKeyword, (newKeyword, oldKeyword) => {
+  if (isRestoringSettings) return;
+  if (newKeyword !== oldKeyword) {
+    page.value = 0;
+  }
+  saveSettings();
+  fetchItems();
+});
+
 watch(page, () => {
   saveSettings();
   fetchItems();
@@ -285,9 +299,12 @@ onUnmounted(() => {
         :selected-brands="selectedBrands"
         :selected-price-ranges="selectedPriceRanges"
         :selected-storage-sizes="selectedStorageSizes"
+        :search-keyword="searchKeyword"
         @update:selected-brands="(value) => selectedBrands = value"
         @update:selected-price-ranges="(value) => selectedPriceRanges = value"
         @update:selected-storage-sizes="(value) => selectedStorageSizes = value"
+        @update:search-keyword="(value) => searchKeyword = value"
+        @search="(value) => searchKeyword = value"
       />
     </div>
 

@@ -35,12 +35,12 @@ const openStorageDropdown = () => {
   showStorageDropdown.value = true;
 };
 
-const PRESET_SIZES = ['32Gb', '64Gb', '128Gb', '256Gb', '512Gb', '1Tb'];
+
 
 const availableStorageSizes = computed(() => {
   const sizes = Array.from(new Set([...
-    PRESET_SIZES,
-    ...props.allStorageSizes
+    
+    props.allStorageSizes
   ]));
   // Add "Not specified" option if not already present
   if (!sizes.includes('Not specified')) {

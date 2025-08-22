@@ -35,6 +35,8 @@ import java.util.ArrayList;
 import sit.int221.backend.dtos.ImageDisplayDTO;
 import sit.int221.backend.dtos.SaleItemWithImageInfo;
 import sit.int221.backend.dtos.SaleItemImageRequest;
+import sit.int221.backend.specifications.SaleItemSpecification;
+import org.springframework.data.jpa.domain.Specification;
 
 @Service
 public class SaleitemService {
@@ -208,7 +210,8 @@ public class SaleitemService {
             List<String> filterBrands,
             Integer filterMinPrice,
             Integer filterMaxPrice,
-            List<String> filterStorageSizes) {
+            List<String> filterStorageSizes,
+            String searchKeyword) {
         // Map sortField to the correct field name in the query
         String mappedSortField = sortField;
         if ("brandName".equals(sortField)) {
@@ -228,28 +231,42 @@ public class SaleitemService {
         Pageable pageable = PageRequest.of(page, size, sort);
         Page<Saleitem> result;
 
-        // Prepare optional parameters for query method
-        boolean brandsEmpty = (filterBrands == null || filterBrands.isEmpty());
-        List<String> brandsParam = brandsEmpty ? java.util.Collections.emptyList() : filterBrands;
+        // Use native query for search, specification for other filters
+        if (searchKeyword != null && !searchKeyword.trim().isEmpty()) {
+            System.out.println("Using native search query for keyword: " + searchKeyword);
+            result = saleitemRepository.findBySearchKeyword(searchKeyword.trim(), pageable);
+        } else {
+            // Use specification for other filters
+            Specification<Saleitem> spec = Specification.where(null);
+            
+            try {
+                // Add brand filter specification
+                if (filterBrands != null && !filterBrands.isEmpty()) {
+                    System.out.println("Adding brand filters: " + filterBrands);
+                    spec = spec.and(SaleItemSpecification.withBrands(filterBrands));
+                }
+                
+                // Add price range filter specification
+                if (filterMinPrice != null || filterMaxPrice != null) {
+                    System.out.println("Adding price range: " + filterMinPrice + " - " + filterMaxPrice);
+                    spec = spec.and(SaleItemSpecification.withPriceRange(filterMinPrice, filterMaxPrice));
+                }
+                
+                // Add storage size filter specification
+                if (filterStorageSizes != null && !filterStorageSizes.isEmpty()) {
+                    System.out.println("Adding storage filters: " + filterStorageSizes);
+                    spec = spec.and(SaleItemSpecification.withStorageSizes(filterStorageSizes));
+                }
 
-        // Process price filters (single pair per PBI)
-        Integer minPrice = filterMinPrice;
-        Integer maxPrice = filterMaxPrice;
-
-        // Process storage size filters
-        boolean storagesEmpty = (filterStorageSizes == null || filterStorageSizes.isEmpty());
-        List<String> storageSizesParam = storagesEmpty ? java.util.Collections.emptyList() : filterStorageSizes;
-        boolean includeNotSpecified = (filterStorageSizes != null) && filterStorageSizes.contains("Not specified");
-
-        result = saleitemRepository.searchV2(
-                brandsParam,
-                brandsEmpty,
-                storageSizesParam,
-                includeNotSpecified,
-                storagesEmpty,
-                minPrice,
-                maxPrice,
-                pageable);
+                System.out.println("Executing specification query...");
+                result = saleitemRepository.findAll(spec, pageable);
+                System.out.println("Query executed successfully. Found " + result.getTotalElements() + " items.");
+            } catch (Exception e) {
+                System.err.println("Error in specification query: " + e.getMessage());
+                e.printStackTrace();
+                throw e;
+            }
+        }
 
         List<SaleItemDetailDTO> content = result.getContent().stream()
                 .map(item -> {
