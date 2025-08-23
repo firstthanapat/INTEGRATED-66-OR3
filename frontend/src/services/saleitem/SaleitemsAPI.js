@@ -184,7 +184,7 @@ export default class SaleItemsAPI {
         }
     }
    
-    async getSaleItemsPaginated({ page = 0, size = 10, filterBrands = [], filterPriceRanges = [], filterStorageSizes = [], sortField = '', sortDirection = 'asc' } = {}) {
+    async getSaleItemsPaginated({ page = 0, size = 10, filterBrands = [], filterPriceRanges = [], filterStorageSizes = [], sortField = '', sortDirection = 'asc', searchKeyword = '' } = {}) {
         try {
             const params = new URLSearchParams();
             params.append('page', page);
@@ -203,6 +203,9 @@ export default class SaleItemsAPI {
             }
             if (sortField) params.append('sortField', sortField);
             if (sortDirection) params.append('sortDirection', sortDirection);
+            if (searchKeyword && searchKeyword.trim()) {
+                params.append('searchKeyword', searchKeyword.trim());
+            }
             const response = await fetch(`${this.baseUrl}/v2/sale-items?${params.toString()}`);
             if (!response.ok) {
                 throw new Error('Failed to fetch sale items (paginated)');
@@ -228,18 +231,29 @@ export default class SaleItemsAPI {
             
             // Extract unique storage sizes and format them
             const storageSizes = new Set();
+            let hasNullStorage = false;
+            
             data.forEach(item => {
                 if (item.storageGb !== null && item.storageGb !== undefined) {
                     storageSizes.add(`${item.storageGb}Gb`);
+                } else {
+                    hasNullStorage = true;
                 }
             });
             
             // Convert to array and sort
-            return Array.from(storageSizes).sort((a, b) => {
+            const sortedSizes = Array.from(storageSizes).sort((a, b) => {
                 const aNum = parseInt(a);
                 const bNum = parseInt(b);
                 return aNum - bNum;
             });
+            
+            // Add "Not specified" option if there are items with null storage
+            if (hasNullStorage) {
+                sortedSizes.push('Not specified');
+            }
+            
+            return sortedSizes;
         } catch (error) {
             console.error('Error fetching storage sizes:', error);
             throw error;

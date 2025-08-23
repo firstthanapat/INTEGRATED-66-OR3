@@ -9,6 +9,7 @@ import SaleItemsGrid from '@/components/saleitems/SaleItemsGrid.vue';
 import FilterContainer from '@/components/filters/FilterContainer.vue';
 import SortControls from '@/components/filters/SortControls.vue';
 import Pagination from '@/components/filters/Pagination.vue';
+import SearchBar from '@/components/common/SearchBar.vue';
 
 const router = useRouter();
 const route = useRoute();
@@ -47,12 +48,14 @@ const allStorageSizes = ref([]);
 const selectedBrands = ref([]);
 const selectedPriceRanges = ref([]);
 const selectedStorageSizes = ref([]);
+const searchKeyword = ref('');
 
 const PAGE_SIZE_OPTIONS = [5, 10, 20];
 
 const STORAGE_KEY = 'saleitems_gallery_settings';
 let isFetching = false;
 let isRestoringSettings = false;
+let searchTimeout = null;
 
 function saveSettings() {
   try {
@@ -62,6 +65,7 @@ function saveSettings() {
       selectedBrands: selectedBrands.value,
       selectedPriceRanges: selectedPriceRanges.value,
       selectedStorageSizes: selectedStorageSizes.value,
+      searchKeyword: searchKeyword.value,
       page: page.value,
       pageSize: pageSize.value
     };
@@ -81,6 +85,7 @@ function loadSettings() {
       if (Array.isArray(s.selectedBrands)) selectedBrands.value = s.selectedBrands;
       if (Array.isArray(s.selectedPriceRanges)) selectedPriceRanges.value = s.selectedPriceRanges;
       if (Array.isArray(s.selectedStorageSizes)) selectedStorageSizes.value = s.selectedStorageSizes;
+      if (typeof s.searchKeyword === 'string') searchKeyword.value = s.searchKeyword;
       if (typeof s.page === 'number') page.value = s.page;
       if (typeof s.pageSize === 'number') pageSize.value = s.pageSize;
     }
@@ -122,7 +127,8 @@ const fetchItems = async () => {
       filterPriceRanges: selectedPriceRanges.value,
       filterStorageSizes: selectedStorageSizes.value,
       sortField: sortField.value,
-      sortDirection: sortDirection.value
+      sortDirection: sortDirection.value,
+      searchKeyword: searchKeyword.value
     });
     items.value = res.content;
     totalPages.value = res.totalPages;
@@ -135,6 +141,20 @@ const fetchItems = async () => {
     isFetching = false;
     loading.value = false;
   }
+};
+
+// Debounced search function
+const debouncedSearch = () => {
+  if (searchTimeout) {
+    clearTimeout(searchTimeout);
+  }
+  searchTimeout = setTimeout(() => {
+    if (!isRestoringSettings) {
+      page.value = 0;
+      saveSettings();
+      fetchItems();
+    }
+  }, 300); // 300ms delay
 };
 
 const handleAddSaleItem = () => {
@@ -162,7 +182,8 @@ const handlePageChange = async (newPage) => {
         filterPriceRanges: selectedPriceRanges.value,
         filterStorageSizes: selectedStorageSizes.value,
         sortField: sortField.value,
-        sortDirection: sortDirection.value
+        sortDirection: sortDirection.value,
+        searchKeyword: searchKeyword.value
       });
       totalPages.value = res.totalPages;
       newPage = res.totalPages - 1;
@@ -179,6 +200,24 @@ const handleSizeChange = (e) => {
   const newSize = Number(e.target.value);
   if (newSize !== pageSize.value) {
     pageSize.value = newSize;
+  }
+};
+
+// Handle search events
+const handleSearch = () => {
+  if (!isRestoringSettings) {
+    page.value = 0;
+    saveSettings();
+    fetchItems();
+  }
+};
+
+const handleSearchClear = () => {
+  if (!isRestoringSettings) {
+    searchKeyword.value = '';
+    page.value = 0;
+    saveSettings();
+    fetchItems();
   }
 };
 
@@ -238,6 +277,14 @@ watch(selectedStorageSizes, (newSizes, oldSizes) => {
   fetchItems();
 }, { deep: true });
 
+// Watch search keyword with debouncing
+watch(searchKeyword, (newKeyword, oldKeyword) => {
+  if (isRestoringSettings) return;
+  if (newKeyword !== oldKeyword) {
+    debouncedSearch();
+  }
+});
+
 watch(page, () => {
   saveSettings();
   fetchItems();
@@ -252,7 +299,9 @@ onMounted(async () => {
 });
 
 onUnmounted(() => {
-  // Cleanup if needed
+  if (searchTimeout) {
+    clearTimeout(searchTimeout);
+  }
 });
 </script>
 
@@ -275,6 +324,16 @@ onUnmounted(() => {
         </svg>
         Add Sale Item
       </button>
+    </div>
+
+    <!-- Search Bar -->
+    <div class="bg-white rounded-lg shadow p-4 mb-6">
+      <SearchBar 
+        v-model="searchKeyword"
+        placeholder="Search by description, model, or color..."
+        @search="handleSearch"
+        @clear="handleSearchClear"
+      />
     </div>
 
     <!-- Filters -->

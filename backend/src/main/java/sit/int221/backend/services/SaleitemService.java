@@ -29,15 +29,21 @@ import sit.int221.backend.exceptions.SaleItemCreateException;
 import sit.int221.backend.repositories.BrandRepository;
 import sit.int221.backend.repositories.SaleitemRepository;
 import sit.int221.backend.repositories.SaleitemImageRepository;
+import sit.int221.backend.specifications.SaleitemSpecification;
 import org.springframework.web.multipart.MultipartFile;
 import java.util.ArrayList;
 
 import sit.int221.backend.dtos.ImageDisplayDTO;
 import sit.int221.backend.dtos.SaleItemWithImageInfo;
 import sit.int221.backend.dtos.SaleItemImageRequest;
+import org.springframework.data.jpa.domain.Specification;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 @Service
 public class SaleitemService {
+    private static final Logger logger = LoggerFactory.getLogger(SaleitemService.class);
+
     @Autowired
     private SaleitemRepository saleitemRepository;
     @Autowired
@@ -208,86 +214,88 @@ public class SaleitemService {
             List<String> filterBrands,
             Integer filterMinPrice,
             Integer filterMaxPrice,
-            List<String> filterStorageSizes) {
-        // Map sortField to the correct field name in the query
-        String mappedSortField = sortField;
-        if ("brandName".equals(sortField)) {
-            mappedSortField = "brand.name";
+            List<String> filterStorageSizes,
+            String searchKeyword) {
+        
+        logger.debug("getSaleItemsV2 called with: page={}, size={}, sortField={}, sortDirection={}, filterBrands={}, filterMinPrice={}, filterMaxPrice={}, filterStorageSizes={}, searchKeyword='{}'", 
+            page, size, sortField, sortDirection, filterBrands, filterMinPrice, filterMaxPrice, filterStorageSizes, searchKeyword);
+        
+        try {
+            // Map sortField to the correct field name in the query
+            String mappedSortField = sortField;
+            if ("brandName".equals(sortField)) {
+                mappedSortField = "brand.name";
+            }
+
+            Sort sort;
+            if (mappedSortField != null && !mappedSortField.equals("id")) {
+                // Sort by field ที่เลือก แล้วต่อด้วย id ascending เสมอ
+                sort = Sort.by(
+                        new Sort.Order(Sort.Direction.fromString(sortDirection), mappedSortField),
+                        new Sort.Order(Sort.Direction.ASC, "id"));
+            } else {
+                // ถ้า sortField เป็น id หรือไม่ได้ส่งมา ให้ sort ตาม id อย่างเดียว
+                sort = Sort.by(new Sort.Order(Sort.Direction.fromString(sortDirection), "id"));
+            }
+            Pageable pageable = PageRequest.of(page, size, sort);
+
+            // Create specification for filtering and searching
+            Specification<Saleitem> spec = SaleitemSpecification.withFilters(
+                    searchKeyword,
+                    filterBrands,
+                    filterMinPrice,
+                    filterMaxPrice,
+                    filterStorageSizes);
+
+            logger.debug("Executing repository query with specification");
+            Page<Saleitem> result = saleitemRepository.findAll(spec, pageable);
+            logger.debug("Query completed. Found {} items, total pages: {}", result.getContent().size(), result.getTotalPages());
+
+            List<SaleItemDetailDTO> content = result.getContent().stream()
+                    .map(item -> {
+                        SaleItemDetailDTO dto = modelMapper.map(item, SaleItemDetailDTO.class);
+                        dto.setBrandName(item.getBrand().getName());
+                        
+                        // Map images to saleItemImages
+                        List<ImageDisplayDTO> imageDTOs = (item.getImages() != null && !item.getImages().isEmpty())
+                            ? item.getImages().stream()
+                                .filter(img -> img.getFileName() != null)
+                                .sorted((img1, img2) -> {
+                                    Integer order1 = img1.getSortOrder() != null ? img1.getSortOrder() : 1;
+                                    Integer order2 = img2.getSortOrder() != null ? img2.getSortOrder() : 1;
+                                    return order1.compareTo(order2);
+                                })
+                                .map(img -> new ImageDisplayDTO(
+                                    img.getFileName(),
+                                    img.getSortOrder() != null ? img.getSortOrder() : 1,
+                                    img.getImageUrl()))
+                                .collect(Collectors.toList())
+                            : new java.util.ArrayList<>();
+                        dto.setSaleItemImages(imageDTOs);
+                        
+                        return dto;
+                    })
+                    .collect(Collectors.toList());
+
+            // Build response schema
+            java.util.Map<String, Object> response = new java.util.LinkedHashMap<>();
+            response.put("content", content);
+            response.put("last", result.isLast());
+            response.put("first", result.isFirst());
+            response.put("totalPages", result.getTotalPages());
+            response.put("totalElements", result.getTotalElements());
+            response.put("size", result.getSize());
+            response.put("sort", sortField + " " + sortDirection.toUpperCase());
+            response.put("page", result.getNumber());
+            
+            logger.debug("Response built successfully with {} items", content.size());
+            return response;
+            
+        } catch (Exception e) {
+            logger.error("Error in getSaleItemsV2: {}", e.getMessage(), e);
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, 
+                "Failed to fetch sale items: " + e.getMessage());
         }
-
-        Sort sort;
-        if (mappedSortField != null && !mappedSortField.equals("id")) {
-            // Sort by field ที่เลือก แล้วต่อด้วย id ascending เสมอ
-            sort = Sort.by(
-                    new Sort.Order(Sort.Direction.fromString(sortDirection), mappedSortField),
-                    new Sort.Order(Sort.Direction.ASC, "id"));
-        } else {
-            // ถ้า sortField เป็น id หรือไม่ได้ส่งมา ให้ sort ตาม id อย่างเดียว
-            sort = Sort.by(new Sort.Order(Sort.Direction.fromString(sortDirection), "id"));
-        }
-        Pageable pageable = PageRequest.of(page, size, sort);
-        Page<Saleitem> result;
-
-        // Prepare optional parameters for query method
-        boolean brandsEmpty = (filterBrands == null || filterBrands.isEmpty());
-        List<String> brandsParam = brandsEmpty ? java.util.Collections.emptyList() : filterBrands;
-
-        // Process price filters (single pair per PBI)
-        Integer minPrice = filterMinPrice;
-        Integer maxPrice = filterMaxPrice;
-
-        // Process storage size filters
-        boolean storagesEmpty = (filterStorageSizes == null || filterStorageSizes.isEmpty());
-        List<String> storageSizesParam = storagesEmpty ? java.util.Collections.emptyList() : filterStorageSizes;
-        boolean includeNotSpecified = (filterStorageSizes != null) && filterStorageSizes.contains("Not specified");
-
-        result = saleitemRepository.searchV2(
-                brandsParam,
-                brandsEmpty,
-                storageSizesParam,
-                includeNotSpecified,
-                storagesEmpty,
-                minPrice,
-                maxPrice,
-                pageable);
-
-        List<SaleItemDetailDTO> content = result.getContent().stream()
-                .map(item -> {
-                    SaleItemDetailDTO dto = modelMapper.map(item, SaleItemDetailDTO.class);
-                    dto.setBrandName(item.getBrand().getName());
-                    
-                    // Map images to saleItemImages
-                    List<ImageDisplayDTO> imageDTOs = (item.getImages() != null && !item.getImages().isEmpty())
-                        ? item.getImages().stream()
-                            .filter(img -> img.getFileName() != null)
-                            .sorted((img1, img2) -> {
-                                Integer order1 = img1.getSortOrder() != null ? img1.getSortOrder() : 1;
-                                Integer order2 = img2.getSortOrder() != null ? img2.getSortOrder() : 1;
-                                return order1.compareTo(order2);
-                            })
-                            .map(img -> new ImageDisplayDTO(
-                                img.getFileName(),
-                                img.getSortOrder() != null ? img.getSortOrder() : 1,
-                                img.getImageUrl()))
-                            .collect(Collectors.toList())
-                        : new java.util.ArrayList<>();
-                    dto.setSaleItemImages(imageDTOs);
-                    
-                    return dto;
-                })
-                .collect(Collectors.toList());
-
-        // Build response schema
-        java.util.Map<String, Object> response = new java.util.LinkedHashMap<>();
-        response.put("content", content);
-        response.put("last", result.isLast());
-        response.put("first", result.isFirst());
-        response.put("totalPages", result.getTotalPages());
-        response.put("totalElements", result.getTotalElements());
-        response.put("size", result.getSize());
-        response.put("sort", sortField + " " + sortDirection.toUpperCase());
-        response.put("page", result.getNumber());
-        return response;
     }
 
     // Removed: FE will derive distinct storage sizes from existing list endpoint
