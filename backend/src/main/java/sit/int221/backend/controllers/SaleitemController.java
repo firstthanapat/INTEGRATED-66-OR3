@@ -134,11 +134,10 @@ public class SaleitemController {
             @RequestParam(required = false) List<String> filterBrands,
             @RequestParam(required = false) Integer filterMinPrice,
             @RequestParam(required = false) Integer filterMaxPrice,
-            @RequestParam(required = false) List<String> filterStorageSizes,
-            @RequestParam(required = false) String searchKeyword) {
+            @RequestParam(required = false) List<String> filterStorageSizes) {
         try {
             var result = saleitemService.getSaleItemsV2(page, size, sortField, sortDirection, filterBrands,
-                    filterMinPrice, filterMaxPrice, filterStorageSizes, searchKeyword);
+                    filterMinPrice, filterMaxPrice, filterStorageSizes);
             return ResponseEntity.ok(result);
         } catch (Exception e) {
             throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Failed to fetch sale items");
