@@ -197,23 +197,15 @@ public class SaleitemController {
     // update sale item and image
     
     
-    // New endpoint for image management
+    // Updated endpoint for sale item and image management
     @PutMapping(value = "/v2/sale-items/{id}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public ResponseEntity<SaleItemResponse> updateSaleItemImages(
+    public ResponseEntity<SaleItemResponse> updateSaleItemAndImages(
             @PathVariable Integer id,
-            @RequestPart("images") String imagesJson,
+            @RequestPart(value = "saleItemData", required = false) String saleItemDataJson,
+            @RequestPart(value = "images", required = false) String imagesJson,
             @RequestPart(value = "uploadFiles", required = false) List<MultipartFile> uploadFiles) {
         try {
-            // Parse JSON string to List<ImageUpdateRequest> directly
-            ObjectMapper objectMapper = new ObjectMapper();
-            List<ImageUpdateRequest> imageRequests = objectMapper.readValue(imagesJson, 
-                objectMapper.getTypeFactory().constructCollectionType(List.class, ImageUpdateRequest.class));
-            
-            // Create SaleItemImagesUpdateRequest wrapper
-            SaleItemImagesUpdateRequest request = new SaleItemImagesUpdateRequest();
-            request.setImages(imageRequests);
-            
-            SaleItemResponse response = saleitemService.updateSaleItemImages(id, request, uploadFiles);
+            SaleItemResponse response = saleitemService.updateSaleItemAndImages(id, saleItemDataJson, imagesJson, uploadFiles);
             return ResponseEntity.ok(response);
         } catch (ItemNotFoundException e) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Sale item not found");
@@ -223,12 +215,14 @@ public class SaleitemController {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, e.getMessage());
         } catch (TooManyImagesException e) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getMessage());
+        } catch (SaleItemCreateException e) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getMessage());
         } catch (Exception e) {
-            System.err.println("[updateSaleItemImages][ERROR] " + e.getClass().getSimpleName() + ": " + e.getMessage());
+            System.err.println("[updateSaleItemAndImages][ERROR] " + e.getClass().getSimpleName() + ": " + e.getMessage());
             e.printStackTrace();
             throw new ResponseStatusException(
                 HttpStatus.INTERNAL_SERVER_ERROR,
-                e.getMessage() != null ? e.getMessage() : "Image update failed"
+                e.getMessage() != null ? e.getMessage() : "Update failed"
             );
         }
     }

@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.stream.Collectors;
 import java.util.Map;
 import java.util.HashMap;
+import com.fasterxml.jackson.databind.ObjectMapper;
 
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -801,6 +802,109 @@ public class SaleitemService {
             throw e;
         } catch (Exception e) {
             throw new SaleItemCreateException("Failed to update sale item: " + e.getMessage());
+        }
+    }
+
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public SaleItemResponse updateSaleItemAndImages(Integer saleItemId, String saleItemDataJson, String imagesJson, List<MultipartFile> uploadFiles) {
+        try {
+            // 1) Update sale item data if provided
+            if (saleItemDataJson != null && !saleItemDataJson.trim().isEmpty()) {
+                updateSaleItemData(saleItemId, saleItemDataJson);
+            }
+            
+            // 2) Update images if provided
+            if (imagesJson != null && !imagesJson.trim().isEmpty()) {
+                return updateSaleItemImages(saleItemId, parseImageRequest(imagesJson), uploadFiles);
+            } else {
+                // If no image update, just return current state
+                List<SaleitemImage> currentImages = saleitemImageRepository.findBySaleitemIdOrderByImageViewOrderAsc(saleItemId);
+                return buildResponse(saleItemId, currentImages);
+            }
+            
+        } catch (Exception e) {
+            logger.error("Error updating sale item and images: {}", e.getMessage(), e);
+            throw new ImageUpdateException("Failed to update sale item and images: " + e.getMessage(), e);
+        }
+    }
+    
+    private void updateSaleItemData(Integer saleItemId, String saleItemDataJson) {
+        try {
+            ObjectMapper objectMapper = new ObjectMapper();
+            SaleItemDetailForCreateOrUpdateDto saleItemData = objectMapper.readValue(saleItemDataJson, SaleItemDetailForCreateOrUpdateDto.class);
+            
+            Saleitem existingSaleitem = getSaleItemById(saleItemId);
+            
+            // Validate and update fields
+            if (saleItemData.getModel() != null) {
+                if (saleItemData.getModel().trim().isEmpty()) {
+                    throw new SaleItemCreateException("Model cannot be empty");
+                }
+                existingSaleitem.setModel(saleItemData.getModel().trim());
+            }
+            
+            if (saleItemData.getDescription() != null) {
+                if (saleItemData.getDescription().trim().isEmpty()) {
+                    throw new SaleItemCreateException("Description cannot be empty");
+                }
+                existingSaleitem.setDescription(saleItemData.getDescription().trim());
+            }
+            
+            if (saleItemData.getPrice() != null) {
+                if (saleItemData.getPrice() < 0) {
+                    throw new SaleItemCreateException("Price must be >= 0");
+                }
+                existingSaleitem.setPrice(saleItemData.getPrice());
+            }
+            
+            if (saleItemData.getRamGb() != null) {
+                existingSaleitem.setRamGb(saleItemData.getRamGb());
+            }
+            
+            if (saleItemData.getScreenSizeInch() != null) {
+                existingSaleitem.setScreenSizeInch(BigDecimal.valueOf(saleItemData.getScreenSizeInch()));
+            }
+            
+            if (saleItemData.getQuantity() != null) {
+                existingSaleitem.setQuantity(saleItemData.getQuantity());
+            }
+            
+            if (saleItemData.getStorageGb() != null) {
+                existingSaleitem.setStorageGb(saleItemData.getStorageGb());
+            }
+            
+            if (saleItemData.getColor() != null) {
+                existingSaleitem.setColor(saleItemData.getColor().trim());
+            }
+            
+            // Update brand if provided
+            if (saleItemData.getBrand() != null && saleItemData.getBrand().getId() != null) {
+                Brand brand = brandRepository.findById(saleItemData.getBrand().getId())
+                        .orElseThrow(() -> new SaleItemCreateException("Brand not found"));
+                existingSaleitem.setBrand(brand);
+            }
+            
+            existingSaleitem.setUpdatedOn(Instant.now());
+            saleitemRepository.save(existingSaleitem);
+            
+        } catch (SaleItemCreateException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new SaleItemCreateException("Failed to update sale item data: " + e.getMessage());
+        }
+    }
+    
+    private SaleItemImagesUpdateRequest parseImageRequest(String imagesJson) {
+        try {
+            ObjectMapper objectMapper = new ObjectMapper();
+            List<ImageUpdateRequest> imageRequests = objectMapper.readValue(imagesJson, 
+                objectMapper.getTypeFactory().constructCollectionType(List.class, ImageUpdateRequest.class));
+            
+            SaleItemImagesUpdateRequest request = new SaleItemImagesUpdateRequest();
+            request.setImages(imageRequests);
+            return request;
+        } catch (Exception e) {
+            throw new ImageUpdateException("Failed to parse image request: " + e.getMessage());
         }
     }
 
