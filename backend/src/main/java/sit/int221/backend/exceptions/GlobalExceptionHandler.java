@@ -73,14 +73,44 @@ public ResponseEntity<Map<String, Object>> handleResponseStatusException(Respons
 }
 
 @ExceptionHandler({ MaxUploadSizeExceededException.class, MultipartException.class })
-@ResponseStatus(HttpStatus.BAD_REQUEST)
+@ResponseStatus(HttpStatus.PAYLOAD_TOO_LARGE)
 public ResponseEntity<Map<String, Object>> handleMultipartErrors(Exception ex) {
     Map<String, Object> error = new HashMap<>();
     error.put("timestamp", LocalDateTime.now().toString());
-    error.put("status", HttpStatus.BAD_REQUEST.value());
-    error.put("error", "Bad Request");
-    error.put("message", ex.getMessage());
+    error.put("status", HttpStatus.PAYLOAD_TOO_LARGE.value());
+    error.put("error", "Payload Too Large");
+    error.put("message", "File size exceeds maximum allowed limit");
     error.put("path", "/itb-mshop/v2/sale-items");
+    return new ResponseEntity<>(error, HttpStatus.PAYLOAD_TOO_LARGE);
+}
+
+@ExceptionHandler(ImageUpdateException.class)
+@ResponseStatus(HttpStatus.BAD_REQUEST)
+public ResponseEntity<ErrorResponse> handleImageUpdateException(ImageUpdateException ex) {
+    ErrorResponse error = new ErrorResponse(
+            HttpStatus.BAD_REQUEST.value(),
+            ex.getMessage()
+    );
+    return new ResponseEntity<>(error, HttpStatus.BAD_REQUEST);
+}
+
+@ExceptionHandler(ImageNotFoundException.class)
+@ResponseStatus(HttpStatus.NOT_FOUND)
+public ResponseEntity<ErrorResponse> handleImageNotFoundException(ImageNotFoundException ex) {
+    ErrorResponse error = new ErrorResponse(
+            HttpStatus.NOT_FOUND.value(),
+            ex.getMessage()
+    );
+    return new ResponseEntity<>(error, HttpStatus.NOT_FOUND);
+}
+
+@ExceptionHandler(TooManyImagesException.class)
+@ResponseStatus(HttpStatus.BAD_REQUEST)
+public ResponseEntity<ErrorResponse> handleTooManyImagesException(TooManyImagesException ex) {
+    ErrorResponse error = new ErrorResponse(
+            HttpStatus.BAD_REQUEST.value(),
+            ex.getMessage()
+    );
     return new ResponseEntity<>(error, HttpStatus.BAD_REQUEST);
 }
 

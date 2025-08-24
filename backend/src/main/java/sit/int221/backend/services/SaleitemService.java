@@ -36,9 +36,16 @@ import java.util.ArrayList;
 import sit.int221.backend.dtos.ImageDisplayDTO;
 import sit.int221.backend.dtos.SaleItemWithImageInfo;
 import sit.int221.backend.dtos.SaleItemImageRequest;
+import sit.int221.backend.dtos.SaleItemImagesUpdateRequest;
+import sit.int221.backend.dtos.ImageUpdateRequest;
+import sit.int221.backend.dtos.SaleItemResponse;
+import sit.int221.backend.dtos.SaleItemImageResponse;
 import org.springframework.data.jpa.domain.Specification;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import sit.int221.backend.exceptions.ImageUpdateException;
+import sit.int221.backend.exceptions.ImageNotFoundException;
+import sit.int221.backend.exceptions.TooManyImagesException;
 
 @Service
 public class SaleitemService {
@@ -261,13 +268,13 @@ public class SaleitemService {
                             ? item.getImages().stream()
                                 .filter(img -> img.getFileName() != null)
                                 .sorted((img1, img2) -> {
-                                    Integer order1 = img1.getSortOrder() != null ? img1.getSortOrder() : 1;
-                                    Integer order2 = img2.getSortOrder() != null ? img2.getSortOrder() : 1;
+                                    Integer order1 = img1.getImageViewOrder() != null ? img1.getImageViewOrder() : 1;
+                                    Integer order2 = img2.getImageViewOrder() != null ? img2.getImageViewOrder() : 1;
                                     return order1.compareTo(order2);
                                 })
                                 .map(img -> new ImageDisplayDTO(
                                     img.getFileName(),
-                                    img.getSortOrder() != null ? img.getSortOrder() : 1,
+                                    img.getImageViewOrder() != null ? img.getImageViewOrder() : 1,
                                     img.getImageUrl()))
                                 .collect(Collectors.toList())
                             : new java.util.ArrayList<>();
@@ -312,13 +319,13 @@ public class SaleitemService {
         ? saleitem.getImages().stream()
             .filter(img -> img.getFileName() != null)
             .sorted((img1, img2) -> {
-                Integer order1 = img1.getSortOrder() != null ? img1.getSortOrder() : 1;
-                Integer order2 = img2.getSortOrder() != null ? img2.getSortOrder() : 1;
+                Integer order1 = img1.getImageViewOrder() != null ? img1.getImageViewOrder() : 1;
+                Integer order2 = img2.getImageViewOrder() != null ? img2.getImageViewOrder() : 1;
                 return order1.compareTo(order2);
             })
             .map(img -> new ImageDisplayDTO(
                 img.getFileName(),
-                img.getSortOrder() != null ? img.getSortOrder() : 1,
+                img.getImageViewOrder() != null ? img.getImageViewOrder() : 1,
                 img.getImageUrl()))
             .collect(Collectors.toList())
         : new java.util.ArrayList<>();
@@ -382,7 +389,7 @@ public class SaleitemService {
                         String customFileName = savedSaleitem.getId() + "-" + (i + 1) + extension;
                         saleitemImage.setFileName(customFileName);
                         
-                        saleitemImage.setSortOrder(i + 1);
+                        saleitemImage.setImageViewOrder(i + 1);
                         saleitemImage.setStatus("new"); // เซ็ต status เป็น "new"
                         saleitemImage.setCreatedOn(Instant.now());
                         saleitemImage.setUpdatedOn(Instant.now());
@@ -537,7 +544,7 @@ public class SaleitemService {
             }
 
             // --- จัดการรูปภาพตาม status ---
-            List<SaleitemImage> existingImages = saleitemImageRepository.findBySaleitemIdOrderBySortOrderAsc(id);
+            List<SaleitemImage> existingImages = saleitemImageRepository.findBySaleitemIdOrderByImageViewOrderAsc(id);
             java.util.Map<String, SaleitemImage> existingImageMap = existingImages.stream()
                 .collect(java.util.stream.Collectors.toMap(SaleitemImage::getFileName, img -> img));
 
@@ -556,8 +563,8 @@ public class SaleitemService {
                     if ("ONLINE".equals(status)) {
                         SaleitemImage img = existingImageMap.get(fileName);
                         if (img != null) {
-                            if (order != null && !order.equals(img.getSortOrder())) {
-                                img.setSortOrder(order);
+                            if (order != null && !order.equals(img.getImageViewOrder())) {
+                                img.setImageViewOrder(order);
                             }
                             imagesToSave.add(img);
                             existingImageMap.remove(fileName);
@@ -565,8 +572,8 @@ public class SaleitemService {
                     } else if ("MOVE".equals(status)) {
                         SaleitemImage img = existingImageMap.get(fileName);
                         if (img != null) {
-                            if (order != null && !order.equals(img.getSortOrder())) {
-                                img.setSortOrder(order);
+                            if (order != null && !order.equals(img.getImageViewOrder())) {
+                                img.setImageViewOrder(order);
                             }
                             imagesToSave.add(img);
                             existingImageMap.remove(fileName);
@@ -599,7 +606,7 @@ public class SaleitemService {
                             SaleitemImage newImage = new SaleitemImage();
                             newImage.setSaleitem(existingSaleitem);
                             newImage.setFileName(customFileName);
-                            newImage.setSortOrder(order);
+                            newImage.setImageViewOrder(order);
                             newImage.setStatus("NEW");
                             newImage.setFileSize(imageFile.getSize());
                             newImage.setMimeType(imageFile.getContentType());
@@ -761,7 +768,7 @@ public class SaleitemService {
                     }
                     String customFileName = existingSaleitem.getId() + "-" + (i + 1) + extension;
                     saleitemImage.setFileName(customFileName);
-                    saleitemImage.setSortOrder(i + 1);
+                    saleitemImage.setImageViewOrder(i + 1);
                     saleitemImage.setStatus("new");
                     saleitemImage.setCreatedOn(Instant.now());
                     saleitemImage.setUpdatedOn(Instant.now());
@@ -793,5 +800,296 @@ public class SaleitemService {
         } catch (Exception e) {
             throw new SaleItemCreateException("Failed to update sale item: " + e.getMessage());
         }
+    }
+
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public SaleItemResponse updateSaleItemImages(Integer saleItemId, SaleItemImagesUpdateRequest request, List<MultipartFile> uploadFiles) {
+        try {
+            // Validate request
+            validateRequest(request, uploadFiles);
+            
+            // Load current images
+            List<SaleitemImage> currentImages = saleitemImageRepository.findBySaleitemIdOrderByImageViewOrderAsc(saleItemId);
+            
+            int indexUpload = 0;
+            
+            // 1) DELETE
+            currentImages = applyDeletes(currentImages, request);
+            
+            // 2) REPLACE
+            currentImages = applyReplacements(currentImages, request, uploadFiles, indexUpload);
+            
+            // 3) ADD
+            currentImages = applyAdds(currentImages, request, uploadFiles, indexUpload, saleItemId);
+            
+            // 4) APPLY REORDER
+            applyReorderFromRequest(currentImages, request);
+            
+            // 5) NORMALIZE ORDER
+            normalizeOrder(currentImages);
+            
+            // 6) SAVE & RETURN
+            saleitemImageRepository.saveAll(currentImages);
+            saleitemImageRepository.flush();
+            
+            return buildResponse(saleItemId, currentImages);
+            
+        } catch (Exception e) {
+            logger.error("Error updating sale item images: {}", e.getMessage(), e);
+            throw new ImageUpdateException("Failed to update images: " + e.getMessage(), e);
+        }
+    }
+    
+    private void validateRequest(SaleItemImagesUpdateRequest request, List<MultipartFile> uploadFiles) {
+        if (request == null || request.getImages() == null) {
+            throw new ImageUpdateException("Request and images list cannot be null");
+        }
+        
+        int addCount = 0;
+        int replaceCount = 0;
+        
+        for (ImageUpdateRequest img : request.getImages()) {
+            if ("add".equals(img.getAction())) {
+                addCount++;
+            } else if ("replace".equals(img.getAction())) {
+                replaceCount++;
+            }
+        }
+        
+        int requiredFiles = addCount + replaceCount;
+        if (uploadFiles == null || uploadFiles.size() < requiredFiles) {
+            throw new ImageUpdateException("Insufficient upload files. Required: " + requiredFiles + ", Provided: " + (uploadFiles != null ? uploadFiles.size() : 0));
+        }
+    }
+    
+    private List<SaleitemImage> applyDeletes(List<SaleitemImage> currentImages, SaleItemImagesUpdateRequest request) {
+        List<SaleitemImage> toRemove = new ArrayList<>();
+        
+        for (ImageUpdateRequest imgRequest : request.getImages()) {
+            if ("delete".equals(imgRequest.getAction())) {
+                SaleitemImage imageToDelete = currentImages.stream()
+                    .filter(img -> img.getFileName().equals(imgRequest.getFileName()))
+                    .findFirst()
+                    .orElseThrow(() -> new ImageNotFoundException("Image not found: " + imgRequest.getFileName()));
+                
+                // Delete from GCS
+                googleCloudStorageService.deleteFromGcs(imageToDelete.getSaleitem().getId(), imageToDelete.getFileName());
+                
+                // Delete from database
+                saleitemImageRepository.delete(imageToDelete);
+                
+                toRemove.add(imageToDelete);
+            }
+        }
+        
+        currentImages.removeAll(toRemove);
+        return currentImages;
+    }
+    
+    private List<SaleitemImage> applyReplacements(List<SaleitemImage> currentImages, SaleItemImagesUpdateRequest request, 
+                                                 List<MultipartFile> uploadFiles, int indexUpload) {
+        for (ImageUpdateRequest imgRequest : request.getImages()) {
+            if ("replace".equals(imgRequest.getAction())) {
+                SaleitemImage imageToReplace = currentImages.stream()
+                    .filter(img -> img.getFileName().equals(imgRequest.getFileName()))
+                    .findFirst()
+                    .orElseThrow(() -> new ImageNotFoundException("Image not found: " + imgRequest.getFileName()));
+                
+                if (indexUpload >= uploadFiles.size()) {
+                    throw new ImageUpdateException("Insufficient upload files for replacement");
+                }
+                
+                MultipartFile newFile = uploadFiles.get(indexUpload++);
+                
+                // Delete old file from GCS
+                googleCloudStorageService.deleteFromGcs(imageToReplace.getSaleitem().getId(), imageToReplace.getFileName());
+                
+                try {
+                    // Generate new filename with saleitemid-order format
+                    String extension = getFileExtension(newFile.getOriginalFilename());
+                    String newFileName = imageToReplace.getSaleitem().getId() + "-" + imageToReplace.getImageViewOrder() + extension;
+                    
+                    // Upload new file with custom filename
+                    String uploadedFileName = googleCloudStorageService.uploadFileWithCustomName(newFile, 
+                        "saleitems/" + imageToReplace.getSaleitem().getId(), newFileName);
+                    String newUrl = googleCloudStorageService.generatePublicUrl(imageToReplace.getSaleitem().getId(), newFileName);
+                    
+                    // Update image record
+                    imageToReplace.setFileName(newFileName);
+                    imageToReplace.setImageUrl(newUrl);
+                    imageToReplace.setImageKey("saleitems/" + imageToReplace.getSaleitem().getId() + "/" + newFileName);
+                    imageToReplace.setFileSize(newFile.getSize());
+                    imageToReplace.setMimeType(newFile.getContentType());
+                    imageToReplace.setUpdatedOn(Instant.now());
+                    
+                } catch (Exception e) {
+                    throw new ImageUpdateException("Failed to replace image: " + e.getMessage(), e);
+                }
+            }
+        }
+        
+        return currentImages;
+    }
+    
+    private List<SaleitemImage> applyAdds(List<SaleitemImage> currentImages, SaleItemImagesUpdateRequest request, 
+                                         List<MultipartFile> uploadFiles, int indexUpload, Integer saleItemId) {
+        Saleitem saleitem = getSaleItemById(saleItemId);
+        
+        for (ImageUpdateRequest imgRequest : request.getImages()) {
+            if ("add".equals(imgRequest.getAction())) {
+                if (indexUpload >= uploadFiles.size()) {
+                    throw new ImageUpdateException("Insufficient upload files for addition");
+                }
+                
+                MultipartFile newFile = uploadFiles.get(indexUpload++);
+                
+                try {
+                    // Generate new filename with saleitemid-order format
+                    String extension = getFileExtension(newFile.getOriginalFilename());
+                    String newFileName = saleitem.getId() + "-" + (imgRequest.getImageViewOrder() != null ? imgRequest.getImageViewOrder() : 1) + extension;
+                    
+                    // Upload new file with custom filename
+                    String uploadedFileName = googleCloudStorageService.uploadFileWithCustomName(newFile, 
+                        "saleitems/" + saleitem.getId(), newFileName);
+                    String newUrl = googleCloudStorageService.generatePublicUrl(saleitem.getId(), newFileName);
+                    
+                    // Create new image record
+                    SaleitemImage newImage = new SaleitemImage();
+                    newImage.setSaleitem(saleitem);
+                    newImage.setFileName(newFileName);
+                    newImage.setImageUrl(newUrl);
+                    newImage.setImageKey("saleitems/" + saleitem.getId() + "/" + newFileName);
+                    newImage.setFileSize(newFile.getSize());
+                    newImage.setMimeType(newFile.getContentType());
+                    newImage.setImageViewOrder(imgRequest.getImageViewOrder() != null ? imgRequest.getImageViewOrder() : 1);
+                    newImage.setIsPrimary(false);
+                    newImage.setStatus("new");
+                    newImage.setCreatedOn(Instant.now());
+                    newImage.setUpdatedOn(Instant.now());
+                    
+                    currentImages.add(newImage);
+                    
+                } catch (Exception e) {
+                    throw new ImageUpdateException("Failed to add image: " + e.getMessage(), e);
+                }
+            }
+        }
+        
+        return currentImages;
+    }
+    
+    private void applyReorderFromRequest(List<SaleitemImage> currentImages, SaleItemImagesUpdateRequest request) {
+        for (ImageUpdateRequest imgRequest : request.getImages()) {
+            if ("keep".equals(imgRequest.getAction()) || "replace".equals(imgRequest.getAction())) {
+                SaleitemImage image = currentImages.stream()
+                    .filter(img -> img.getFileName().equals(imgRequest.getFileName()))
+                    .findFirst()
+                    .orElse(null);
+                
+                if (image != null && imgRequest.getImageViewOrder() != null) {
+                    image.setImageViewOrder(imgRequest.getImageViewOrder());
+                }
+            }
+        }
+    }
+    
+    private void normalizeOrder(List<SaleitemImage> currentImages) {
+        // Sort by current imageViewOrder
+        currentImages.sort((img1, img2) -> {
+            Integer order1 = img1.getImageViewOrder() != null ? img1.getImageViewOrder() : 1;
+            Integer order2 = img2.getImageViewOrder() != null ? img2.getImageViewOrder() : 1;
+            return order1.compareTo(order2);
+        });
+        
+        // Check if total images exceed limit
+        if (currentImages.size() > 4) {
+            throw new TooManyImagesException("Maximum 4 images allowed. Current count: " + currentImages.size());
+        }
+        
+        // Normalize to 1..N and update filenames
+        for (int i = 0; i < currentImages.size(); i++) {
+            SaleitemImage image = currentImages.get(i);
+            Integer oldOrder = image.getImageViewOrder();
+            Integer newOrder = i + 1;
+            
+            // Update order
+            image.setImageViewOrder(newOrder);
+            
+            // Check if filename needs to be updated (compare current filename with expected filename)
+            String extension = getFileExtension(image.getFileName());
+            String expectedFileName = image.getSaleitem().getId() + "-" + newOrder + extension;
+            String currentFileName = image.getFileName();
+            
+            // Update filename if it doesn't match the expected format
+            if (!expectedFileName.equals(currentFileName)) {
+                // Rename file in GCS
+                try {
+                    googleCloudStorageService.renameFile(
+                        image.getSaleitem().getId(), 
+                        currentFileName, 
+                        expectedFileName
+                    );
+                    
+                    // Update filename and related fields
+                    image.setFileName(expectedFileName);
+                    image.setImageKey("saleitems/" + image.getSaleitem().getId() + "/" + expectedFileName);
+                    image.setImageUrl(googleCloudStorageService.generatePublicUrl(image.getSaleitem().getId(), expectedFileName));
+                    image.setUpdatedOn(Instant.now());
+                    
+                } catch (Exception e) {
+                    throw new ImageUpdateException("Failed to rename file in GCS: " + currentFileName + " to " + expectedFileName + " - " + e.getMessage(), e);
+                }
+            }
+        }
+    }
+    
+    private SaleItemResponse buildResponse(Integer saleItemId, List<SaleitemImage> currentImages) {
+        Saleitem saleitem = getSaleItemById(saleItemId);
+        SaleItemResponse response = new SaleItemResponse();
+        
+        // Map basic fields
+        response.setId(saleitem.getId());
+        response.setModel(saleitem.getModel());
+        response.setBrandName(saleitem.getBrand().getName());
+        response.setDescription(saleitem.getDescription());
+        response.setPrice(saleitem.getPrice());
+        response.setRamGb(saleitem.getRamGb());
+        response.setScreenSizeInch(saleitem.getScreenSizeInch() != null ? saleitem.getScreenSizeInch().doubleValue() : null);
+        response.setQuantity(saleitem.getQuantity());
+        response.setStorageGb(saleitem.getStorageGb());
+        response.setColor(saleitem.getColor());
+        response.setCreatedOn(saleitem.getCreatedOn());
+        response.setUpdatedOn(saleitem.getUpdatedOn());
+        
+        // Map images from currentImages (already processed)
+        List<SaleItemImageResponse> imageResponses = currentImages.stream()
+            .map(this::mapToImageResponse)
+            .collect(Collectors.toList());
+        response.setImages(imageResponses);
+        
+        return response;
+    }
+    
+    private SaleItemImageResponse mapToImageResponse(SaleitemImage image) {
+        SaleItemImageResponse response = new SaleItemImageResponse();
+        response.setId(image.getId());
+        response.setFileName(image.getFileName());
+        response.setImageUrl(image.getImageUrl());
+        response.setImageKey(image.getImageKey());
+        response.setFileSize(image.getFileSize());
+        response.setMimeType(image.getMimeType());
+        response.setIsPrimary(image.getIsPrimary());
+        response.setImageViewOrder(image.getImageViewOrder());
+        response.setStatus(image.getStatus());
+        response.setCreatedOn(image.getCreatedOn());
+        response.setUpdatedOn(image.getUpdatedOn());
+        return response;
+    }
+    
+    private String getFileExtension(String fileName) {
+        if (fileName == null || !fileName.contains(".")) {
+            return "";
+        }
+        return fileName.substring(fileName.lastIndexOf("."));
     }
 }

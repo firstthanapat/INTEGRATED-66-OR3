@@ -24,11 +24,19 @@ import sit.int221.backend.dtos.SaleItemDetailDTO;
 import sit.int221.backend.dtos.SaleitemDTO;
 import sit.int221.backend.dtos.SaleitemRequestDTO;
 import sit.int221.backend.dtos.SaleItemDetailForCreateOrUpdateDto;
+import sit.int221.backend.dtos.SaleItemImagesUpdateRequest;
+import sit.int221.backend.dtos.SaleItemResponse;
 import sit.int221.backend.entities.Saleitem;
 import sit.int221.backend.exceptions.ItemNotFoundException;
 import sit.int221.backend.exceptions.SaleItemCreateException;
+import sit.int221.backend.exceptions.ImageUpdateException;
+import sit.int221.backend.exceptions.ImageNotFoundException;
+import sit.int221.backend.exceptions.TooManyImagesException;
 import sit.int221.backend.services.SaleitemService;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.bind.annotation.RequestPart;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import sit.int221.backend.dtos.ImageUpdateRequest;
 
 @CrossOrigin(origins = "*", allowedHeaders = "*")
 @RestController
@@ -205,6 +213,42 @@ public class SaleitemController {
             throw new ResponseStatusException(
                 HttpStatus.INTERNAL_SERVER_ERROR,
                 e.getMessage() != null ? e.getMessage() : "Sale item update failed"
+            );
+        }
+    }
+    
+    // New endpoint for image management
+    @PutMapping(value = "/v2/sale-items/{id}/images", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<SaleItemResponse> updateSaleItemImages(
+            @PathVariable Integer id,
+            @RequestPart("images") String imagesJson,
+            @RequestPart(value = "uploadFiles", required = false) List<MultipartFile> uploadFiles) {
+        try {
+            // Parse JSON string to List<ImageUpdateRequest> directly
+            ObjectMapper objectMapper = new ObjectMapper();
+            List<ImageUpdateRequest> imageRequests = objectMapper.readValue(imagesJson, 
+                objectMapper.getTypeFactory().constructCollectionType(List.class, ImageUpdateRequest.class));
+            
+            // Create SaleItemImagesUpdateRequest wrapper
+            SaleItemImagesUpdateRequest request = new SaleItemImagesUpdateRequest();
+            request.setImages(imageRequests);
+            
+            SaleItemResponse response = saleitemService.updateSaleItemImages(id, request, uploadFiles);
+            return ResponseEntity.ok(response);
+        } catch (ItemNotFoundException e) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Sale item not found");
+        } catch (ImageUpdateException e) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getMessage());
+        } catch (ImageNotFoundException e) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, e.getMessage());
+        } catch (TooManyImagesException e) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getMessage());
+        } catch (Exception e) {
+            System.err.println("[updateSaleItemImages][ERROR] " + e.getClass().getSimpleName() + ": " + e.getMessage());
+            e.printStackTrace();
+            throw new ResponseStatusException(
+                HttpStatus.INTERNAL_SERVER_ERROR,
+                e.getMessage() != null ? e.getMessage() : "Image update failed"
             );
         }
     }

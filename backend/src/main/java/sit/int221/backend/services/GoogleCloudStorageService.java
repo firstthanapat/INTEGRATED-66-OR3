@@ -121,5 +121,66 @@ public class GoogleCloudStorageService {
     private String generatePublicUrl(String blobName) {
         return "https://storage.googleapis.com/" + bucketName + "/" + blobName;
     }
+    
+    public String uploadToGcs(MultipartFile file, Integer saleItemId, int targetOrder) throws IOException {
+        String extension = getFileExtension(file.getOriginalFilename());
+        String fileName = saleItemId + "-" + targetOrder + extension;
+        String blobName = "saleitems/" + saleItemId + "/" + fileName;
+        
+        BlobId blobId = BlobId.of(bucketName, blobName);
+        BlobInfo blobInfo = BlobInfo.newBuilder(blobId)
+                .setContentType(file.getContentType())
+                .build();
+        
+        storage.create(blobInfo, file.getBytes());
+        
+        return fileName;
+    }
+    
+    private String getFileExtension(String fileName) {
+        if (fileName == null || !fileName.contains(".")) {
+            return "";
+        }
+        return fileName.substring(fileName.lastIndexOf("."));
+    }
+    
+    public void deleteFromGcs(Integer saleItemId, String fileName) {
+        String blobName = "saleitems/" + saleItemId + "/" + fileName;
+        BlobId blobId = BlobId.of(bucketName, blobName);
+        storage.delete(blobId);
+    }
+    
+    public String generatePublicUrl(Integer saleItemId, String fileName) {
+        String blobName = "saleitems/" + saleItemId + "/" + fileName;
+        return generatePublicUrl(blobName);
+    }
+    
+    public void renameFile(Integer saleItemId, String oldFileName, String newFileName) throws IOException {
+        String oldBlobName = "saleitems/" + saleItemId + "/" + oldFileName;
+        String newBlobName = "saleitems/" + saleItemId + "/" + newFileName;
+        
+        BlobId oldBlobId = BlobId.of(bucketName, oldBlobName);
+        Blob oldBlob = storage.get(oldBlobId);
+        if (oldBlob == null) {
+            throw new IOException("Source file not found: " + oldBlobName);
+        }
+
+        BlobId newBlobId = BlobId.of(bucketName, newBlobName);
+        Blob existingNewBlob = storage.get(newBlobId);
+        if (existingNewBlob != null) {
+            storage.delete(newBlobId);
+        }
+
+        BlobInfo newBlobInfo = BlobInfo.newBuilder(newBlobId)
+                .setContentType(oldBlob.getContentType())
+                .build();
+        Storage.CopyRequest copyRequest = Storage.CopyRequest.newBuilder()
+                .setSource(oldBlob.getBlobId())
+                .setTarget(newBlobInfo)
+                .build();
+        storage.copy(copyRequest);
+
+        storage.delete(oldBlobId);
+    }
 }
 

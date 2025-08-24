@@ -12,11 +12,11 @@ import java.util.Optional;
 @Repository
 public interface SaleitemImageRepository extends JpaRepository<SaleitemImage, Integer> {
     
-    List<SaleitemImage> findBySaleitemIdOrderBySortOrderAsc(Integer saleitemId);
+    List<SaleitemImage> findBySaleitemIdOrderByImageViewOrderAsc(Integer saleitemId);
     
     Optional<SaleitemImage> findBySaleitemIdAndIsPrimaryTrue(Integer saleitemId);
     
-    @Query("SELECT si FROM SaleitemImage si WHERE si.saleitem.id = :saleitemId ORDER BY si.isPrimary DESC, si.sortOrder ASC")
+    @Query("SELECT si FROM SaleitemImage si WHERE si.saleitem.id = :saleitemId ORDER BY si.imageViewOrder ASC")
     List<SaleitemImage> findImagesBySaleitemIdOrdered(@Param("saleitemId") Integer saleitemId);
     
     void deleteBySaleitemId(Integer saleitemId);
@@ -24,5 +24,11 @@ public interface SaleitemImageRepository extends JpaRepository<SaleitemImage, In
     boolean existsBySaleitemIdAndIsPrimaryTrue(Integer saleitemId);
     
     Optional<SaleitemImage> findBySaleitemIdAndFileName(Integer saleitemId, String fileName);
+    
+    @Query("SELECT COUNT(si) FROM SaleitemImage si WHERE si.saleitem.id = :saleitemId")
+    long countBySaleitemId(@Param("saleitemId") Integer saleitemId);
+    
+    @Query("SELECT MAX(si.imageViewOrder) FROM SaleitemImage si WHERE si.saleitem.id = :saleitemId")
+    Integer findMaxImageViewOrderBySaleitemId(@Param("saleitemId") Integer saleitemId);
 }
 
