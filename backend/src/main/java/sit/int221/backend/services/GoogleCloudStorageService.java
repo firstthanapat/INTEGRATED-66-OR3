@@ -166,11 +166,14 @@ public class GoogleCloudStorageService {
         }
 
         BlobId newBlobId = BlobId.of(bucketName, newBlobName);
+        
+        // Check if target file exists and delete it
         Blob existingNewBlob = storage.get(newBlobId);
         if (existingNewBlob != null) {
             storage.delete(newBlobId);
         }
-
+        
+        // Copy the file to new location
         BlobInfo newBlobInfo = BlobInfo.newBuilder(newBlobId)
                 .setContentType(oldBlob.getContentType())
                 .build();
@@ -179,7 +182,14 @@ public class GoogleCloudStorageService {
                 .setTarget(newBlobInfo)
                 .build();
         storage.copy(copyRequest);
-
+        
+        // Verify the copy was successful
+        Blob newBlob = storage.get(newBlobId);
+        if (newBlob == null) {
+            throw new IOException("Failed to copy file to new location: " + newBlobName);
+        }
+        
+        // Delete the old file
         storage.delete(oldBlobId);
     }
 }

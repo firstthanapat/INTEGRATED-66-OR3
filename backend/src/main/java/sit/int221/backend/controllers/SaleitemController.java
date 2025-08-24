@@ -195,30 +195,10 @@ public class SaleitemController {
     // delete single image of sale item and remove file from GCS
 
     // update sale item and image
-    @PutMapping(value = "/v2/sale-items/{id}", consumes = org.springframework.http.MediaType.MULTIPART_FORM_DATA_VALUE)
-    public ResponseEntity<SaleItemDetailDTO> updateSaleItemV2(
-            @PathVariable Integer id,
-            @ModelAttribute SaleItemDetailForCreateOrUpdateDto saleItem,
-            @RequestParam(value = "images", required = false) List<MultipartFile> images) {
-        try {
-            SaleItemDetailDTO responseDTO = saleitemService.updateSaleItemImagesReplaceV2(id, saleItem, images);
-            return ResponseEntity.ok(responseDTO);
-        } catch (ItemNotFoundException e) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Sale item not found");
-        } catch (SaleItemCreateException e) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getMessage());
-        } catch (Exception e) {
-            System.err.println("[updateSaleItemV2][ERROR] " + e.getClass().getSimpleName() + ": " + e.getMessage());
-            e.printStackTrace();
-            throw new ResponseStatusException(
-                HttpStatus.INTERNAL_SERVER_ERROR,
-                e.getMessage() != null ? e.getMessage() : "Sale item update failed"
-            );
-        }
-    }
+    
     
     // New endpoint for image management
-    @PutMapping(value = "/v2/sale-items/{id}/images", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PutMapping(value = "/v2/sale-items/{id}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<SaleItemResponse> updateSaleItemImages(
             @PathVariable Integer id,
             @RequestPart("images") String imagesJson,

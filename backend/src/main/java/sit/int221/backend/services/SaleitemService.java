@@ -5,6 +5,8 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 import java.util.stream.Collectors;
+import java.util.Map;
+import java.util.HashMap;
 
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -860,6 +862,46 @@ public class SaleitemService {
         if (uploadFiles == null || uploadFiles.size() < requiredFiles) {
             throw new ImageUpdateException("Insufficient upload files. Required: " + requiredFiles + ", Provided: " + (uploadFiles != null ? uploadFiles.size() : 0));
         }
+        
+        // Validate that all upload files are images
+        if (uploadFiles != null) {
+            for (MultipartFile file : uploadFiles) {
+                if (file != null && !file.isEmpty()) {
+                    validateImageFile(file);
+                }
+            }
+        }
+    }
+    
+    private void validateImageFile(MultipartFile file) {
+        String contentType = file.getContentType();
+        if (contentType == null || !contentType.startsWith("image/")) {
+            throw new ImageUpdateException("Invalid file type. Only image files are allowed. Received: " + contentType);
+        }
+        
+        // Check for specific image formats
+        String[] allowedTypes = {
+            "image/jpeg", "image/jpg", "image/png", "image/gif", 
+            "image/webp", "image/bmp", "image/tiff", "image/svg+xml"
+        };
+        
+        boolean isValidType = false;
+        for (String allowedType : allowedTypes) {
+            if (allowedType.equals(contentType)) {
+                isValidType = true;
+                break;
+            }
+        }
+        
+        if (!isValidType) {
+            throw new ImageUpdateException("Unsupported image format. Allowed formats: JPEG, JPG, PNG, GIF, WebP, BMP, TIFF, SVG. Received: " + contentType);
+        }
+        
+        // Check file size (optional - you can adjust the limit)
+        long maxSize = 10 * 1024 * 1024; // 10MB
+        if (file.getSize() > maxSize) {
+            throw new ImageUpdateException("File size too large. Maximum size allowed: 10MB. Received: " + (file.getSize() / 1024 / 1024) + "MB");
+        }
     }
     
     private List<SaleitemImage> applyDeletes(List<SaleitemImage> currentImages, SaleItemImagesUpdateRequest request) {
@@ -867,10 +909,10 @@ public class SaleitemService {
         
         for (ImageUpdateRequest imgRequest : request.getImages()) {
             if ("delete".equals(imgRequest.getAction())) {
-                SaleitemImage imageToDelete = currentImages.stream()
-                    .filter(img -> img.getFileName().equals(imgRequest.getFileName()))
-                    .findFirst()
-                    .orElseThrow(() -> new ImageNotFoundException("Image not found: " + imgRequest.getFileName()));
+                SaleitemImage imageToDelete = findImageByBaseName(currentImages, imgRequest.getFileName());
+                if (imageToDelete == null) {
+                    throw new ImageNotFoundException("Image not found: " + imgRequest.getFileName());
+                }
                 
                 // Delete from GCS
                 googleCloudStorageService.deleteFromGcs(imageToDelete.getSaleitem().getId(), imageToDelete.getFileName());
@@ -890,16 +932,35 @@ public class SaleitemService {
                                                  List<MultipartFile> uploadFiles, int indexUpload) {
         for (ImageUpdateRequest imgRequest : request.getImages()) {
             if ("replace".equals(imgRequest.getAction())) {
-                SaleitemImage imageToReplace = currentImages.stream()
-                    .filter(img -> img.getFileName().equals(imgRequest.getFileName()))
-                    .findFirst()
-                    .orElseThrow(() -> new ImageNotFoundException("Image not found: " + imgRequest.getFileName()));
-                
-                if (indexUpload >= uploadFiles.size()) {
-                    throw new ImageUpdateException("Insufficient upload files for replacement");
+                SaleitemImage imageToReplace = findImageByBaseName(currentImages, imgRequest.getFileName());
+                if (imageToReplace == null) {
+                    throw new ImageNotFoundException("Image not found: " + imgRequest.getFileName());
                 }
                 
-                MultipartFile newFile = uploadFiles.get(indexUpload++);
+                // Find the correct file using uploadKey
+                MultipartFile newFile = null;
+                if (imgRequest.getUploadKey() != null) {
+                    // Map uploadKey to file index: "file1" = 0, "file2" = 1, etc.
+                    String key = imgRequest.getUploadKey();
+                    if (key.startsWith("file")) {
+                        try {
+                            int fileIndex = Integer.parseInt(key.substring(4)) - 1; // "file1" -> 0, "file2" -> 1
+                            if (fileIndex >= 0 && fileIndex < uploadFiles.size()) {
+                                newFile = uploadFiles.get(fileIndex);
+                            }
+                        } catch (NumberFormatException e) {
+                            // Ignore and use indexUpload as fallback
+                        }
+                    }
+                }
+                
+                // Fallback to indexUpload if uploadKey mapping failed
+                if (newFile == null) {
+                    if (indexUpload >= uploadFiles.size()) {
+                        throw new ImageUpdateException("Insufficient upload files for replacement");
+                    }
+                    newFile = uploadFiles.get(indexUpload++);
+                }
                 
                 // Delete old file from GCS
                 googleCloudStorageService.deleteFromGcs(imageToReplace.getSaleitem().getId(), imageToReplace.getFileName());
@@ -937,11 +998,30 @@ public class SaleitemService {
         
         for (ImageUpdateRequest imgRequest : request.getImages()) {
             if ("add".equals(imgRequest.getAction())) {
-                if (indexUpload >= uploadFiles.size()) {
-                    throw new ImageUpdateException("Insufficient upload files for addition");
+                // Find the correct file using uploadKey
+                MultipartFile newFile = null;
+                if (imgRequest.getUploadKey() != null) {
+                    // Map uploadKey to file index: "file1" = 0, "file2" = 1, etc.
+                    String key = imgRequest.getUploadKey();
+                    if (key.startsWith("file")) {
+                        try {
+                            int fileIndex = Integer.parseInt(key.substring(4)) - 1; // "file1" -> 0, "file2" -> 1
+                            if (fileIndex >= 0 && fileIndex < uploadFiles.size()) {
+                                newFile = uploadFiles.get(fileIndex);
+                            }
+                        } catch (NumberFormatException e) {
+                            // Ignore and use indexUpload as fallback
+                        }
+                    }
                 }
                 
-                MultipartFile newFile = uploadFiles.get(indexUpload++);
+                // Fallback to indexUpload if uploadKey mapping failed
+                if (newFile == null) {
+                    if (indexUpload >= uploadFiles.size()) {
+                        throw new ImageUpdateException("Insufficient upload files for addition");
+                    }
+                    newFile = uploadFiles.get(indexUpload++);
+                }
                 
                 try {
                     // Generate new filename with saleitemid-order format
@@ -981,10 +1061,7 @@ public class SaleitemService {
     private void applyReorderFromRequest(List<SaleitemImage> currentImages, SaleItemImagesUpdateRequest request) {
         for (ImageUpdateRequest imgRequest : request.getImages()) {
             if ("keep".equals(imgRequest.getAction()) || "replace".equals(imgRequest.getAction())) {
-                SaleitemImage image = currentImages.stream()
-                    .filter(img -> img.getFileName().equals(imgRequest.getFileName()))
-                    .findFirst()
-                    .orElse(null);
+                SaleitemImage image = findImageByBaseName(currentImages, imgRequest.getFileName());
                 
                 if (image != null && imgRequest.getImageViewOrder() != null) {
                     image.setImageViewOrder(imgRequest.getImageViewOrder());
@@ -1006,38 +1083,91 @@ public class SaleitemService {
             throw new TooManyImagesException("Maximum 4 images allowed. Current count: " + currentImages.size());
         }
         
-        // Normalize to 1..N and update filenames
+        // Create a mapping of current filenames to their target filenames
+        Map<String, String> renameMapping = new HashMap<>();
         for (int i = 0; i < currentImages.size(); i++) {
             SaleitemImage image = currentImages.get(i);
-            Integer oldOrder = image.getImageViewOrder();
             Integer newOrder = i + 1;
             
             // Update order
             image.setImageViewOrder(newOrder);
             
-            // Check if filename needs to be updated (compare current filename with expected filename)
+            // Check if filename needs to be updated
             String extension = getFileExtension(image.getFileName());
             String expectedFileName = image.getSaleitem().getId() + "-" + newOrder + extension;
             String currentFileName = image.getFileName();
             
-            // Update filename if it doesn't match the expected format
+            // Add to mapping if filename needs to change
             if (!expectedFileName.equals(currentFileName)) {
-                // Rename file in GCS
+                renameMapping.put(currentFileName, expectedFileName);
+            }
+        }
+        
+        // If we have files to rename, use a more robust approach
+        if (!renameMapping.isEmpty()) {
+            // Step 1: Rename all files to unique temporary names
+            Map<String, String> tempMapping = new HashMap<>();
+            long timestamp = System.currentTimeMillis();
+            
+            for (Map.Entry<String, String> entry : renameMapping.entrySet()) {
+                String currentFileName = entry.getKey();
+                String targetFileName = entry.getValue();
+                String extension = getFileExtension(currentFileName);
+                String tempFileName = "temp_" + timestamp + "_" + tempMapping.size() + extension;
+                
                 try {
+                    // Rename to temp
                     googleCloudStorageService.renameFile(
-                        image.getSaleitem().getId(), 
+                        currentImages.get(0).getSaleitem().getId(), 
                         currentFileName, 
-                        expectedFileName
+                        tempFileName
                     );
                     
-                    // Update filename and related fields
-                    image.setFileName(expectedFileName);
-                    image.setImageKey("saleitems/" + image.getSaleitem().getId() + "/" + expectedFileName);
-                    image.setImageUrl(googleCloudStorageService.generatePublicUrl(image.getSaleitem().getId(), expectedFileName));
-                    image.setUpdatedOn(Instant.now());
+                    tempMapping.put(tempFileName, targetFileName);
+                    
+                    // Update the image object temporarily
+                    SaleitemImage image = currentImages.stream()
+                        .filter(img -> img.getFileName().equals(currentFileName))
+                        .findFirst()
+                        .orElse(null);
+                    if (image != null) {
+                        image.setFileName(tempFileName);
+                        image.setImageKey("saleitems/" + image.getSaleitem().getId() + "/" + tempFileName);
+                        image.setImageUrl(googleCloudStorageService.generatePublicUrl(image.getSaleitem().getId(), tempFileName));
+                    }
                     
                 } catch (Exception e) {
-                    throw new ImageUpdateException("Failed to rename file in GCS: " + currentFileName + " to " + expectedFileName + " - " + e.getMessage(), e);
+                    throw new ImageUpdateException("Failed to rename to temp: " + currentFileName + " to " + tempFileName + " - " + e.getMessage(), e);
+                }
+            }
+            
+            // Step 2: Rename from temp to final names
+            for (Map.Entry<String, String> entry : tempMapping.entrySet()) {
+                String tempFileName = entry.getKey();
+                String finalFileName = entry.getValue();
+                
+                try {
+                    // Rename to final
+                    googleCloudStorageService.renameFile(
+                        currentImages.get(0).getSaleitem().getId(), 
+                        tempFileName, 
+                        finalFileName
+                    );
+                    
+                    // Update the image object
+                    SaleitemImage image = currentImages.stream()
+                        .filter(img -> img.getFileName().equals(tempFileName))
+                        .findFirst()
+                        .orElse(null);
+                    if (image != null) {
+                        image.setFileName(finalFileName);
+                        image.setImageKey("saleitems/" + image.getSaleitem().getId() + "/" + finalFileName);
+                        image.setImageUrl(googleCloudStorageService.generatePublicUrl(image.getSaleitem().getId(), finalFileName));
+                        image.setUpdatedOn(Instant.now());
+                    }
+                    
+                } catch (Exception e) {
+                    throw new ImageUpdateException("Failed to rename from temp to final: " + tempFileName + " to " + finalFileName + " - " + e.getMessage(), e);
                 }
             }
         }
@@ -1091,5 +1221,26 @@ public class SaleitemService {
             return "";
         }
         return fileName.substring(fileName.lastIndexOf("."));
+    }
+    
+    private SaleitemImage findImageByBaseName(List<SaleitemImage> images, String baseName) {
+        // Remove extension from baseName for comparison
+        final String baseNameWithoutExt;
+        if (baseName.contains(".")) {
+            baseNameWithoutExt = baseName.substring(0, baseName.lastIndexOf("."));
+        } else {
+            baseNameWithoutExt = baseName;
+        }
+        
+        return images.stream()
+            .filter(img -> {
+                String imgBaseName = img.getFileName();
+                if (imgBaseName.contains(".")) {
+                    imgBaseName = imgBaseName.substring(0, imgBaseName.lastIndexOf("."));
+                }
+                return imgBaseName.equals(baseNameWithoutExt);
+            })
+            .findFirst()
+            .orElse(null);
     }
 }
