@@ -107,7 +107,9 @@ const imageSlots = computed(() => {
           ...file,
           type: 'uploaded',
           displayId: targetSlot + 1,
-          deleted: false
+          deleted: false,
+          replacingOriginal: file.replacingOriginal || false,
+          replacingFileName: file.replacingFileName || null
         };
       }
     }
@@ -187,10 +189,55 @@ const handleFileUpload = (event) => {
       }
     });
 
+    console.log('Available slots for upload:', availableSlotIndices);
+    console.log('Deleted original images:', deletedOriginalImages.value);
+    console.log('Original slot indices:', originalSlotIndices.value);
+
     // Add files to uploadedFiles array with proper slot assignment
     validFiles.forEach((file, idx) => {
       if (idx < availableSlotIndices.length) {
         const slotIndex = availableSlotIndices[idx];
+        
+        // Check if this slot was previously occupied by an original image (including deleted ones)
+        const originalImageInSlot = originalImages.value.find(img => 
+          originalSlotIndices.value[img.fileName] === slotIndex
+        );
+        
+        // Also check if this slot corresponds to a deleted original image
+        const deletedOriginalInSlot = deletedOriginalImages.value.find(fileName => {
+          const originalImg = originalImages.value.find(img => img.fileName === fileName);
+          return originalImg && originalSlotIndices.value[fileName] === slotIndex;
+        });
+        
+        // Determine if this is a replacement and which original image is being replaced
+        let isReplacing = false;
+        let replacingFileName = null;
+        
+        if (originalImageInSlot && !originalImageInSlot.deleted) {
+          // Replacing an active original image
+          isReplacing = true;
+          replacingFileName = originalImageInSlot.fileName;
+        } else if (deletedOriginalInSlot) {
+          // Replacing a deleted original image
+          isReplacing = true;
+          replacingFileName = deletedOriginalInSlot;
+        }
+        
+        console.log(`File ${file.name} at slot ${slotIndex}:`, {
+          originalImageInSlot: originalImageInSlot ? originalImageInSlot.fileName : null,
+          deletedOriginalInSlot: deletedOriginalInSlot,
+          isReplacing: isReplacing,
+          replacingFileName: replacingFileName
+        });
+        
+        console.log(`  Adding file to uploadedFiles:`, {
+          id: (uploadedFiles.value.at(-1)?.id || 0) + 1,
+          name: file.name,
+          slotIndex: slotIndex,
+          replacingOriginal: isReplacing,
+          replacingFileName: replacingFileName
+        });
+        
         uploadedFiles.value.push({
           id: (uploadedFiles.value.at(-1)?.id || 0) + 1,
           name: file.name,
@@ -198,7 +245,9 @@ const handleFileUpload = (event) => {
           file: file,
           status: 'NEW',
           deleted: false,
-          slotIndex: slotIndex // Assign to specific slot
+          slotIndex: slotIndex, // Assign to specific slot
+          replacingOriginal: isReplacing,
+          replacingFileName: replacingFileName
         });
       }
     });
@@ -405,7 +454,9 @@ const updateCombinedImages = () => {
           type: 'uploaded',
           displayId: targetSlot + 1,
           deleted: false,
-          slotIndex: targetSlot
+          slotIndex: targetSlot,
+          replacingOriginal: file.replacingOriginal || false,
+          replacingFileName: file.replacingFileName || null
         };
         console.log(`Placed uploaded ${file.name} at slot ${targetSlot}`);
       }
@@ -458,7 +509,9 @@ const updateOriginalArraysFromCombined = () => {
       newUploadedFiles.push({
         ...img,
         id: uploadedIndex + 1,
-        displayId: uploadedIndex + 1
+        displayId: uploadedIndex + 1,
+        replacingOriginal: img.replacingOriginal || false,
+        replacingFileName: img.replacingFileName || null
       });
       uploadedIndex++;
     }
@@ -652,18 +705,29 @@ const isFormChanged = computed(() => {
   const formDataChanged = JSON.stringify(current) !== JSON.stringify(original);
 
   // Images changed if:
-  // - there are any newly uploaded (not deleted)
+  // - there are any newly uploaded files (not deleted)
   // - there are any deletions of original images
-  // - the order of original images differs from the original order
+  // - the order of images differs from the original order
   const hasNewUploads = uploadedFiles.value.some(f => !f.deleted);
   const hasDeletions = deletedOriginalImages.value.length > 0;
+  
+  // Check if order changed by comparing current visual order with original order
   let orderChanged = false;
   if (originalForm.value._originalImagesOrder && originalForm.value._originalImagesOrder.length > 0) {
-    // Build current order of original images (excluding deleted)
-    const currentOriginalOrder = combinedImages.value
-      .filter(img => img.type === 'original' && !img.deleted)
-      .map(img => img.fileName);
-    orderChanged = JSON.stringify(currentOriginalOrder) !== JSON.stringify(originalForm.value._originalImagesOrder);
+    // Build current order of all images (excluding deleted)
+    const currentOrder = imageSlots.value
+      .filter(slot => slot && !slot.deleted)
+      .map(slot => slot.type === 'original' ? slot.fileName : slot.name);
+    
+    // Compare with original order (only original images)
+    const originalOrder = originalForm.value._originalImagesOrder;
+    
+    // Check if any original images are in different positions
+    const originalImagesInCurrentOrder = currentOrder.filter(name => 
+      originalOrder.includes(name)
+    );
+    
+    orderChanged = JSON.stringify(originalImagesInCurrentOrder) !== JSON.stringify(originalOrder);
   }
 
   const imagesChanged = hasNewUploads || hasDeletions || orderChanged;
@@ -808,38 +872,64 @@ const buildOrderedFilesIncludingOriginals = async () => {
   // First, update the arrays to remove deleted items and reorder
   updateOriginalArraysFromCombined();
   
-  // Use the updated arrays which now have the correct order without deleted items
-  const files = [];
+  // Build the final images array in the correct visual order for the new backend structure
+  const finalImages = [];
   
-  // Build files array in the correct visual order
-  const activeImages = imageSlots.value
-    .filter(slot => slot && !slot.deleted)
-    .map((slot, index) => ({
-      ...slot,
-      displayId: index + 1
-    }));
+  // Debug: Log the current imageSlots state
+  console.log('Current imageSlots state:', imageSlots.value.map((slot, index) => 
+    slot ? `${index}: ${slot.type}:${slot.type === 'original' ? slot.fileName : slot.name} (deleted: ${slot.deleted})` : `${index}: null`
+  ));
   
-  console.log('Building files in visual order:', activeImages.map(img => `${img.type}:${img.type === 'original' ? img.fileName : img.name}`));
-  
-  for (const img of activeImages) {
-    if (img.type === 'original') {
-      try {
-        const urlObj = new URL(img.imageUrl);
-        const name = (img.fileName || urlObj.pathname.split('/').pop() || `${route.params.id}-${files.length + 1}.jpg`);
-        // Use backend proxy to avoid CORS when fetching original images
-        const proxyUrl = `${import.meta.env.VITE_API_URL}/v2/sale-items/${route.params.id}/images/${encodeURIComponent(name)}`;
-        const file = await urlToFile(proxyUrl, name, undefined);
-        files.push(file);
-      } catch (e) {
-        console.warn('Failed to fetch original image, it will be skipped:', img.imageUrl, e);
+  // Process each slot in order (0, 1, 2, 3) to preserve actual positions
+  imageSlots.value.forEach((slot, slotIndex) => {
+    console.log(`Processing slot ${slotIndex}:`, slot ? `${slot.type}:${slot.type === 'original' ? slot.fileName : slot.name} (deleted: ${slot.deleted})` : 'null');
+    
+    if (slot && !slot.deleted) {
+      const visualOrder = slotIndex + 1; // Actual slot position (1-based)
+      console.log(`  Slot ${slotIndex} is active, visualOrder = ${visualOrder}`);
+      
+      if (slot.type === 'original') {
+        // For original images, use the slot position directly
+        console.log(`  Original image ${slot.fileName}: visualOrder = ${visualOrder}`);
+        
+        // Original images are kept as-is
+        finalImages.push({
+          ...slot,
+          type: 'original',
+          deleted: false,
+          visualOrder: visualOrder,
+          slotIndex: slotIndex
+        });
+      } else if (slot.type === 'uploaded' && slot.file) {
+        console.log(`  Uploaded file ${slot.name}: visualOrder = ${visualOrder}, replacingOriginal = ${slot.replacingOriginal}, replacingFileName = ${slot.replacingFileName}`);
+        
+        // Uploaded files need to be included with replace information
+        finalImages.push({
+          ...slot,
+          type: 'uploaded',
+          deleted: false,
+          replacingOriginal: slot.replacingOriginal || false,
+          replacingFileName: slot.replacingFileName || null,
+          visualOrder: visualOrder, // Use the actual slot position
+          slotIndex: slotIndex
+        });
       }
-    } else if (img.type === 'uploaded' && img.file) {
-      files.push(img.file);
+    } else {
+      console.log(`  Slot ${slotIndex} is empty or deleted, skipping`);
     }
-  }
+  });
   
-  console.log('Files to be sent to backend:', files.map(f => f.name));
-  return files;
+  console.log('Building final images in slot order:', finalImages.map(img => `${img.type}:${img.type === 'original' ? img.fileName : img.name} at slot ${img.slotIndex} (visualOrder: ${img.visualOrder})`));
+  
+  console.log('Final images for backend:', finalImages.map(img => `${img.type}:${img.type === 'original' ? img.fileName : img.name} at position ${img.visualOrder}`));
+  console.log('Uploaded files with replace info:', finalImages.filter(img => img.type === 'uploaded').map(img => ({
+    name: img.name,
+    replacingOriginal: img.replacingOriginal,
+    replacingFileName: img.replacingFileName,
+    visualOrder: img.visualOrder
+  })));
+  
+  return finalImages;
 };
 
 const handleSave = async () => {
@@ -862,24 +952,31 @@ const handleSave = async () => {
       }
     };
 
-    const orderedFiles = await buildOrderedFilesIncludingOriginals();
-    if (orderedFiles.length > 0 || deletedOriginalImages.value.length > 0) {
-      await fetcher.saleitems.updateSaleItemWithImagesV2(route.params.id, payload, orderedFiles);
-      // redirect like JSON update branch
-      if (route.query.from === 'list') {
-        router.push({ 
-          path: '/sale-items/list', 
-          query: { message: 'The sale item has been updated.' } 
-        });
-      } else {
-        router.push({ 
-          name: 'sale-item-details', 
-          params: { id: route.params.id }, 
-          query: { message: 'The sale item has been updated.' } 
-        });
-      }
+    const orderedImages = await buildOrderedFilesIncludingOriginals();
+    
+    // Check if there are any changes (form data or images)
+    const hasImageChanges = orderedImages.length > 0 || deletedOriginalImages.value.length > 0;
+    
+    if (hasImageChanges) {
+      // Use the new v2 endpoint with image update requests
+      await fetcher.saleitems.updateSaleItemWithImagesV2(route.params.id, payload, orderedImages, deletedOriginalImages.value);
     } else {
+      // Use the old JSON-only endpoint if no image changes
       await updateSaleItem(route.params.id, payload, null, []);
+    }
+    
+    // redirect like JSON update branch
+    if (route.query.from === 'list') {
+      router.push({ 
+        path: '/sale-items/list', 
+        query: { message: 'The sale item has been updated.' } 
+      });
+    } else {
+      router.push({ 
+        name: 'sale-item-details', 
+        params: { id: route.params.id }, 
+        query: { message: 'The sale item has been updated.' } 
+      });
     }
     
   } catch (err) {

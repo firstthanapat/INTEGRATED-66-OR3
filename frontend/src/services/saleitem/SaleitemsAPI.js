@@ -101,30 +101,146 @@ export default class SaleItemsAPI {
         }
     }
 
-    // Update sale item with images using v2 endpoint (replacement semantics)
-    async updateSaleItemWithImagesV2(id, saleItemData = null, images = []) {
+    // Update sale item with images using v2 endpoint (new structure with @RequestPart)
+    async updateSaleItemWithImagesV2(id, saleItemData = null, images = [], deletedOriginalImages = []) {
         try {
             const formData = new FormData();
             
-            // Append sale item fields (optional) similar to POST v2
+            // 1. Add sale item data as JSON string (saleItemData part)
             if (saleItemData) {
-                if (saleItemData.model !== undefined) formData.append('model', saleItemData.model ?? '');
-                if (saleItemData.description !== undefined) formData.append('description', saleItemData.description ?? '');
-                if (saleItemData.price !== undefined) formData.append('price', saleItemData.price ?? '');
-                if (saleItemData.ramGb !== undefined) formData.append('ramGb', saleItemData.ramGb ?? '');
-                if (saleItemData.screenSizeInch !== undefined) formData.append('screenSizeInch', saleItemData.screenSizeInch ?? '');
-                if (saleItemData.quantity !== undefined) formData.append('quantity', saleItemData.quantity ?? '');
-                if (saleItemData.storageGb !== undefined) formData.append('storageGb', saleItemData.storageGb ?? '');
-                if (saleItemData.color !== undefined) formData.append('color', saleItemData.color ?? '');
-                if (saleItemData.brand && saleItemData.brand.id !== undefined) formData.append('brand.id', saleItemData.brand.id);
-                if (saleItemData.brand && saleItemData.brand.name !== undefined) formData.append('brand.name', saleItemData.brand.name ?? '');
+                const saleItemDataJson = JSON.stringify(saleItemData);
+                formData.append('saleItemData', saleItemDataJson);
             }
             
-            // Add files in order
-            images.forEach((file) => {
-                if (file) {
-                    formData.append('images', file);
+            // 2. Build image update requests
+            const imageRequests = [];
+            
+            // Process original images (keep action)
+            const activeOriginalImages = images.filter(img => img.type === 'original' && !img.deleted);
+            activeOriginalImages.forEach((img) => {
+                imageRequests.push({
+                    action: 'keep',
+                    fileName: img.fileName,
+                    imageViewOrder: img.visualOrder  // Use visualOrder from frontend
+                });
+            });
+            
+            // Process deleted original images
+            deletedOriginalImages.forEach((fileName) => {
+                imageRequests.push({
+                    action: 'delete',
+                    fileName: fileName,
+                    imageViewOrder: 0 // Not relevant for delete action
+                });
+            });
+            
+            // Process uploaded files (add or replace)
+            const activeUploadedFiles = images.filter(img => img.type === 'uploaded' && !img.deleted);
+            console.log('Active uploaded files:', activeUploadedFiles.map(img => ({
+                name: img.name,
+                hasFile: !!img.file,
+                replacingOriginal: img.replacingOriginal,
+                replacingFileName: img.replacingFileName,
+                visualOrder: img.visualOrder
+            })));
+            
+            // Create a set to track used imageViewOrder values
+            const usedImageViewOrders = new Set();
+            
+            // First, mark all keep actions as using their imageViewOrder
+            imageRequests.forEach(req => {
+                if (req.action === 'keep') {
+                    usedImageViewOrders.add(req.imageViewOrder);
                 }
+            });
+            
+            console.log('Used imageViewOrders from keep actions:', Array.from(usedImageViewOrders));
+            
+            // Debug: Show the actual slot positions from frontend
+            console.log('Frontend slot positions:', images.map(img => ({
+                type: img.type,
+                name: img.type === 'original' ? img.fileName : img.name,
+                visualOrder: img.visualOrder,
+                slotIndex: img.slotIndex
+            })));
+            
+            // Now build image requests using the visualOrder from frontend directly
+            let fileIndex = 1;
+            activeUploadedFiles.forEach((img) => {
+                const isReplacing = img.replacingOriginal && img.replacingFileName;
+                
+                if (isReplacing) {
+                    // Check if this file is also in deletedOriginalImages - if so, skip the delete action
+                    const isAlsoDeleted = deletedOriginalImages.includes(img.replacingFileName);
+                    
+                    if (isAlsoDeleted) {
+                        // Remove the delete action for this file since we're replacing it
+                        const deleteIndex = imageRequests.findIndex(req => 
+                            req.action === 'delete' && req.fileName === img.replacingFileName
+                        );
+                        if (deleteIndex !== -1) {
+                            imageRequests.splice(deleteIndex, 1);
+                        }
+                    }
+                    
+                    // Use the visualOrder from frontend directly - no need to check for duplicates
+                    // since the frontend already provides the correct positions
+                    console.log(`Replace action: ${img.replacingFileName} -> ${img.name} at position ${img.visualOrder}`);
+                    
+                    imageRequests.push({
+                        action: 'replace',
+                        fileName: img.replacingFileName,
+                        imageViewOrder: img.visualOrder,
+                        uploadKey: `file${fileIndex}`
+                    });
+                } else {
+                    console.log(`Add action: ${img.name} at position ${img.visualOrder}`);
+                    
+                    imageRequests.push({
+                        action: 'add',
+                        fileName: img.name,
+                        imageViewOrder: img.visualOrder,
+                        uploadKey: `file${fileIndex}`
+                    });
+                }
+                fileIndex++;
+            });
+            
+            // Add image requests as JSON string (images part)
+            if (imageRequests.length > 0) {
+                const imagesJson = JSON.stringify(imageRequests);
+                formData.append('images', imagesJson);
+            }
+            
+            // 3. Add uploaded files (uploadFiles part) - always send this part, even if empty
+            const uploadFiles = activeUploadedFiles.map(img => img.file).filter(file => file);
+            console.log('Files to upload:', uploadFiles.map(file => ({
+                name: file.name,
+                size: file.size,
+                type: file.type
+            })));
+            
+            if (uploadFiles.length > 0) {
+                uploadFiles.forEach((file, index) => {
+                    console.log(`Appending file ${index + 1}:`, file.name, file.size, 'bytes');
+                    formData.append('uploadFiles', file);
+                });
+            } else {
+                // Send empty uploadFiles part to satisfy backend requirements
+                console.log('No files to upload, sending empty blob');
+                formData.append('uploadFiles', new Blob([], { type: 'application/octet-stream' }));
+            }
+
+            console.log('Sending to backend:', {
+                saleItemData: saleItemData,
+                imageRequests: imageRequests,
+                uploadFilesCount: uploadFiles.length,
+                formDataEntries: Array.from(formData.entries()).map(([key, value]) => ({
+                    key,
+                    type: typeof value,
+                    isFile: value instanceof File,
+                    size: value instanceof File ? value.size : null
+                }))
             });
 
             const response = await fetch(`${this.baseUrl}/v2/sale-items/${id}`, {
