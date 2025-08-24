@@ -2,6 +2,8 @@
 import { useRouter } from 'vue-router';
 const router = useRouter();
 const goHome = () => router.push('/');
+const goToRegister = () => router.push('/register');
+const goToSignIn = () => router.push('/signin');
 </script>
 
 <template>
@@ -14,8 +16,18 @@ const goHome = () => router.push('/');
 
       <!-- Menu -->
       <div class="flex items-center gap-4">
-        <button class="text-sm text-white hover:text-blue-100 hover:underline transition px-4 py-1.5 rounded-md">Sign In</button>
-        <button class="text-sm bg-white text-blue-600 hover:bg-blue-100 transition px-4 py-1.5 rounded-md font-semibold">Register</button>
+        <button 
+          @click="goToSignIn"
+          class="text-sm text-white hover:text-blue-100 hover:underline transition px-4 py-1.5 rounded-md"
+        >
+          Sign In
+        </button>
+        <button 
+          @click="goToRegister"
+          class="text-sm bg-white text-blue-600 hover:bg-blue-100 transition px-4 py-1.5 rounded-md font-semibold"
+        >
+          Register
+        </button>
       </div>
     </nav>
   </header>

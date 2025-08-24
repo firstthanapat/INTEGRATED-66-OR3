@@ -5,6 +5,7 @@ export function useMessage() {
   const router = useRouter();
   const route = useRoute();
   const message = ref('');
+  const messageType = ref('info'); // 'info', 'success', 'error', 'warning'
 
   const setMessage = (msg) => {
     message.value = msg;
@@ -12,6 +13,7 @@ export function useMessage() {
 
   const clearMessage = () => {
     message.value = '';
+    messageType.value = 'info';
   };
 
   const setMessageFromQuery = () => {
@@ -33,12 +35,25 @@ export function useMessage() {
     router.push({ path, query: { message: msg } });
   };
 
+  const showMessage = (msg, type = 'info', timeout = 3000) => {
+    message.value = msg;
+    messageType.value = type;
+    
+    if (timeout > 0) {
+      setTimeout(() => {
+        clearMessage();
+      }, timeout);
+    }
+  };
+
   return {
     message,
+    messageType,
     setMessage,
     clearMessage,
     setMessageFromQuery,
     setMessageWithTimeout,
-    redirectWithMessage
+    redirectWithMessage,
+    showMessage
   };
 } 

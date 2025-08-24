@@ -114,5 +114,25 @@ public ResponseEntity<ErrorResponse> handleTooManyImagesException(TooManyImagesE
     return new ResponseEntity<>(error, HttpStatus.BAD_REQUEST);
 }
 
+@ExceptionHandler(DuplicateUserException.class)
+@ResponseStatus(HttpStatus.CONFLICT)
+public ResponseEntity<ErrorResponse> handleDuplicateUser(DuplicateUserException ex) {
+    ErrorResponse error = new ErrorResponse(
+            HttpStatus.CONFLICT.value(),
+            ex.getMessage()
+    );
+    return new ResponseEntity<>(error, HttpStatus.CONFLICT);
+}
+
+@ExceptionHandler(InvalidUserDataException.class)
+@ResponseStatus(HttpStatus.BAD_REQUEST)
+public ResponseEntity<ErrorResponse> handleInvalidUserData(InvalidUserDataException ex) {
+    ErrorResponse error = new ErrorResponse(
+            HttpStatus.BAD_REQUEST.value(),
+            ex.getMessage()
+    );
+    return new ResponseEntity<>(error, HttpStatus.BAD_REQUEST);
+}
+
 }
 
