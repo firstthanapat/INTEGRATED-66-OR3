@@ -51,6 +51,7 @@ public class UserService {
         if ("SELLER".equals(request.getUserType())) {
             user.setPhoneNumber(request.getPhoneNumber());
             user.setBankAccount(request.getBankAccount());
+            user.setBankName(request.getBankName());
             user.setIdCardNumber(request.getIdCardNumber());
             
             // Upload ID card images to Google Cloud Storage

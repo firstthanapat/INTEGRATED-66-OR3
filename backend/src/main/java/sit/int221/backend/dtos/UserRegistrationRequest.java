@@ -39,6 +39,9 @@ public class UserRegistrationRequest {
     @Size(max = 50, message = "Bank account must not exceed 50 characters")
     private String bankAccount;
 
+    @Size(max = 100, message = "Bank name must not exceed 100 characters")
+    private String bankName;
+
     @Size(max = 50, message = "ID card number must not exceed 50 characters")
     private String idCardNumber;
 
@@ -50,6 +53,7 @@ public class UserRegistrationRequest {
         if ("SELLER".equals(userType)) {
             return phoneNumber != null && !phoneNumber.trim().isEmpty() &&
                    bankAccount != null && !bankAccount.trim().isEmpty() &&
+                   bankName != null && !bankName.trim().isEmpty() &&
                    idCardNumber != null && !idCardNumber.trim().isEmpty() &&
                    idCardImageFront != null && !idCardImageFront.isEmpty() &&
                    idCardImageBack != null && !idCardImageBack.isEmpty();

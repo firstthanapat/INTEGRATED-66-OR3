@@ -77,20 +77,20 @@ CREATE TABLE users (
 ) ENGINE=InnoDB;
 
 -- Create table for user photos (national ID photos)
-CREATE TABLE user_photo (
-    id INT PRIMARY KEY AUTO_INCREMENT,
-    user_id INT NOT NULL,
-    photo_url VARCHAR(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
-    photo_key VARCHAR(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
-    file_name VARCHAR(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
-    file_size BIGINT NOT NULL,
-    mime_type VARCHAR(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
-    photo_type ENUM('NATIONAL_ID_FRONT', 'NATIONAL_ID_BACK') NOT NULL,
-    createdOn DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updatedOn DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT fk_user_photo FOREIGN KEY (user_id) REFERENCES users(id)
-        ON DELETE CASCADE ON UPDATE CASCADE
-) ENGINE=InnoDB;
+-- CREATE TABLE user_photo (
+--     id INT PRIMARY KEY AUTO_INCREMENT,
+--     user_id INT NOT NULL,
+--     photo_url VARCHAR(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+--     photo_key VARCHAR(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+--     file_name VARCHAR(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+--     file_size BIGINT NOT NULL,
+--     mime_type VARCHAR(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+--     photo_type ENUM('NATIONAL_ID_FRONT', 'NATIONAL_ID_BACK') NOT NULL,
+--     createdOn DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+--     updatedOn DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+--     CONSTRAINT fk_user_photo FOREIGN KEY (user_id) REFERENCES users(id)
+--         ON DELETE CASCADE ON UPDATE CASCADE
+-- ) ENGINE=InnoDB;
 
 
 
@@ -219,29 +219,29 @@ VALUES
 (85, 'Reno6 Pro', 10, 'Classic premium', 16500, 12, 6.55, 256, 'Arctic Blue', 7, '2024-01-01 08:00:00', '2024-01-01 08:00:00');
 
 -- Insert sample data for PBI 19: User Registration (Buyer and Seller)
-INSERT INTO users (id, nickname, email, password, fullname, account_type, mobile_number, bank_account_number, bank_name, national_id_number, national_id_front_photo, national_id_back_photo, is_active, createdOn, updatedOn)
-VALUES
--- Buyer accounts (isActive = false as per specification)
-(1, 'john_doe', 'john.doe@email.com', 'JohnPass123!', 'John Doe', 'BUYER', NULL, NULL, NULL, NULL, NULL, NULL, 0, '2024-01-01 08:00:00', '2024-01-01 08:00:00'),
-(2, 'jane_smith', 'jane.smith@email.com', 'JanePass123!', 'Jane Smith', 'BUYER', NULL, NULL, NULL, NULL, NULL, NULL, 0, '2024-01-01 08:00:00', '2024-01-01 08:00:00'),
-(3, 'bob_wilson', 'bob.wilson@email.com', 'BobPass123!', 'Bob Wilson', 'BUYER', NULL, NULL, NULL, NULL, NULL, NULL, 0, '2024-01-01 08:00:00', '2024-01-01 08:00:00'),
+-- INSERT INTO users (id, nickname, email, password, fullname, account_type, mobile_number, bank_account_number, bank_name, national_id_number, national_id_front_photo, national_id_back_photo, is_active, createdOn, updatedOn)
+-- VALUES
+-- -- Buyer accounts (isActive = false as per specification)
+-- (1, 'john_doe', 'john.doe@email.com', 'JohnPass123!', 'John Doe', 'BUYER', NULL, NULL, NULL, NULL, NULL, NULL, 0, '2024-01-01 08:00:00', '2024-01-01 08:00:00'),
+-- (2, 'jane_smith', 'jane.smith@email.com', 'JanePass123!', 'Jane Smith', 'BUYER', NULL, NULL, NULL, NULL, NULL, NULL, 0, '2024-01-01 08:00:00', '2024-01-01 08:00:00'),
+-- (3, 'bob_wilson', 'bob.wilson@email.com', 'BobPass123!', 'Bob Wilson', 'BUYER', NULL, NULL, NULL, NULL, NULL, NULL, 0, '2024-01-01 08:00:00', '2024-01-01 08:00:00'),
 
--- Seller accounts (isActive = false as per specification)
-(4, 'tech_store', 'tech.store@email.com', 'TechPass123!', 'Tech Store Co., Ltd.', 'SELLER', '0812345678', '1234567890', 'Bangkok Bank', '1234567890123', 'id_front_tech.jpg', 'id_back_tech.jpg', 0, '2024-01-01 08:00:00', '2024-01-01 08:00:00'),
-(5, 'mobile_shop', 'mobile.shop@email.com', 'MobilePass123!', 'Mobile Shop Enterprise', 'SELLER', '0898765432', '0987654321', 'Siam Commercial Bank', '9876543210987', 'id_front_mobile.jpg', 'id_back_mobile.jpg', 0, '2024-01-01 08:00:00', '2024-01-01 08:00:00'),
-(6, 'phone_center', 'phone.center@email.com', 'PhonePass123!', 'Phone Center Co., Ltd.', 'SELLER', '0855555555', '5555555555', 'Kasikorn Bank', '5555555555555', 'id_front_phone.jpg', 'id_back_phone.jpg', 0, '2024-01-01 08:00:00', '2024-01-01 08:00:00');
+-- -- Seller accounts (isActive = false as per specification)
+-- (4, 'tech_store', 'tech.store@email.com', 'TechPass123!', 'Tech Store Co., Ltd.', 'SELLER', '0812345678', '1234567890', 'Bangkok Bank', '1234567890123', 'id_front_tech.jpg', 'id_back_tech.jpg', 0, '2024-01-01 08:00:00', '2024-01-01 08:00:00'),
+-- (5, 'mobile_shop', 'mobile.shop@email.com', 'MobilePass123!', 'Mobile Shop Enterprise', 'SELLER', '0898765432', '0987654321', 'Siam Commercial Bank', '9876543210987', 'id_front_mobile.jpg', 'id_back_mobile.jpg', 0, '2024-01-01 08:00:00', '2024-01-01 08:00:00'),
+-- (6, 'phone_center', 'phone.center@email.com', 'PhonePass123!', 'Phone Center Co., Ltd.', 'SELLER', '0855555555', '5555555555', 'Kasikorn Bank', '5555555555555', 'id_front_phone.jpg', 'id_back_phone.jpg', 0, '2024-01-01 08:00:00', '2024-01-01 08:00:00');
 
--- Insert sample data for user photos (national ID photos)
-INSERT INTO user_photo (id, user_id, photo_url, photo_key, file_name, file_size, mime_type, photo_type, createdOn, updatedOn)
-VALUES
--- Photos for tech_store (user_id = 4)
-(1, 4, 'https://example.com/id-front-1.jpg', 'national_id_front_tech_store', 'front_id_tech_store.jpg', 2048576, 'image/jpeg', 'NATIONAL_ID_FRONT', '2024-01-01 08:00:00', '2024-01-01 08:00:00'),
-(2, 4, 'https://example.com/id-back-1.jpg', 'national_id_back_tech_store', 'back_id_tech_store.jpg', 1987456, 'image/jpeg', 'NATIONAL_ID_BACK', '2024-01-01 08:00:00', '2024-01-01 08:00:00'),
+-- -- Insert sample data for user photos (national ID photos)
+-- INSERT INTO user_photo (id, user_id, photo_url, photo_key, file_name, file_size, mime_type, photo_type, createdOn, updatedOn)
+-- VALUES
+-- -- Photos for tech_store (user_id = 4)
+-- (1, 4, 'https://example.com/id-front-1.jpg', 'national_id_front_tech_store', 'front_id_tech_store.jpg', 2048576, 'image/jpeg', 'NATIONAL_ID_FRONT', '2024-01-01 08:00:00', '2024-01-01 08:00:00'),
+-- (2, 4, 'https://example.com/id-back-1.jpg', 'national_id_back_tech_store', 'back_id_tech_store.jpg', 1987456, 'image/jpeg', 'NATIONAL_ID_BACK', '2024-01-01 08:00:00', '2024-01-01 08:00:00'),
 
--- Photos for mobile_shop (user_id = 5)
-(3, 5, 'https://example.com/id-front-2.jpg', 'national_id_front_mobile_shop', 'front_id_mobile_shop.jpg', 2156544, 'image/jpeg', 'NATIONAL_ID_FRONT', '2024-01-01 08:00:00', '2024-01-01 08:00:00'),
-(4, 5, 'https://example.com/id-back-2.jpg', 'national_id_back_mobile_shop', 'back_id_mobile_shop.jpg', 2018560, 'image/jpeg', 'NATIONAL_ID_BACK', '2024-01-01 08:00:00', '2024-01-01 08:00:00'),
+-- -- Photos for mobile_shop (user_id = 5)
+-- (3, 5, 'https://example.com/id-front-2.jpg', 'national_id_front_mobile_shop', 'front_id_mobile_shop.jpg', 2156544, 'image/jpeg', 'NATIONAL_ID_FRONT', '2024-01-01 08:00:00', '2024-01-01 08:00:00'),
+-- (4, 5, 'https://example.com/id-back-2.jpg', 'national_id_back_mobile_shop', 'back_id_mobile_shop.jpg', 2018560, 'image/jpeg', 'NATIONAL_ID_BACK', '2024-01-01 08:00:00', '2024-01-01 08:00:00'),
 
--- Photos for phone_center (user_id = 6)
-(5, 6, 'https://example.com/id-front-3.jpg', 'national_id_front_phone_center', 'front_id_phone_center.jpg', 1895424, 'image/jpeg', 'NATIONAL_ID_FRONT', '2024-01-01 08:00:00', '2024-01-01 08:00:00'),
-(6, 6, 'https://example.com/id-back-3.jpg', 'national_id_back_phone_center', 'back_id_phone_center.jpg', 1953280, 'image/jpeg', 'NATIONAL_ID_BACK', '2024-01-01 08:00:00', '2024-01-01 08:00:00');
+-- -- Photos for phone_center (user_id = 6)
+-- (5, 6, 'https://example.com/id-front-3.jpg', 'national_id_front_phone_center', 'front_id_phone_center.jpg', 1895424, 'image/jpeg', 'NATIONAL_ID_FRONT', '2024-01-01 08:00:00', '2024-01-01 08:00:00'),
+-- (6, 6, 'https://example.com/id-back-3.jpg', 'national_id_back_phone_center', 'back_id_phone_center.jpg', 1953280, 'image/jpeg', 'NATIONAL_ID_BACK', '2024-01-01 08:00:00', '2024-01-01 08:00:00');

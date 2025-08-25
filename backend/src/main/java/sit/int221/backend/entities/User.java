@@ -41,6 +41,9 @@ public class User {
     @Column(name = "bank_account_number", length = 50)
     private String bankAccount;
 
+    @Column(name = "bank_name", length = 100)
+    private String bankName;
+
     @Column(name = "national_id_number", length = 50)
     private String idCardNumber;
 
@@ -55,11 +58,11 @@ public class User {
     private Boolean isActive = true;
 
     @CreationTimestamp
-    @Column(name = "created_on", nullable = false, insertable = false, updatable = false)
+    @Column(name = "createdOn", nullable = false, insertable = false, updatable = false)
     private Instant createdOn;
 
     @UpdateTimestamp
-    @Column(name = "updated_on", nullable = false, insertable = false)
+    @Column(name = "updatedOn", nullable = false, insertable = false)
     private Instant updatedOn;
 
 
