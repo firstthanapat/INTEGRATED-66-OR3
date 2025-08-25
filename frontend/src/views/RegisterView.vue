@@ -17,23 +17,23 @@
             </label>
             <div class="flex gap-4">
               <label class="flex items-center">
-                <input
-                  type="radio"
-                  v-model="form.accountType"
-                  value="BUYER"
-                  class="mr-2 text-blue-600"
-                  required
-                />
-                <span class="text-sm text-gray-700">Buyer</span>
-              </label>
-              <label class="flex items-center">
-                <input
-                  type="radio"
-                  v-model="form.accountType"
-                  value="SELLER"
-                  class="mr-2 text-blue-600"
-                  required
-                />
+                                 <input
+                   type="radio"
+                   v-model="form.userType"
+                   value="BUYER"
+                   class="mr-2 text-blue-600"
+                   required
+                 />
+                 <span class="text-sm text-gray-700">Buyer</span>
+               </label>
+               <label class="flex items-center">
+                 <input
+                   type="radio"
+                   v-model="form.userType"
+                   value="SELLER"
+                   class="mr-2 text-blue-600"
+                   required
+                 />
                 <span class="text-sm text-gray-700">Seller</span>
               </label>
             </div>
@@ -45,10 +45,10 @@
               <label class="block text-sm font-medium text-gray-700 mb-2">
                 Nickname *
               </label>
-                             <input
+                                                           <input
                  type="text"
-                 v-model="form.nickname"
-                 name="nickname"
+                 v-model="form.nickName"
+                 name="nickName"
                  class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
                  placeholder="Enter your nickname"
                  required
@@ -60,10 +60,10 @@
               <label class="block text-sm font-medium text-gray-700 mb-2">
                 Full Name *
               </label>
-                             <input
+                                                           <input
                  type="text"
-                 v-model="form.fullname"
-                 name="fullname"
+                 v-model="form.fullName"
+                 name="fullName"
                  class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
                  placeholder="Enter your full name"
                  required
@@ -104,8 +104,8 @@
             </p>
           </div>
 
-          <!-- Seller Specific Fields -->
-          <div v-if="form.accountType === 'SELLER'" class="space-y-6 border-t pt-6">
+                     <!-- Seller Specific Fields -->
+           <div v-if="form.userType === 'SELLER'" class="space-y-6 border-t pt-6">
             <h3 class="text-lg font-medium text-gray-900">Seller Information</h3>
             
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -113,28 +113,28 @@
                 <label class="block text-sm font-medium text-gray-700 mb-2">
                   Mobile Number *
                 </label>
-                <input
-                  type="tel"
-                  v-model="form.mobileNumber"
-                  class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  placeholder="Enter mobile number"
-                  required
-                  maxlength="20"
-                />
+                                 <input
+                   type="tel"
+                   v-model="form.phoneNumber"
+                   class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                   placeholder="Enter mobile number"
+                   required
+                   maxlength="20"
+                 />
               </div>
 
               <div>
                 <label class="block text-sm font-medium text-gray-700 mb-2">
                   National ID Number *
                 </label>
-                <input
-                  type="text"
-                  v-model="form.nationalIdNumber"
-                  class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  placeholder="Enter national ID number"
-                  required
-                  maxlength="50"
-                />
+                                 <input
+                   type="text"
+                   v-model="form.idCardNumber"
+                   class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                   placeholder="Enter national ID number"
+                   required
+                   maxlength="50"
+                 />
               </div>
             </div>
 
@@ -157,14 +157,14 @@
                 <label class="block text-sm font-medium text-gray-700 mb-2">
                   Bank Account Number *
                 </label>
-                <input
-                  type="text"
-                  v-model="form.bankAccountNumber"
-                  class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  placeholder="Enter bank account number"
-                  required
-                  maxlength="50"
-                />
+                                 <input
+                   type="text"
+                   v-model="form.bankAccount"
+                   class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                   placeholder="Enter bank account number"
+                   required
+                   maxlength="50"
+                 />
               </div>
             </div>
 
@@ -234,37 +234,37 @@ const { showMessage } = useMessage()
 
 // Form data
 const form = ref({
-  accountType: 'BUYER',
-  nickname: '',
+  userType: 'BUYER',
+  nickName: '',
   email: '',
   password: '',
-  fullname: '',
-  mobileNumber: '',
-  bankAccountNumber: '',
+  fullName: '',
+  phoneNumber: '',
+  bankAccount: '',
   bankName: '',
-  nationalIdNumber: '',
-  nationalIdFrontPhoto: null,
-  nationalIdBackPhoto: null
+  idCardNumber: '',
+  idCardImageFront: null,
+  idCardImageBack: null
 })
 
 const isSubmitting = ref(false)
 
 // Form validation
 const isFormValid = computed(() => {
-  const basicFieldsValid = form.value.nickname && 
+  const basicFieldsValid = form.value.nickName && 
                           form.value.email && 
                           form.value.password && 
-                          form.value.fullname &&
-                          form.value.accountType
+                          form.value.fullName &&
+                          form.value.userType
 
-  if (form.value.accountType === 'SELLER') {
+  if (form.value.userType === 'SELLER') {
     return basicFieldsValid && 
-           form.value.mobileNumber && 
-           form.value.bankAccountNumber && 
+           form.value.phoneNumber && 
+           form.value.bankAccount && 
            form.value.bankName && 
-           form.value.nationalIdNumber &&
-           form.value.nationalIdFrontPhoto &&
-           form.value.nationalIdBackPhoto
+           form.value.idCardNumber &&
+           form.value.idCardImageFront instanceof File &&
+           form.value.idCardImageBack instanceof File
   }
 
   return basicFieldsValid
@@ -274,24 +274,16 @@ const isFormValid = computed(() => {
 const handleFrontPhotoChange = (event) => {
   const file = event.target.files[0]
   if (file) {
-    // Convert to base64 for demo purposes
-    const reader = new FileReader()
-    reader.onload = (e) => {
-      form.value.nationalIdFrontPhoto = e.target.result
-    }
-    reader.readAsDataURL(file)
+    // Store the actual file instead of converting to base64
+    form.value.idCardImageFront = file
   }
 }
 
 const handleBackPhotoChange = (event) => {
   const file = event.target.files[0]
   if (file) {
-    // Convert to base64 for demo purposes
-    const reader = new FileReader()
-    reader.onload = (e) => {
-      form.value.nationalIdBackPhoto = e.target.result
-    }
-    reader.readAsDataURL(file)
+    // Store the actual file instead of converting to base64
+    form.value.idCardImageBack = file
   }
 }
 
@@ -326,18 +318,18 @@ const handleCancel = () => {
 
 // Reset form when account type changes
 const resetSellerFields = () => {
-  if (form.value.accountType === 'BUYER') {
-    form.value.mobileNumber = ''
-    form.value.bankAccountNumber = ''
+  if (form.value.userType === 'BUYER') {
+    form.value.phoneNumber = ''
+    form.value.bankAccount = ''
     form.value.bankName = ''
-    form.value.nationalIdNumber = ''
-    form.value.nationalIdFrontPhoto = null
-    form.value.nationalIdBackPhoto = null
+    form.value.idCardNumber = ''
+    form.value.idCardImageFront = null
+    form.value.idCardImageBack = null
   }
 }
 
 // Watch for account type changes
-watch(() => form.value.accountType, resetSellerFields)
+watch(() => form.value.userType, resetSellerFields)
 </script>
 
 <style scoped>

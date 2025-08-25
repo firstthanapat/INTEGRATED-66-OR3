@@ -20,6 +20,9 @@ public class UserService {
     @Autowired
     private PasswordEncoder passwordEncoder;
     
+    @Autowired
+    private GoogleCloudStorageService googleCloudStorageService;
+    
     public UserRegistrationResponse registerUser(UserRegistrationRequest request) {
         // Validate seller registration if user type is SELLER
         if ("SELLER".equals(request.getUserType()) && !request.isValidSellerRegistration()) {
@@ -49,8 +52,27 @@ public class UserService {
             user.setPhoneNumber(request.getPhoneNumber());
             user.setBankAccount(request.getBankAccount());
             user.setIdCardNumber(request.getIdCardNumber());
-            user.setIdCardImageFront(request.getIdCardImageFront());
-            user.setIdCardImageBack(request.getIdCardImageBack());
+            
+            // Upload ID card images to Google Cloud Storage
+            try {
+                if (request.getIdCardImageFront() != null && !request.getIdCardImageFront().isEmpty()) {
+                    String frontImageUrl = googleCloudStorageService.uploadFile(
+                        request.getIdCardImageFront(), 
+                        "user-id-cards/" + request.getNickName() + "/front_" + System.currentTimeMillis() + ".jpg"
+                    );
+                    user.setIdCardImageFront(frontImageUrl);
+                }
+                
+                if (request.getIdCardImageBack() != null && !request.getIdCardImageBack().isEmpty()) {
+                    String backImageUrl = googleCloudStorageService.uploadFile(
+                        request.getIdCardImageBack(), 
+                        "user-id-cards/" + request.getNickName() + "/back_" + System.currentTimeMillis() + ".jpg"
+                    );
+                    user.setIdCardImageBack(backImageUrl);
+                }
+            } catch (Exception e) {
+                throw new RuntimeException("Failed to upload ID card images: " + e.getMessage());
+            }
         }
         
         // Save user to database

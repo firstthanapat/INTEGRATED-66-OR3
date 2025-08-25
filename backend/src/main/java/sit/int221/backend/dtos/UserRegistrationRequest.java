@@ -3,6 +3,7 @@ package sit.int221.backend.dtos;
 import jakarta.validation.constraints.*;
 import lombok.Getter;
 import lombok.Setter;
+import org.springframework.web.multipart.MultipartFile;
 
 
 @Getter
@@ -41,8 +42,8 @@ public class UserRegistrationRequest {
     @Size(max = 50, message = "ID card number must not exceed 50 characters")
     private String idCardNumber;
 
-    private String idCardImageFront;
-    private String idCardImageBack;
+    private MultipartFile idCardImageFront;
+    private MultipartFile idCardImageBack;
 
     // Validation method for seller fields
     public boolean isValidSellerRegistration() {
@@ -50,8 +51,8 @@ public class UserRegistrationRequest {
             return phoneNumber != null && !phoneNumber.trim().isEmpty() &&
                    bankAccount != null && !bankAccount.trim().isEmpty() &&
                    idCardNumber != null && !idCardNumber.trim().isEmpty() &&
-                   idCardImageFront != null && !idCardImageFront.trim().isEmpty() &&
-                   idCardImageBack != null && !idCardImageBack.trim().isEmpty();
+                   idCardImageFront != null && !idCardImageFront.isEmpty() &&
+                   idCardImageBack != null && !idCardImageBack.isEmpty();
         }
         return true;
     }
