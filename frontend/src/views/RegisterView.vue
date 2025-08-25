@@ -1,5 +1,11 @@
 <template>
   <div class="min-h-screen bg-gray-50 py-12">
+    <!-- Success Message -->
+    <SuccessMessage 
+      :message="successMessage" 
+      @close="clearMessage"
+    />
+
     <div class="max-w-2xl mx-auto px-4">
       <!-- Header -->
       <div class="text-center mb-8">
@@ -224,13 +230,32 @@
 </template>
 
 <script setup>
-import { ref, computed, watch } from 'vue'
-import { useRouter } from 'vue-router'
-import { useMessage } from '@/composables/useMessage'
+import { ref, computed, watch, onMounted } from 'vue'
+import { useRouter, useRoute } from 'vue-router'
+import SuccessMessage from '@/components/common/SuccessMessage.vue'
 import fetcher from '@/libs/fetcher'
 
 const router = useRouter()
-const { showMessage } = useMessage()
+const route = useRoute()
+
+// Success message management
+const successMessage = ref('')
+
+const setMessage = (msg) => {
+  successMessage.value = msg
+}
+
+const clearMessage = () => {
+  successMessage.value = ''
+}
+
+const setMessageFromQuery = () => {
+  if (route.query.message) {
+    successMessage.value = route.query.message
+    // ลบ message จาก query เพื่อไม่ให้แสดงซ้ำ
+    router.replace({ query: { ...route.query, message: undefined } })
+  }
+}
 
 // Form data
 const form = ref({
@@ -290,7 +315,6 @@ const handleBackPhotoChange = (event) => {
 // Handle form submission
 const handleSubmit = async () => {
   if (!isFormValid.value) {
-    showMessage('Please fill in all required fields', 'error')
     return
   }
 
@@ -298,12 +322,14 @@ const handleSubmit = async () => {
 
   try {
     const response = await fetcher.user.register(form.value)
-    // Show success message and redirect to sale items immediately
-    showMessage('The user account has been successfully registered.', 'success')
-    window.location.href = '/or3/sale-items'
+    // Redirect to sale items with success message
+    router.push({ 
+      path: '/sale-items', 
+      query: { message: 'The user account has been successfully registered.' } 
+    })
   } catch (error) {
     console.error('Registration error:', error)
-    showMessage(error.message || 'An error occurred during registration', 'error')
+    // Handle error if needed
   } finally {
     isSubmitting.value = false
   }
@@ -313,8 +339,6 @@ const handleSubmit = async () => {
 const handleCancel = () => {
   router.push('/')
 }
-
-
 
 // Reset form when account type changes
 const resetSellerFields = () => {
@@ -330,6 +354,10 @@ const resetSellerFields = () => {
 
 // Watch for account type changes
 watch(() => form.value.userType, resetSellerFields)
+
+onMounted(() => {
+  setMessageFromQuery()
+})
 </script>
 
 <style scoped>
