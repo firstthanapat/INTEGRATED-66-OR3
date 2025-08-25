@@ -1,236 +1,3 @@
-
-<script setup>
-import { ref, computed, watch, onMounted } from 'vue'
-import { useRouter, useRoute } from 'vue-router'
-import SuccessMessage from '@/components/common/SuccessMessage.vue'
-import fetcher from '@/libs/fetcher'
-import {
-  validateNickname,
-  validateEmail,
-  validatePassword,
-  validateFullName,
-  validateMobileNumber,
-  validateBankAccountNumber,
-  validateBankName,
-  validateNationalIdNumber,
-  validateNationalIdPhoto
-} from '@/utils/validation'
-
-const router = useRouter()
-const route = useRoute()
-
-// Success message management
-const successMessage = ref('')
-
-const clearMessage = () => {
-  successMessage.value = ''
-}
-
-const setMessageFromQuery = () => {
-  if (route.query.message) {
-    successMessage.value = route.query.message
-    // ลบ message จาก query เพื่อไม่ให้แสดงซ้ำ
-    router.replace({ query: { ...route.query, message: undefined } })
-  }
-}
-
-// Form data
-const form = ref({
-  userType: 'BUYER',
-  nickName: '',
-  email: '',
-  password: '',
-  fullName: '',
-  phoneNumber: '',
-  bankAccount: '',
-  bankName: '',
-  idCardNumber: '',
-  idCardImageFront: null,
-  idCardImageBack: null
-})
-
-// Error messages
-const errors = ref({
-  nickName: '',
-  email: '',
-  password: '',
-  fullName: '',
-  phoneNumber: '',
-  bankAccount: '',
-  bankName: '',
-  idCardNumber: '',
-  idCardImageFront: '',
-  idCardImageBack: ''
-})
-
-const isSubmitting = ref(false)
-
-// Validation function
-const validateField = (field, value) => {
-  switch (field) {
-    case 'nickName':
-      errors.value.nickName = validateNickname(value)
-      break
-    case 'email':
-      errors.value.email = validateEmail(value)
-      break
-    case 'password':
-      errors.value.password = validatePassword(value)
-      break
-    case 'fullName':
-      errors.value.fullName = validateFullName(value)
-      break
-    case 'phoneNumber':
-      if (form.value.userType === 'SELLER') {
-        errors.value.phoneNumber = validateMobileNumber(value)
-      } else {
-        errors.value.phoneNumber = ''
-      }
-      break
-    case 'bankAccount':
-      if (form.value.userType === 'SELLER') {
-        errors.value.bankAccount = validateBankAccountNumber(value)
-      } else {
-        errors.value.bankAccount = ''
-      }
-      break
-    case 'bankName':
-      if (form.value.userType === 'SELLER') {
-        errors.value.bankName = validateBankName(value)
-      } else {
-        errors.value.bankName = ''
-      }
-      break
-    case 'idCardNumber':
-      if (form.value.userType === 'SELLER') {
-        errors.value.idCardNumber = validateNationalIdNumber(value)
-      } else {
-        errors.value.idCardNumber = ''
-      }
-      break
-  }
-}
-
-// Handle blur event
-const handleBlur = (field) => {
-  if (typeof form.value[field] === 'string') {
-    form.value[field] = form.value[field].trim()
-  }
-  validateField(field, form.value[field])
-}
-
-// Form validation
-const isFormValid = computed(() => {
-  const basicFieldsValid = !errors.value.nickName && 
-                          !errors.value.email && 
-                          !errors.value.password && 
-                          !errors.value.fullName &&
-                          form.value.userType &&
-                          form.value.nickName && 
-                          form.value.email && 
-                          form.value.password && 
-                          form.value.fullName
-
-  if (form.value.userType === 'SELLER') {
-    return basicFieldsValid && 
-           !errors.value.phoneNumber && 
-           !errors.value.bankAccount && 
-           !errors.value.bankName && 
-           !errors.value.idCardNumber &&
-           !errors.value.idCardImageFront &&
-           !errors.value.idCardImageBack &&
-           form.value.phoneNumber && 
-           form.value.bankAccount && 
-           form.value.bankName && 
-           form.value.idCardNumber &&
-           form.value.idCardImageFront instanceof File &&
-           form.value.idCardImageBack instanceof File
-  }
-
-  return basicFieldsValid
-})
-
-// Handle file uploads
-const handleFrontPhotoChange = (event) => {
-  const file = event.target.files[0]
-  if (file) {
-    form.value.idCardImageFront = file
-    errors.value.idCardImageFront = validateNationalIdPhoto(file, 'front')
-  } else {
-    form.value.idCardImageFront = null
-    errors.value.idCardImageFront = 'National ID front photo is required.'
-  }
-}
-
-const handleBackPhotoChange = (event) => {
-  const file = event.target.files[0]
-  if (file) {
-    form.value.idCardImageBack = file
-    errors.value.idCardImageBack = validateNationalIdPhoto(file, 'back')
-  } else {
-    form.value.idCardImageBack = null
-    errors.value.idCardImageBack = 'National ID back photo is required.'
-  }
-}
-
-// Handle form submission
-const handleSubmit = async () => {
-  if (!isFormValid.value) {
-    return
-  }
-
-  isSubmitting.value = true
-
-  try {
-    await fetcher.user.register(form.value)
-    // Redirect to sale items with success message
-    router.push({ 
-      path: '/sale-items', 
-      query: { message: 'The user account has been successfully registered.' } 
-    })
-  } catch (error) {
-    console.error('Registration error:', error)
-  } finally {
-    isSubmitting.value = false
-  }
-}
-
-// Handle cancel
-const handleCancel = () => {
-  router.push('/')
-}
-
-// Reset form when account type changes
-const resetSellerFields = () => {
-  if (form.value.userType === 'BUYER') {
-    form.value.phoneNumber = ''
-    form.value.bankAccount = ''
-    form.value.bankName = ''
-    form.value.idCardNumber = ''
-    form.value.idCardImageFront = null
-    form.value.idCardImageBack = null
-    
-    // Clear seller-specific errors
-    errors.value.phoneNumber = ''
-    errors.value.bankAccount = ''
-    errors.value.bankName = ''
-    errors.value.idCardNumber = ''
-    errors.value.idCardImageFront = ''
-    errors.value.idCardImageBack = ''
-  }
-}
-
-// Watch for account type changes
-watch(() => form.value.userType, resetSellerFields)
-
-onMounted(() => {
-  setMessageFromQuery()
-})
-</script>
-
-<style scoped>
-/* Additional custom styles if needed */
-</style>
 <template>
   <div class="min-h-screen bg-gray-50 py-12">
     <!-- Success Message -->
@@ -514,3 +281,235 @@ onMounted(() => {
   </div>
 </template>
 
+<script setup>
+import { ref, computed, watch, onMounted } from 'vue'
+import { useRouter, useRoute } from 'vue-router'
+import SuccessMessage from '@/components/common/SuccessMessage.vue'
+import fetcher from '@/libs/fetcher'
+import {
+  validateNickname,
+  validateEmail,
+  validatePassword,
+  validateFullName,
+  validateMobileNumber,
+  validateBankAccountNumber,
+  validateBankName,
+  validateNationalIdNumber,
+  validateNationalIdPhoto
+} from '@/utils/validation'
+
+const router = useRouter()
+const route = useRoute()
+
+// Success message management
+const successMessage = ref('')
+
+const clearMessage = () => {
+  successMessage.value = ''
+}
+
+const setMessageFromQuery = () => {
+  if (route.query.message) {
+    successMessage.value = route.query.message
+    // ลบ message จาก query เพื่อไม่ให้แสดงซ้ำ
+    router.replace({ query: { ...route.query, message: undefined } })
+  }
+}
+
+// Form data
+const form = ref({
+  userType: 'BUYER',
+  nickName: '',
+  email: '',
+  password: '',
+  fullName: '',
+  phoneNumber: '',
+  bankAccount: '',
+  bankName: '',
+  idCardNumber: '',
+  idCardImageFront: null,
+  idCardImageBack: null
+})
+
+// Error messages
+const errors = ref({
+  nickName: '',
+  email: '',
+  password: '',
+  fullName: '',
+  phoneNumber: '',
+  bankAccount: '',
+  bankName: '',
+  idCardNumber: '',
+  idCardImageFront: '',
+  idCardImageBack: ''
+})
+
+const isSubmitting = ref(false)
+
+// Validation function
+const validateField = (field, value) => {
+  switch (field) {
+    case 'nickName':
+      errors.value.nickName = validateNickname(value)
+      break
+    case 'email':
+      errors.value.email = validateEmail(value)
+      break
+    case 'password':
+      errors.value.password = validatePassword(value)
+      break
+    case 'fullName':
+      errors.value.fullName = validateFullName(value)
+      break
+    case 'phoneNumber':
+      if (form.value.userType === 'SELLER') {
+        errors.value.phoneNumber = validateMobileNumber(value)
+      } else {
+        errors.value.phoneNumber = ''
+      }
+      break
+    case 'bankAccount':
+      if (form.value.userType === 'SELLER') {
+        errors.value.bankAccount = validateBankAccountNumber(value)
+      } else {
+        errors.value.bankAccount = ''
+      }
+      break
+    case 'bankName':
+      if (form.value.userType === 'SELLER') {
+        errors.value.bankName = validateBankName(value)
+      } else {
+        errors.value.bankName = ''
+      }
+      break
+    case 'idCardNumber':
+      if (form.value.userType === 'SELLER') {
+        errors.value.idCardNumber = validateNationalIdNumber(value)
+      } else {
+        errors.value.idCardNumber = ''
+      }
+      break
+  }
+}
+
+// Handle blur event
+const handleBlur = (field) => {
+  if (typeof form.value[field] === 'string') {
+    form.value[field] = form.value[field].trim()
+  }
+  validateField(field, form.value[field])
+}
+
+// Form validation
+const isFormValid = computed(() => {
+  const basicFieldsValid = !errors.value.nickName && 
+                          !errors.value.email && 
+                          !errors.value.password && 
+                          !errors.value.fullName &&
+                          form.value.userType &&
+                          form.value.nickName && 
+                          form.value.email && 
+                          form.value.password && 
+                          form.value.fullName
+
+  if (form.value.userType === 'SELLER') {
+    return basicFieldsValid && 
+           !errors.value.phoneNumber && 
+           !errors.value.bankAccount && 
+           !errors.value.bankName && 
+           !errors.value.idCardNumber &&
+           !errors.value.idCardImageFront &&
+           !errors.value.idCardImageBack &&
+           form.value.phoneNumber && 
+           form.value.bankAccount && 
+           form.value.bankName && 
+           form.value.idCardNumber &&
+           form.value.idCardImageFront instanceof File &&
+           form.value.idCardImageBack instanceof File
+  }
+
+  return basicFieldsValid
+})
+
+// Handle file uploads
+const handleFrontPhotoChange = (event) => {
+  const file = event.target.files[0]
+  if (file) {
+    form.value.idCardImageFront = file
+    errors.value.idCardImageFront = validateNationalIdPhoto(file, 'front')
+  } else {
+    form.value.idCardImageFront = null
+    errors.value.idCardImageFront = 'National ID front photo is required.'
+  }
+}
+
+const handleBackPhotoChange = (event) => {
+  const file = event.target.files[0]
+  if (file) {
+    form.value.idCardImageBack = file
+    errors.value.idCardImageBack = validateNationalIdPhoto(file, 'back')
+  } else {
+    form.value.idCardImageBack = null
+    errors.value.idCardImageBack = 'National ID back photo is required.'
+  }
+}
+
+// Handle form submission
+const handleSubmit = async () => {
+  if (!isFormValid.value) {
+    return
+  }
+
+  isSubmitting.value = true
+
+  try {
+    await fetcher.user.register(form.value)
+    // Redirect to sale items with success message
+    router.push({ 
+      path: '/sale-items', 
+      query: { message: 'The user account has been successfully registered.' } 
+    })
+  } catch (error) {
+    console.error('Registration error:', error)
+  } finally {
+    isSubmitting.value = false
+  }
+}
+
+// Handle cancel
+const handleCancel = () => {
+  router.push('/')
+}
+
+// Reset form when account type changes
+const resetSellerFields = () => {
+  if (form.value.userType === 'BUYER') {
+    form.value.phoneNumber = ''
+    form.value.bankAccount = ''
+    form.value.bankName = ''
+    form.value.idCardNumber = ''
+    form.value.idCardImageFront = null
+    form.value.idCardImageBack = null
+    
+    // Clear seller-specific errors
+    errors.value.phoneNumber = ''
+    errors.value.bankAccount = ''
+    errors.value.bankName = ''
+    errors.value.idCardNumber = ''
+    errors.value.idCardImageFront = ''
+    errors.value.idCardImageBack = ''
+  }
+}
+
+// Watch for account type changes
+watch(() => form.value.userType, resetSellerFields)
+
+onMounted(() => {
+  setMessageFromQuery()
+})
+</script>
+
+<style scoped>
+/* Additional custom styles if needed */
+</style>
