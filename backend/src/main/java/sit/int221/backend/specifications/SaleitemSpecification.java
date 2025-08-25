@@ -8,6 +8,7 @@ import org.slf4j.LoggerFactory;
 import jakarta.persistence.criteria.Predicate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Arrays;
 
 public class SaleitemSpecification {
     
@@ -24,36 +25,57 @@ public class SaleitemSpecification {
             List<Predicate> predicates = new ArrayList<>();
 
             try {
-                // Search keyword in description, model, and color
+                // Tokenized search keyword in description, model, and color
                 if (searchKeyword != null && !searchKeyword.trim().isEmpty()) {
                     logger.debug("Processing search keyword: '{}'", searchKeyword);
-                    String keyword = "%" + searchKeyword.trim().toLowerCase() + "%";
-                    String upperKeyword = "%" + searchKeyword.trim().toUpperCase() + "%";
                     
-                    List<Predicate> searchPredicates = new ArrayList<>();
+                    // Split search keyword into tokens (words)
+                    String[] tokens = searchKeyword.trim().split("\\s+");
+                    logger.debug("Split into {} tokens: {}", tokens.length, Arrays.toString(tokens));
                     
-                    // For description (CLOB field), use simple LIKE without any function
-                    // This will be case-sensitive, but it's the only way to handle CLOB
-                    Predicate descriptionPredicate = criteriaBuilder.like(
-                        root.get("description"), 
-                        "%" + searchKeyword.trim() + "%"
-                    );
-                    searchPredicates.add(descriptionPredicate);
+                    // For each token, create a predicate that matches in any of the searchable fields
+                    List<Predicate> tokenPredicates = new ArrayList<>();
                     
-                    // For model and color (VARCHAR fields), use lower() function for case-insensitive search
-                    Predicate modelPredicate = criteriaBuilder.like(
-                        criteriaBuilder.lower(root.get("model")), keyword
-                    );
-                    searchPredicates.add(modelPredicate);
+                    for (String token : tokens) {
+                        if (!token.trim().isEmpty()) {
+                            String trimmedToken = token.trim();
+                            String keyword = "%" + trimmedToken.toLowerCase() + "%";
+                            
+                            List<Predicate> fieldPredicates = new ArrayList<>();
+                            
+                            // For description (CLOB field), use simple LIKE without any function
+                            // This will be case-sensitive, but it's the only way to handle CLOB
+                            Predicate descriptionPredicate = criteriaBuilder.like(
+                                root.get("description"), 
+                                "%" + trimmedToken + "%"
+                            );
+                            fieldPredicates.add(descriptionPredicate);
+                            
+                            // For model and color (VARCHAR fields), use lower() function for case-insensitive search
+                            Predicate modelPredicate = criteriaBuilder.like(
+                                criteriaBuilder.lower(root.get("model")), keyword
+                            );
+                            fieldPredicates.add(modelPredicate);
+                            
+                            Predicate colorPredicate = criteriaBuilder.like(
+                                criteriaBuilder.lower(root.get("color")), keyword
+                            );
+                            fieldPredicates.add(colorPredicate);
+                            
+                            // Each token must match in at least one field (OR condition within token)
+                            Predicate tokenPredicate = criteriaBuilder.or(fieldPredicates.toArray(new Predicate[0]));
+                            tokenPredicates.add(tokenPredicate);
+                            
+                            logger.debug("Added token predicate for token: '{}'", trimmedToken);
+                        }
+                    }
                     
-                    Predicate colorPredicate = criteriaBuilder.like(
-                        criteriaBuilder.lower(root.get("color")), keyword
-                    );
-                    searchPredicates.add(colorPredicate);
-                    
-                    Predicate searchPredicate = criteriaBuilder.or(searchPredicates.toArray(new Predicate[0]));
-                    predicates.add(searchPredicate);
-                    logger.debug("Added search predicate for keyword: '{}'", searchKeyword);
+                    // All tokens must match (AND condition between tokens)
+                    if (!tokenPredicates.isEmpty()) {
+                        Predicate searchPredicate = criteriaBuilder.and(tokenPredicates.toArray(new Predicate[0]));
+                        predicates.add(searchPredicate);
+                        logger.debug("Added tokenized search predicate for {} tokens", tokenPredicates.size());
+                    }
                 }
 
                 // Brand filter
