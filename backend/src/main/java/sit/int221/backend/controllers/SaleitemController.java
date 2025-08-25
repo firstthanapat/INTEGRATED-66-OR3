@@ -40,6 +40,7 @@ import sit.int221.backend.dtos.ImageUpdateRequest;
 
 @CrossOrigin(origins = "*", allowedHeaders = "*")
 @RestController
+@RequestMapping("/itb-mshop")
 public class SaleitemController {
     @Autowired
     private SaleitemService saleitemService;

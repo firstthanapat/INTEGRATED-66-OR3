@@ -1,8 +1,8 @@
-import { fetcher } from '@/libs/fetcher'
+export default class UsersAPI {
+  constructor(baseUrl) {
+    this.baseUrl = baseUrl;
+  }
 
-const BASE_URL = '/or3/itb-mshop/v2/users'
-
-export const UsersAPI = {
   /**
    * Register a new user (BUYER or SELLER)
    * @param {FormData} formData - Form data containing user registration information
@@ -10,33 +10,33 @@ export const UsersAPI = {
    */
   async registerUser(formData) {
     try {
-      console.log('UsersAPI.registerUser called')
-      console.log('URL:', `${BASE_URL}/register`)
-      console.log('FormData:', formData)
+      console.log('UsersAPI.registerUser called');
+      console.log('URL:', `${this.baseUrl}/or3/itb-mshop/v2/users/register`);
+      console.log('FormData:', formData);
       
-      const response = await fetcher(`${BASE_URL}/register`, {
+      const response = await fetch(`${this.baseUrl}/or3/itb-mshop/v2/users/register`, {
         method: 'POST',
         body: formData,
         // Don't set Content-Type header for FormData, browser will set it automatically
-      })
+      });
       
-      console.log('Response status:', response.status)
-      console.log('Response ok:', response.ok)
+      console.log('Response status:', response.status);
+      console.log('Response ok:', response.ok);
       
       if (!response.ok) {
-        const errorData = await response.json()
-        console.log('Error data:', errorData)
-        throw new Error(errorData.message || 'Registration failed')
+        const errorData = await response.json();
+        console.log('Error data:', errorData);
+        throw new Error(errorData.message || 'Registration failed');
       }
       
-      const result = await response.json()
-      console.log('Success result:', result)
-      return result
+      const result = await response.json();
+      console.log('Success result:', result);
+      return result;
     } catch (error) {
-      console.error('User registration error:', error)
-      throw error
+      console.error('User registration error:', error);
+      throw error;
     }
-  },
+  }
 
   /**
    * Check if nickname exists
@@ -45,21 +45,21 @@ export const UsersAPI = {
    */
   async checkNicknameExists(nickname) {
     try {
-      const response = await fetcher(`${BASE_URL}/check-nickname?nickname=${encodeURIComponent(nickname)}`, {
+      const response = await fetch(`${this.baseUrl}/or3/itb-mshop/v2/users/check-nickname?nickname=${encodeURIComponent(nickname)}`, {
         method: 'GET'
-      })
+      });
       
       if (!response.ok) {
-        return false
+        return false;
       }
       
-      const data = await response.json()
-      return data.exists
+      const data = await response.json();
+      return data.exists;
     } catch (error) {
-      console.error('Check nickname error:', error)
-      return false
+      console.error('Check nickname error:', error);
+      return false;
     }
-  },
+  }
 
   /**
    * Check if email exists
@@ -68,21 +68,21 @@ export const UsersAPI = {
    */
   async checkEmailExists(email) {
     try {
-      const response = await fetcher(`${BASE_URL}/check-email?email=${encodeURIComponent(email)}`, {
+      const response = await fetch(`${this.baseUrl}/or3/itb-mshop/v2/users/check-email?email=${encodeURIComponent(email)}`, {
         method: 'GET'
-      })
+      });
       
       if (!response.ok) {
-        return false
+        return false;
       }
       
-      const data = await response.json()
-      return data.exists
+      const data = await response.json();
+      return data.exists;
     } catch (error) {
-      console.error('Check email error:', error)
-      return false
+      console.error('Check email error:', error);
+      return false;
     }
-  },
+  }
 
   /**
    * Get user profile by ID
@@ -91,21 +91,21 @@ export const UsersAPI = {
    */
   async getUserProfile(userId) {
     try {
-      const response = await fetcher(`${BASE_URL}/${userId}`, {
+      const response = await fetch(`${this.baseUrl}/or3/itb-mshop/v2/users/${userId}`, {
         method: 'GET'
-      })
+      });
       
       if (!response.ok) {
-        const errorData = await response.json()
-        throw new Error(errorData.message || 'Failed to get user profile')
+        const errorData = await response.json();
+        throw new Error(errorData.message || 'Failed to get user profile');
       }
       
-      return await response.json()
+      return await response.json();
     } catch (error) {
-      console.error('Get user profile error:', error)
-      throw error
+      console.error('Get user profile error:', error);
+      throw error;
     }
-  },
+  }
 
   /**
    * Update user profile
@@ -115,22 +115,22 @@ export const UsersAPI = {
    */
   async updateUserProfile(userId, formData) {
     try {
-      const response = await fetcher(`${BASE_URL}/${userId}`, {
+      const response = await fetch(`${this.baseUrl}/or3/itb-mshop/v2/users/${userId}`, {
         method: 'PUT',
         body: formData
-      })
+      });
       
       if (!response.ok) {
-        const errorData = await response.json()
-        throw new Error(errorData.message || 'Failed to update user profile')
+        const errorData = await response.json();
+        throw new Error(errorData.message || 'Failed to update user profile');
       }
       
-      return await response.json()
+      return await response.json();
     } catch (error) {
-      console.error('Update user profile error:', error)
-      throw error
+      console.error('Update user profile error:', error);
+      throw error;
     }
-  },
+  }
 
   /**
    * Delete user account
@@ -139,21 +139,21 @@ export const UsersAPI = {
    */
   async deleteUser(userId) {
     try {
-      const response = await fetcher(`${BASE_URL}/${userId}`, {
+      const response = await fetch(`${this.baseUrl}/or3/itb-mshop/v2/users/${userId}`, {
         method: 'DELETE'
-      })
+      });
       
       if (!response.ok) {
-        const errorData = await response.json()
-        throw new Error(errorData.message || 'Failed to delete user')
+        const errorData = await response.json();
+        throw new Error(errorData.message || 'Failed to delete user');
       }
       
-      return true
+      return true;
     } catch (error) {
-      console.error('Delete user error:', error)
-      throw error
+      console.error('Delete user error:', error);
+      throw error;
     }
-  },
+  }
 
   /**
    * Get all users (for admin purposes)
@@ -162,24 +162,22 @@ export const UsersAPI = {
    */
   async getAllUsers(params = {}) {
     try {
-      const queryString = new URLSearchParams(params).toString()
-      const url = queryString ? `${BASE_URL}?${queryString}` : BASE_URL
+      const queryString = new URLSearchParams(params).toString();
+      const url = queryString ? `${this.baseUrl}/or3/itb-mshop/v2/users?${queryString}` : `${this.baseUrl}/or3/itb-mshop/v2/users`;
       
-      const response = await fetcher(url, {
+      const response = await fetch(url, {
         method: 'GET'
-      })
+      });
       
       if (!response.ok) {
-        const errorData = await response.json()
-        throw new Error(errorData.message || 'Failed to get users')
+        const errorData = await response.json();
+        throw new Error(errorData.message || 'Failed to get users');
       }
       
-      return await response.json()
+      return await response.json();
     } catch (error) {
-      console.error('Get all users error:', error)
-      throw error
+      console.error('Get all users error:', error);
+      throw error;
     }
   }
 }
-
-export default UsersAPI

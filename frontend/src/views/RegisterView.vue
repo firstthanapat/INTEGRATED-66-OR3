@@ -227,7 +227,7 @@
 import { ref, computed, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useMessage } from '@/composables/useMessage'
-import { UserAPI } from '@/services/user/UserAPI'
+import fetcher from '@/libs/fetcher'
 
 const router = useRouter()
 const { showMessage } = useMessage()
@@ -305,7 +305,7 @@ const handleSubmit = async () => {
   isSubmitting.value = true
 
   try {
-    const response = await UserAPI.register(form.value)
+    const response = await fetcher.user.register(form.value)
     // Show success message and redirect to sale items immediately
     showMessage('The user account has been successfully registered.', 'success')
     window.location.href = '/or3/sale-items'

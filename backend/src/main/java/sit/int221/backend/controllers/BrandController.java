@@ -15,6 +15,7 @@ import sit.int221.backend.entities.Brand;
 import sit.int221.backend.services.BrandService;
 
 @RestController
+@RequestMapping("/itb-mshop")
 public class BrandController {
     @Autowired
     private BrandService brandService;

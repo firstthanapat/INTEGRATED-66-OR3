@@ -1,7 +1,7 @@
 import { ref, reactive } from 'vue'
 import { useRouter } from 'vue-router'
 import { useMessage } from './useMessage'
-import UsersAPI from '@/services/user/UsersAPI'
+import fetcher from '@/libs/fetcher'
 
 export function useUsers() {
   const router = useRouter()
@@ -171,10 +171,10 @@ export function useUsers() {
       }
       
       console.log('FormData created:', formData)
-      console.log('Calling UsersAPI.registerUser...')
+      console.log('Calling users.registerUser...')
       
-      // Call API
-      const response = await UsersAPI.registerUser(formData)
+      // Call API using fetcher object
+      const response = await fetcher.users.registerUser(formData)
       
       console.log('API response:', response)
       showMessage('Registration successful!', 'success')
@@ -221,7 +221,7 @@ export function useUsers() {
     if (!nickname || nickname.length < 3) return false
     
     try {
-      return await UsersAPI.checkNicknameExists(nickname)
+      return await fetcher.users.checkNicknameExists(nickname)
     } catch (error) {
       console.error('Check nickname error:', error)
       return false
@@ -233,7 +233,7 @@ export function useUsers() {
     if (!email) return false
     
     try {
-      return await UsersAPI.checkEmailExists(email)
+      return await fetcher.users.checkEmailExists(email)
     } catch (error) {
       console.error('Check email error:', error)
       return false
@@ -245,7 +245,7 @@ export function useUsers() {
     isLoading.value = true
     
     try {
-      const user = await UsersAPI.getUserProfile(userId)
+      const user = await fetcher.users.getUserProfile(userId)
       return user
     } catch (error) {
       console.error('Get user profile error:', error)
@@ -261,7 +261,7 @@ export function useUsers() {
     isSubmitting.value = true
     
     try {
-      const updatedUser = await UsersAPI.updateUserProfile(userId, formData)
+      const updatedUser = await fetcher.users.updateUserProfile(userId, formData)
       showMessage('Profile updated successfully!', 'success')
       return updatedUser
     } catch (error) {
@@ -282,7 +282,7 @@ export function useUsers() {
     isSubmitting.value = true
     
     try {
-      await UsersAPI.deleteUser(userId)
+      await fetcher.users.deleteUser(userId)
       showMessage('User account deleted successfully!', 'success')
       return true
     } catch (error) {
@@ -299,7 +299,7 @@ export function useUsers() {
     isLoading.value = true
     
     try {
-      const users = await UsersAPI.getAllUsers(params)
+      const users = await fetcher.users.getAllUsers(params)
       return users
     } catch (error) {
       console.error('Get all users error:', error)

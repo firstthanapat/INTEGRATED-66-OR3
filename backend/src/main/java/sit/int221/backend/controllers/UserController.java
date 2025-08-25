@@ -11,14 +11,14 @@ import sit.int221.backend.dtos.UserRegistrationResponse;
 import sit.int221.backend.services.UserService;
 
 @RestController
-@RequestMapping("/v2/users")
+@RequestMapping("/itb-mshop")
 @CrossOrigin(origins = "*")
 public class UserController {
     
     @Autowired
     private UserService userService;
     
-    @PostMapping(value = "/register", produces = "application/json")
+    @PostMapping(value = "/v2/users/register", produces = "application/json")
     public ResponseEntity<UserRegistrationResponse> registerUser(@Valid @ModelAttribute UserRegistrationRequest request) {
         UserRegistrationResponse response = userService.registerUser(request);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
