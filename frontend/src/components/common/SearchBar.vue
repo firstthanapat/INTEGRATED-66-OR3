@@ -8,13 +8,23 @@
         class="itbms-search-text"
         placeholder="Search..."
         @keyup.enter="handleSearch"
-        @input="handleInput"
       />
       <button
-        v-if="searchText"
+        @click="handleSearch"
+        class="itbms-search-button"
+        type="button"
+        title="Search"
+      >
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M21 21L16.514 16.506L21 21ZM19 10.5C19 15.194 15.194 19 10.5 19C5.806 19 2 15.194 2 10.5C2 5.806 5.806 2 10.5 2C15.194 2 19 5.806 19 10.5Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </button>
+      <button
         @click="handleClear"
         class="itbms-search-clear-button"
         type="button"
+        title="Clear"
+        :disabled="!searchText"
       >
         Clear
       </button>
@@ -47,7 +57,7 @@ export default {
       searchText.value = newValue
     })
 
-    // Watch for internal changes to searchText
+    // Watch for internal changes to searchText - only update modelValue, don't trigger search
     watch(searchText, (newValue) => {
       emit('update:modelValue', newValue)
     })
@@ -65,17 +75,11 @@ export default {
       }
     }
 
-    const handleInput = () => {
-      // Emit input event for real-time search
-      emit('update:modelValue', searchText.value)
-    }
-
     return {
       searchText,
       searchInput,
       handleSearch,
-      handleClear,
-      handleInput
+      handleClear
     }
   }
 }
@@ -115,6 +119,28 @@ export default {
   color: #9ca3af;
 }
 
+.itbms-search-button {
+  margin-left: 8px;
+  padding: 8px;
+  background-color: #3b82f6;
+  border: 1px solid #3b82f6;
+  border-radius: 6px;
+  color: white;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.itbms-search-button:hover {
+  background-color: #2563eb;
+  border-color: #2563eb;
+}
+
+.itbms-search-button:active {
+  background-color: #1d4ed8;
+}
 .itbms-search-clear-button {
   margin-left: 8px;
   padding: 8px 12px;
@@ -134,5 +160,17 @@ export default {
 
 .itbms-search-clear-button:active {
   background-color: #d1d5db;
+}
+
+.itbms-search-clear-button:disabled {
+  background-color: #f9fafb;
+  border-color: #e5e7eb;
+  color: #9ca3af;
+  cursor: not-allowed;
+}
+
+.itbms-search-clear-button:disabled:hover {
+  background-color: #f9fafb;
+  border-color: #e5e7eb;
 }
 </style>

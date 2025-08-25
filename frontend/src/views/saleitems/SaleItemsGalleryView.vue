@@ -55,7 +55,6 @@ const PAGE_SIZE_OPTIONS = [5, 10, 20];
 const STORAGE_KEY = 'saleitems_gallery_settings';
 let isFetching = false;
 let isRestoringSettings = false;
-let searchTimeout = null;
 
 function saveSettings() {
   try {
@@ -143,19 +142,7 @@ const fetchItems = async () => {
   }
 };
 
-// Debounced search function
-const debouncedSearch = () => {
-  if (searchTimeout) {
-    clearTimeout(searchTimeout);
-  }
-  searchTimeout = setTimeout(() => {
-    if (!isRestoringSettings) {
-      page.value = 0;
-      saveSettings();
-      fetchItems();
-    }
-  }, 300); // 300ms delay
-};
+
 
 const handleAddSaleItem = () => {
   router.push('/sale-items/add');
@@ -277,13 +264,7 @@ watch(selectedStorageSizes, (newSizes, oldSizes) => {
   fetchItems();
 }, { deep: true });
 
-// Watch search keyword with debouncing
-watch(searchKeyword, (newKeyword, oldKeyword) => {
-  if (isRestoringSettings) return;
-  if (newKeyword !== oldKeyword) {
-    debouncedSearch();
-  }
-});
+
 
 watch(page, () => {
   saveSettings();
@@ -299,9 +280,7 @@ onMounted(async () => {
 });
 
 onUnmounted(() => {
-  if (searchTimeout) {
-    clearTimeout(searchTimeout);
-  }
+  // Cleanup if needed
 });
 </script>
 
