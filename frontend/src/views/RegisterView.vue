@@ -236,6 +236,10 @@
                   required
                 />
                 <div v-if="errors.idCardImageFront" class="mt-1 text-sm text-red-500 itbms-message">{{ errors.idCardImageFront }}</div>
+                <!-- Preview for front photo -->
+                <div v-if="previewFrontPhoto" class="mt-2">
+                  <img :src="previewFrontPhoto" alt="Front ID Preview" class="w-32 h-20 object-cover rounded border" />
+                </div>
               </div>
 
               <div>
@@ -253,6 +257,10 @@
                   required
                 />
                 <div v-if="errors.idCardImageBack" class="mt-1 text-sm text-red-500 itbms-message">{{ errors.idCardImageBack }}</div>
+                <!-- Preview for back photo -->
+                <div v-if="previewBackPhoto" class="mt-2">
+                  <img :src="previewBackPhoto" alt="Back ID Preview" class="w-32 h-20 object-cover rounded border" />
+                </div>
               </div>
             </div>
           </div>
@@ -331,6 +339,10 @@ const form = ref({
   idCardImageBack: null
 })
 
+// Preview URLs for images
+const previewFrontPhoto = ref('')
+const previewBackPhoto = ref('')
+
 // Error messages
 const errors = ref({
   nickName: '',
@@ -396,6 +408,7 @@ const validateField = (field, value) => {
 // Handle blur event
 const handleBlur = (field) => {
   if (typeof form.value[field] === 'string') {
+    // Trim all fields including email when blur
     form.value[field] = form.value[field].trim()
   }
   validateField(field, form.value[field])
@@ -438,8 +451,16 @@ const handleFrontPhotoChange = (event) => {
   if (file) {
     form.value.idCardImageFront = file
     errors.value.idCardImageFront = validateNationalIdPhoto(file, 'front')
+    
+    // Create preview
+    const reader = new FileReader()
+    reader.onload = (e) => {
+      previewFrontPhoto.value = e.target.result
+    }
+    reader.readAsDataURL(file)
   } else {
     form.value.idCardImageFront = null
+    previewFrontPhoto.value = ''
     errors.value.idCardImageFront = 'National ID front photo is required.'
   }
 }
@@ -449,8 +470,16 @@ const handleBackPhotoChange = (event) => {
   if (file) {
     form.value.idCardImageBack = file
     errors.value.idCardImageBack = validateNationalIdPhoto(file, 'back')
+    
+    // Create preview
+    const reader = new FileReader()
+    reader.onload = (e) => {
+      previewBackPhoto.value = e.target.result
+    }
+    reader.readAsDataURL(file)
   } else {
     form.value.idCardImageBack = null
+    previewBackPhoto.value = ''
     errors.value.idCardImageBack = 'National ID back photo is required.'
   }
 }
@@ -491,6 +520,10 @@ const resetSellerFields = () => {
     form.value.idCardNumber = ''
     form.value.idCardImageFront = null
     form.value.idCardImageBack = null
+    
+    // Clear previews
+    previewFrontPhoto.value = ''
+    previewBackPhoto.value = ''
     
     // Clear seller-specific errors
     errors.value.phoneNumber = ''
