@@ -58,7 +58,7 @@ CREATE TABLE saleitem_image (
 ) ENGINE=InnoDB;
 
 -- Create table for user registration (PBI 19)
-CREATE TABLE user (
+CREATE TABLE users (
     id INT PRIMARY KEY AUTO_INCREMENT,
     nickname VARCHAR(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL UNIQUE,
     email VARCHAR(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL UNIQUE,
@@ -88,7 +88,7 @@ CREATE TABLE user_photo (
     photo_type ENUM('NATIONAL_ID_FRONT', 'NATIONAL_ID_BACK') NOT NULL,
     createdOn DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updatedOn DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT fk_user_photo FOREIGN KEY (user_id) REFERENCES user(id)
+    CONSTRAINT fk_user_photo FOREIGN KEY (user_id) REFERENCES users(id)
         ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB;
 
@@ -219,7 +219,7 @@ VALUES
 (85, 'Reno6 Pro', 10, 'Classic premium', 16500, 12, 6.55, 256, 'Arctic Blue', 7, '2024-01-01 08:00:00', '2024-01-01 08:00:00');
 
 -- Insert sample data for PBI 19: User Registration (Buyer and Seller)
-INSERT INTO user (id, nickname, email, password, fullname, account_type, mobile_number, bank_account_number, bank_name, national_id_number, national_id_front_photo, national_id_back_photo, is_active, createdOn, updatedOn)
+INSERT INTO users (id, nickname, email, password, fullname, account_type, mobile_number, bank_account_number, bank_name, national_id_number, national_id_front_photo, national_id_back_photo, is_active, createdOn, updatedOn)
 VALUES
 -- Buyer accounts (isActive = false as per specification)
 (1, 'john_doe', 'john.doe@email.com', 'JohnPass123!', 'John Doe', 'BUYER', NULL, NULL, NULL, NULL, NULL, NULL, 0, '2024-01-01 08:00:00', '2024-01-01 08:00:00'),

@@ -5,6 +5,12 @@ import BrandsAPI from '@/services/brand/BrandsAPI';
 export const fetcher = async (url, options = {}) => {
   console.log('Fetcher called with:', { url, options })
   
+  // Construct full URL with base path
+  const baseURL = import.meta.env.VITE_API_URL || '/or3/itb-mshop';
+  const fullURL = url.startsWith('http') ? url : `${baseURL}${url}`;
+  
+  console.log('Full URL:', fullURL)
+  
   const defaultOptions = {
     headers: {
       'Content-Type': 'application/json',
@@ -27,11 +33,11 @@ export const fetcher = async (url, options = {}) => {
   }
 
   console.log('Final config:', config)
-  return fetch(url, config);
+  return fetch(fullURL, config);
 };
 
-const saleitems = new SaleItemsAPI(import.meta.env.VITE_API_URL);
-const brands = new BrandsAPI(import.meta.env.VITE_API_URL);
+const saleitems = new SaleItemsAPI(import.meta.env.VITE_API_URL || '/or3/itb-mshop');
+const brands = new BrandsAPI(import.meta.env.VITE_API_URL || '/or3/itb-mshop');
 
 export default {
     saleitems,

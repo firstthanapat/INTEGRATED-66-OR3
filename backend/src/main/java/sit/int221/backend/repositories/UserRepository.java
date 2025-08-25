@@ -14,12 +14,12 @@ public interface UserRepository extends JpaRepository<User, Integer> {
     @Query("SELECT u FROM User u WHERE u.email = :email")
     Optional<User> findByEmail(@Param("email") String email);
     
-    @Query("SELECT u FROM User u WHERE u.nickname = :nickname")
-    Optional<User> findByNickname(@Param("nickname") String nickname);
+    @Query("SELECT u FROM User u WHERE u.nickName = :nickName")
+    Optional<User> findByNickname(@Param("nickName") String nickName);
     
     @Query("SELECT CASE WHEN COUNT(u) > 0 THEN true ELSE false END FROM User u WHERE u.email = :email")
     boolean existsByEmail(@Param("email") String email);
     
-    @Query("SELECT CASE WHEN COUNT(u) > 0 THEN true ELSE false END FROM User u WHERE u.nickname = :nickname")
-    boolean existsByNickname(@Param("nickname") String nickname);
+    @Query("SELECT CASE WHEN COUNT(u) > 0 THEN true ELSE false END FROM User u WHERE u.nickName = :nickName")
+    boolean existsByNickname(@Param("nickName") String nickName);
 }

@@ -20,7 +20,7 @@ public class User {
     private Integer id;
 
     @Column(name = "nickname", nullable = false, length = 50, unique = true)
-    private String nickname;
+    private String nickName;
 
     @Column(name = "email", nullable = false, length = 100, unique = true)
     private String email;
@@ -28,31 +28,27 @@ public class User {
     @Column(name = "password", nullable = false)
     private String password;
 
-    @Column(name = "fullname", nullable = false, length = 40)
-    private String fullname;
+    @Column(name = "fullname", nullable = false, length = 100)
+    private String fullName;
 
-    @Enumerated(EnumType.STRING)
-    @Column(name = "account_type", nullable = false)
-    private AccountType accountType;
+    @Column(name = "account_type", nullable = false, length = 20)
+    private String userType;
 
     // Seller specific fields
     @Column(name = "mobile_number", length = 20)
-    private String mobileNumber;
+    private String phoneNumber;
 
     @Column(name = "bank_account_number", length = 50)
-    private String bankAccountNumber;
-
-    @Column(name = "bank_name", length = 100)
-    private String bankName;
+    private String bankAccount;
 
     @Column(name = "national_id_number", length = 50)
-    private String nationalIdNumber;
+    private String idCardNumber;
 
     @Column(name = "national_id_front_photo")
-    private String nationalIdFrontPhoto;
+    private String idCardImageFront;
 
     @Column(name = "national_id_back_photo")
-    private String nationalIdBackPhoto;
+    private String idCardImageBack;
 
     @ColumnDefault("1")
     @Column(name = "is_active", nullable = false)
@@ -66,7 +62,5 @@ public class User {
     @Column(name = "updated_on", nullable = false, insertable = false)
     private Instant updatedOn;
 
-    public enum AccountType {
-        BUYER, SELLER
-    }
+
 }

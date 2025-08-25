@@ -3,19 +3,23 @@ package sit.int221.backend.dtos;
 import jakarta.validation.constraints.*;
 import lombok.Getter;
 import lombok.Setter;
-import sit.int221.backend.entities.User.AccountType;
+
 
 @Getter
 @Setter
 public class UserRegistrationRequest {
     @NotBlank(message = "Nickname is required")
     @Size(max = 50, message = "Nickname must not exceed 50 characters")
-    private String nickname;
+    private String nickName;
 
     @NotBlank(message = "Email is required")
     @Email(message = "Email must be valid")
     @Size(max = 100, message = "Email must not exceed 100 characters")
     private String email;
+
+    @NotBlank(message = "Full name is required")
+    @Size(min = 4, max = 100, message = "Full name must be between 4 and 100 characters")
+    private String fullName;
 
     @NotBlank(message = "Password is required")
     @Pattern(
@@ -24,38 +28,30 @@ public class UserRegistrationRequest {
     )
     private String password;
 
-    @NotBlank(message = "Full name is required")
-    @Size(min = 4, max = 40, message = "Full name must be between 4 and 40 characters")
-    private String fullname;
-
-    @NotNull(message = "Account type is required")
-    private AccountType accountType;
+    @NotBlank(message = "User type is required")
+    private String userType;
 
     // Seller specific fields
-    @Size(max = 20, message = "Mobile number must not exceed 20 characters")
-    private String mobileNumber;
+    @Size(max = 20, message = "Phone number must not exceed 20 characters")
+    private String phoneNumber;
 
-    @Size(max = 50, message = "Bank account number must not exceed 50 characters")
-    private String bankAccountNumber;
+    @Size(max = 50, message = "Bank account must not exceed 50 characters")
+    private String bankAccount;
 
-    @Size(max = 100, message = "Bank name must not exceed 100 characters")
-    private String bankName;
+    @Size(max = 50, message = "ID card number must not exceed 50 characters")
+    private String idCardNumber;
 
-    @Size(max = 50, message = "National ID number must not exceed 50 characters")
-    private String nationalIdNumber;
-
-    private String nationalIdFrontPhoto;
-    private String nationalIdBackPhoto;
+    private String idCardImageFront;
+    private String idCardImageBack;
 
     // Validation method for seller fields
     public boolean isValidSellerRegistration() {
-        if (accountType == AccountType.SELLER) {
-            return mobileNumber != null && !mobileNumber.trim().isEmpty() &&
-                   bankAccountNumber != null && !bankAccountNumber.trim().isEmpty() &&
-                   bankName != null && !bankName.trim().isEmpty() &&
-                   nationalIdNumber != null && !nationalIdNumber.trim().isEmpty() &&
-                   nationalIdFrontPhoto != null && !nationalIdFrontPhoto.trim().isEmpty() &&
-                   nationalIdBackPhoto != null && !nationalIdBackPhoto.trim().isEmpty();
+        if ("SELLER".equals(userType)) {
+            return phoneNumber != null && !phoneNumber.trim().isEmpty() &&
+                   bankAccount != null && !bankAccount.trim().isEmpty() &&
+                   idCardNumber != null && !idCardNumber.trim().isEmpty() &&
+                   idCardImageFront != null && !idCardImageFront.trim().isEmpty() &&
+                   idCardImageBack != null && !idCardImageBack.trim().isEmpty();
         }
         return true;
     }

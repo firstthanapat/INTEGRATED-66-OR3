@@ -3,7 +3,7 @@ import { fetcher } from '@/libs/fetcher'
 export class UserAPI {
   static async register(userData) {
     try {
-      const response = await fetcher('/v2/register', {
+      const response = await fetcher('/v2/users/register', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

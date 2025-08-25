@@ -14,6 +14,8 @@ import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import jakarta.validation.ConstraintViolationException;
 
 import sit.int221.backend.dtos.ErrorResponse;
 
@@ -114,9 +116,9 @@ public ResponseEntity<ErrorResponse> handleTooManyImagesException(TooManyImagesE
     return new ResponseEntity<>(error, HttpStatus.BAD_REQUEST);
 }
 
-@ExceptionHandler(DuplicateUserException.class)
+@ExceptionHandler(DuplicateEmailException.class)
 @ResponseStatus(HttpStatus.CONFLICT)
-public ResponseEntity<ErrorResponse> handleDuplicateUser(DuplicateUserException ex) {
+public ResponseEntity<ErrorResponse> handleDuplicateEmail(DuplicateEmailException ex) {
     ErrorResponse error = new ErrorResponse(
             HttpStatus.CONFLICT.value(),
             ex.getMessage()
@@ -124,12 +126,52 @@ public ResponseEntity<ErrorResponse> handleDuplicateUser(DuplicateUserException 
     return new ResponseEntity<>(error, HttpStatus.CONFLICT);
 }
 
-@ExceptionHandler(InvalidUserDataException.class)
+@ExceptionHandler(DuplicateNicknameException.class)
+@ResponseStatus(HttpStatus.CONFLICT)
+public ResponseEntity<ErrorResponse> handleDuplicateNickname(DuplicateNicknameException ex) {
+    ErrorResponse error = new ErrorResponse(
+            HttpStatus.CONFLICT.value(),
+            ex.getMessage()
+    );
+    return new ResponseEntity<>(error, HttpStatus.CONFLICT);
+}
+
+@ExceptionHandler(InvalidSellerRegistrationException.class)
 @ResponseStatus(HttpStatus.BAD_REQUEST)
-public ResponseEntity<ErrorResponse> handleInvalidUserData(InvalidUserDataException ex) {
+public ResponseEntity<ErrorResponse> handleInvalidSellerRegistration(InvalidSellerRegistrationException ex) {
     ErrorResponse error = new ErrorResponse(
             HttpStatus.BAD_REQUEST.value(),
             ex.getMessage()
+    );
+    return new ResponseEntity<>(error, HttpStatus.BAD_REQUEST);
+}
+
+@ExceptionHandler(MethodArgumentNotValidException.class)
+@ResponseStatus(HttpStatus.BAD_REQUEST)
+public ResponseEntity<ErrorResponse> handleValidationException(MethodArgumentNotValidException ex) {
+    String errorMessage = ex.getBindingResult().getFieldErrors().stream()
+            .map(error -> error.getField() + ": " + error.getDefaultMessage())
+            .findFirst()
+            .orElse("Validation failed");
+    
+    ErrorResponse error = new ErrorResponse(
+            HttpStatus.BAD_REQUEST.value(),
+            errorMessage
+    );
+    return new ResponseEntity<>(error, HttpStatus.BAD_REQUEST);
+}
+
+@ExceptionHandler(ConstraintViolationException.class)
+@ResponseStatus(HttpStatus.BAD_REQUEST)
+public ResponseEntity<ErrorResponse> handleConstraintViolation(ConstraintViolationException ex) {
+    String errorMessage = ex.getConstraintViolations().stream()
+            .map(violation -> violation.getPropertyPath() + ": " + violation.getMessage())
+            .findFirst()
+            .orElse("Validation failed");
+    
+    ErrorResponse error = new ErrorResponse(
+            HttpStatus.BAD_REQUEST.value(),
+            errorMessage
     );
     return new ResponseEntity<>(error, HttpStatus.BAD_REQUEST);
 }
