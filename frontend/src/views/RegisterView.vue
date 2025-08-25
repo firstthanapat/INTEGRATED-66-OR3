@@ -241,10 +241,6 @@ const route = useRoute()
 // Success message management
 const successMessage = ref('')
 
-const setMessage = (msg) => {
-  successMessage.value = msg
-}
-
 const clearMessage = () => {
   successMessage.value = ''
 }
@@ -299,7 +295,6 @@ const isFormValid = computed(() => {
 const handleFrontPhotoChange = (event) => {
   const file = event.target.files[0]
   if (file) {
-    // Store the actual file instead of converting to base64
     form.value.idCardImageFront = file
   }
 }
@@ -307,7 +302,6 @@ const handleFrontPhotoChange = (event) => {
 const handleBackPhotoChange = (event) => {
   const file = event.target.files[0]
   if (file) {
-    // Store the actual file instead of converting to base64
     form.value.idCardImageBack = file
   }
 }
@@ -321,7 +315,7 @@ const handleSubmit = async () => {
   isSubmitting.value = true
 
   try {
-    const response = await fetcher.user.register(form.value)
+    await fetcher.user.register(form.value)
     // Redirect to sale items with success message
     router.push({ 
       path: '/sale-items', 
@@ -329,7 +323,6 @@ const handleSubmit = async () => {
     })
   } catch (error) {
     console.error('Registration error:', error)
-    // Handle error if needed
   } finally {
     isSubmitting.value = false
   }
