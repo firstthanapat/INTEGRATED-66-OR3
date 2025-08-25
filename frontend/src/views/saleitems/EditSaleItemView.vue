@@ -1211,7 +1211,7 @@ onMounted(async () => {
                     @click="imageSlots[0].type === 'original' ? removeOriginalImage(imageSlots[0].fileName) : removeFile(imageSlots[0].id)"
                     :id="`itbms-picture-slot1-clear`"
                     class="absolute top-2 right-2 bg-red-500 hover:bg-red-600 text-white rounded-full w-6 h-6 flex items-center justify-center text-xs"
-                    title="ลบรูป"
+                    title="Delete image"
                   >
                     ×
                   </button>
@@ -1246,7 +1246,7 @@ onMounted(async () => {
                     @click="slot.type === 'original' ? removeOriginalImage(slot.fileName) : removeFile(slot.id)"
                     :id="`itbms-picture-slot${index + 1}-clear`"
                     class="absolute top-1 right-1 bg-red-500 hover:bg-red-600 text-white rounded-full w-4 h-4 flex items-center justify-center text-xs"
-                    title="ลบรูป"
+                    title="Delete image"
                   >
                     ×
                   </button>
@@ -1328,7 +1328,7 @@ onMounted(async () => {
                       @click="img.type === 'original' ? removeOriginalImage(img.fileName) : removeFile(img.id)"
                       :id="`itbms-image-${img.type}-${img.type === 'original' ? img.fileName : img.id}-clear`"
                       class="ml-2 text-red-500 hover:text-red-700 p-1 rounded-full hover:bg-red-100 transition-colors"
-                      title="ลบรูปภาพ"
+                      title="Delete image"
                     >
                       <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
@@ -1342,7 +1342,7 @@ onMounted(async () => {
                         @click="moveImage(img.displayId, 'up')"
                         :id="`itbms-image-${img.type}-${img.type === 'original' ? img.fileName : img.id}-up`"
                         class="text-gray-500 hover:text-gray-700 p-1 rounded hover:bg-gray-100 transition-colors"
-                        title="เลื่อนขึ้น"
+                        title="Move up"
                       >
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15l7-7 7 7" />
@@ -1351,7 +1351,7 @@ onMounted(async () => {
                       <button
                         v-else
                         class="text-gray-300 p-1 rounded cursor-not-allowed"
-                        title="ไม่สามารถเลื่อนขึ้นได้"
+                        title="Cannot move up"
                         disabled
                       >
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -1364,7 +1364,7 @@ onMounted(async () => {
                         @click="moveImage(img.displayId, 'down')"
                         :id="`itbms-image-${img.type}-${img.type === 'original' ? img.fileName : img.id}-down`"
                         class="text-gray-500 hover:text-gray-700 p-1 rounded hover:bg-gray-100 transition-colors"
-                        title="เลื่อนลง"
+                        title="Move down"
                       >
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
@@ -1373,7 +1373,7 @@ onMounted(async () => {
                       <button
                         v-else
                         class="text-gray-300 p-1 rounded cursor-not-allowed"
-                        title="ไม่สามารถเลื่อนลงได้"
+                        title="Cannot move down"
                         disabled
                       >
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -1383,9 +1383,7 @@ onMounted(async () => {
                     </div>
                   </div>
                 </div>
-                <div v-else class="text-center py-4 text-gray-500 border border-gray-200 rounded bg-gray-50">
-                  ไม่มีรูปภาพที่อัพโหลด
-                </div>
+
               </div>
             </div>
           </div>

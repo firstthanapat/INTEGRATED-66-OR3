@@ -2,7 +2,7 @@
 
 export const validateRequired = (value, fieldName) => {
   if (!value || value.trim() === '') {
-    return `Brand name must be 1-30 characters long.`;
+    return `${fieldName} is required.`;
   }
   return '';
 };
@@ -140,4 +140,102 @@ export const validateSaleItemQuantity = (value) => {
   const required = validateRequired(value, 'Quantity');
   if (required) return required;
   return validateInteger(value, 'Quantity', 0);
+};
+
+// User registration validations
+export const validateNickname = (value) => {
+  const required = validateRequired(value, 'Nickname');
+  if (required) return required;
+  return validateLength(value, 'Nickname', 1, 50);
+};
+
+export const validateEmail = (value) => {
+  const required = validateRequired(value, 'Email');
+  if (required) return required;
+  
+  const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  if (!emailPattern.test(value)) {
+    return 'Email must be a valid email address.';
+  }
+  
+  return validateLength(value, 'Email', 1, 100);
+};
+
+export const validatePassword = (value) => {
+  const required = validateRequired(value, 'Password');
+  if (required) return required;
+  
+  if (value.length < 8) {
+    return 'Password must be at least 8 characters long.';
+  }
+  
+  const hasLowercase = /[a-z]/.test(value);
+  const hasUppercase = /[A-Z]/.test(value);
+  const hasNumber = /\d/.test(value);
+  const hasSpecialChar = /[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(value);
+  
+  if (!hasLowercase) {
+    return 'Password must include at least one lowercase character.';
+  }
+  
+  if (!hasUppercase) {
+    return 'Password must include at least one uppercase character.';
+  }
+  
+  if (!hasNumber) {
+    return 'Password must include at least one number.';
+  }
+  
+  if (!hasSpecialChar) {
+    return 'Password must include at least one special character.';
+  }
+  
+  return '';
+};
+
+export const validateFullName = (value) => {
+  const required = validateRequired(value, 'Full name');
+  if (required) return required;
+  return validateLength(value, 'Full name', 4, 40);
+};
+
+export const validateMobileNumber = (value) => {
+  const required = validateRequired(value, 'Mobile number');
+  if (required) return required;
+  return validateLength(value, 'Mobile number', 1, 20);
+};
+
+export const validateBankAccountNumber = (value) => {
+  const required = validateRequired(value, 'Bank account number');
+  if (required) return required;
+  return validateLength(value, 'Bank account number', 1, 50);
+};
+
+export const validateBankName = (value) => {
+  const required = validateRequired(value, 'Bank name');
+  if (required) return required;
+  return validateLength(value, 'Bank name', 1, 100);
+};
+
+export const validateNationalIdNumber = (value) => {
+  const required = validateRequired(value, 'National ID number');
+  if (required) return required;
+  return validateLength(value, 'National ID number', 1, 50);
+};
+
+export const validateNationalIdPhoto = (file, side) => {
+  if (!file) {
+    return `National ID ${side} photo is required.`;
+  }
+  
+  if (!file.type.startsWith('image/')) {
+    return `National ID ${side} photo must be an image file.`;
+  }
+  
+  const maxSize = 5 * 1024 * 1024; // 5MB
+  if (file.size > maxSize) {
+    return `National ID ${side} photo must be less than 5MB.`;
+  }
+  
+  return '';
 }; 

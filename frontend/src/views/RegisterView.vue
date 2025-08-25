@@ -19,27 +19,27 @@
           <!-- Account Type Selection -->
           <div>
             <label class="block text-sm font-medium text-gray-700 mb-2">
-              Account Type *
+              Account Type <span class="text-red-500">*</span>
             </label>
             <div class="flex gap-4">
               <label class="flex items-center">
-                                 <input
-                   type="radio"
-                   v-model="form.userType"
-                   value="BUYER"
-                   class="mr-2 text-blue-600"
-                   required
-                 />
-                 <span class="text-sm text-gray-700">Buyer</span>
-               </label>
-               <label class="flex items-center">
-                 <input
-                   type="radio"
-                   v-model="form.userType"
-                   value="SELLER"
-                   class="mr-2 text-blue-600"
-                   required
-                 />
+                <input
+                  type="radio"
+                  v-model="form.userType"
+                  value="BUYER"
+                  class="mr-2 text-blue-600"
+                  required
+                />
+                <span class="text-sm text-gray-700">Buyer</span>
+              </label>
+              <label class="flex items-center">
+                <input
+                  type="radio"
+                  v-model="form.userType"
+                  value="SELLER"
+                  class="mr-2 text-blue-600"
+                  required
+                />
                 <span class="text-sm text-gray-700">Seller</span>
               </label>
             </div>
@@ -48,157 +48,211 @@
           <!-- Basic Fields -->
           <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div>
-              <label class="block text-sm font-medium text-gray-700 mb-2">
-                Nickname *
+              <label class="block text-sm font-medium text-gray-700 mb-1" for="nickName">
+                Nickname <span class="text-red-500">*</span>
               </label>
-                                                           <input
-                 type="text"
-                 v-model="form.nickName"
-                 name="nickName"
-                 class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                 placeholder="Enter your nickname"
-                 required
-                 maxlength="50"
-               />
+              <input
+                type="text"
+                v-model="form.nickName"
+                name="nickName"
+                id="nickName"
+                class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                :class="{ 'border-red-500': errors.nickName }"
+                placeholder="Enter your nickname"
+                required
+                maxlength="50"
+                @input="validateField('nickName', form.nickName)"
+                @blur="handleBlur('nickName')"
+              />
+              <div v-if="errors.nickName" class="mt-1 text-sm text-red-500 itbms-message">{{ errors.nickName }}</div>
             </div>
 
             <div>
-              <label class="block text-sm font-medium text-gray-700 mb-2">
-                Full Name *
+              <label class="block text-sm font-medium text-gray-700 mb-1" for="fullName">
+                Full Name <span class="text-red-500">*</span>
               </label>
-                                                           <input
-                 type="text"
-                 v-model="form.fullName"
-                 name="fullName"
-                 class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                 placeholder="Enter your full name"
-                 required
-                 minlength="4"
-                 maxlength="40"
-               />
+              <input
+                type="text"
+                v-model="form.fullName"
+                name="fullName"
+                id="fullName"
+                class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                :class="{ 'border-red-500': errors.fullName }"
+                placeholder="Enter your full name"
+                required
+                minlength="4"
+                maxlength="40"
+                @input="validateField('fullName', form.fullName)"
+                @blur="handleBlur('fullName')"
+              />
+              <div v-if="errors.fullName" class="mt-1 text-sm text-red-500 itbms-message">{{ errors.fullName }}</div>
             </div>
           </div>
 
           <div>
-            <label class="block text-sm font-medium text-gray-700 mb-2">
-              Email *
+            <label class="block text-sm font-medium text-gray-700 mb-1" for="email">
+              Email <span class="text-red-500">*</span>
             </label>
             <input
               type="email"
               v-model="form.email"
+              name="email"
+              id="email"
               class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+              :class="{ 'border-red-500': errors.email }"
               placeholder="Enter your email"
               required
               maxlength="100"
+              @input="validateField('email', form.email)"
+              @blur="handleBlur('email')"
             />
+            <div v-if="errors.email" class="mt-1 text-sm text-red-500 itbms-message">{{ errors.email }}</div>
           </div>
 
           <div>
-            <label class="block text-sm font-medium text-gray-700 mb-2">
-              Password *
+            <label class="block text-sm font-medium text-gray-700 mb-1" for="password">
+              Password <span class="text-red-500">*</span>
             </label>
             <input
               type="password"
               v-model="form.password"
+              name="password"
+              id="password"
               class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+              :class="{ 'border-red-500': errors.password }"
               placeholder="Enter your password"
               required
               minlength="8"
+              @input="validateField('password', form.password)"
+              @blur="handleBlur('password')"
             />
+            <div v-if="errors.password" class="mt-1 text-sm text-red-500 itbms-message">{{ errors.password }}</div>
             <p class="text-xs text-gray-500 mt-1">
               Must be at least 8 characters with lowercase, uppercase, number, and special character
             </p>
           </div>
 
-                     <!-- Seller Specific Fields -->
-           <div v-if="form.userType === 'SELLER'" class="space-y-6 border-t pt-6">
+          <!-- Seller Specific Fields -->
+          <div v-if="form.userType === 'SELLER'" class="space-y-6 border-t pt-6">
             <h3 class="text-lg font-medium text-gray-900">Seller Information</h3>
             
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div>
-                <label class="block text-sm font-medium text-gray-700 mb-2">
-                  Mobile Number *
+                <label class="block text-sm font-medium text-gray-700 mb-1" for="phoneNumber">
+                  Mobile Number <span class="text-red-500">*</span>
                 </label>
-                                 <input
-                   type="tel"
-                   v-model="form.phoneNumber"
-                   class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                   placeholder="Enter mobile number"
-                   required
-                   maxlength="20"
-                 />
+                <input
+                  type="tel"
+                  v-model="form.phoneNumber"
+                  name="phoneNumber"
+                  id="phoneNumber"
+                  class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  :class="{ 'border-red-500': errors.phoneNumber }"
+                  placeholder="Enter mobile number"
+                  required
+                  maxlength="20"
+                  @input="validateField('phoneNumber', form.phoneNumber)"
+                  @blur="handleBlur('phoneNumber')"
+                />
+                <div v-if="errors.phoneNumber" class="mt-1 text-sm text-red-500 itbms-message">{{ errors.phoneNumber }}</div>
               </div>
 
               <div>
-                <label class="block text-sm font-medium text-gray-700 mb-2">
-                  National ID Number *
+                <label class="block text-sm font-medium text-gray-700 mb-1" for="idCardNumber">
+                  National ID Number <span class="text-red-500">*</span>
                 </label>
-                                 <input
-                   type="text"
-                   v-model="form.idCardNumber"
-                   class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                   placeholder="Enter national ID number"
-                   required
-                   maxlength="50"
-                 />
+                <input
+                  type="text"
+                  v-model="form.idCardNumber"
+                  name="idCardNumber"
+                  id="idCardNumber"
+                  class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  :class="{ 'border-red-500': errors.idCardNumber }"
+                  placeholder="Enter national ID number"
+                  required
+                  maxlength="50"
+                  @input="validateField('idCardNumber', form.idCardNumber)"
+                  @blur="handleBlur('idCardNumber')"
+                />
+                <div v-if="errors.idCardNumber" class="mt-1 text-sm text-red-500 itbms-message">{{ errors.idCardNumber }}</div>
               </div>
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div>
-                <label class="block text-sm font-medium text-gray-700 mb-2">
-                  Bank Name *
+                <label class="block text-sm font-medium text-gray-700 mb-1" for="bankName">
+                  Bank Name <span class="text-red-500">*</span>
                 </label>
                 <input
                   type="text"
                   v-model="form.bankName"
+                  name="bankName"
+                  id="bankName"
                   class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  :class="{ 'border-red-500': errors.bankName }"
                   placeholder="Enter bank name"
                   required
                   maxlength="100"
+                  @input="validateField('bankName', form.bankName)"
+                  @blur="handleBlur('bankName')"
                 />
+                <div v-if="errors.bankName" class="mt-1 text-sm text-red-500 itbms-message">{{ errors.bankName }}</div>
               </div>
 
               <div>
-                <label class="block text-sm font-medium text-gray-700 mb-2">
-                  Bank Account Number *
+                <label class="block text-sm font-medium text-gray-700 mb-1" for="bankAccount">
+                  Bank Account Number <span class="text-red-500">*</span>
                 </label>
-                                 <input
-                   type="text"
-                   v-model="form.bankAccount"
-                   class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                   placeholder="Enter bank account number"
-                   required
-                   maxlength="50"
-                 />
+                <input
+                  type="text"
+                  v-model="form.bankAccount"
+                  name="bankAccount"
+                  id="bankAccount"
+                  class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  :class="{ 'border-red-500': errors.bankAccount }"
+                  placeholder="Enter bank account number"
+                  required
+                  maxlength="50"
+                  @input="validateField('bankAccount', form.bankAccount)"
+                  @blur="handleBlur('bankAccount')"
+                />
+                <div v-if="errors.bankAccount" class="mt-1 text-sm text-red-500 itbms-message">{{ errors.bankAccount }}</div>
               </div>
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div>
-                <label class="block text-sm font-medium text-gray-700 mb-2">
-                  National ID Front Photo *
+                <label class="block text-sm font-medium text-gray-700 mb-1" for="idCardImageFront">
+                  National ID Front Photo <span class="text-red-500">*</span>
                 </label>
                 <input
                   type="file"
                   @change="handleFrontPhotoChange"
                   accept="image/*"
+                  name="idCardImageFront"
+                  id="idCardImageFront"
                   class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  :class="{ 'border-red-500': errors.idCardImageFront }"
                   required
                 />
+                <div v-if="errors.idCardImageFront" class="mt-1 text-sm text-red-500 itbms-message">{{ errors.idCardImageFront }}</div>
               </div>
 
               <div>
-                <label class="block text-sm font-medium text-gray-700 mb-2">
-                  National ID Back Photo *
+                <label class="block text-sm font-medium text-gray-700 mb-1" for="idCardImageBack">
+                  National ID Back Photo <span class="text-red-500">*</span>
                 </label>
                 <input
                   type="file"
                   @change="handleBackPhotoChange"
                   accept="image/*"
+                  name="idCardImageBack"
+                  id="idCardImageBack"
                   class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  :class="{ 'border-red-500': errors.idCardImageBack }"
                   required
                 />
+                <div v-if="errors.idCardImageBack" class="mt-1 text-sm text-red-500 itbms-message">{{ errors.idCardImageBack }}</div>
               </div>
             </div>
           </div>
@@ -224,8 +278,6 @@
         </form>
       </div>
     </div>
-
-
   </div>
 </template>
 
@@ -234,6 +286,17 @@ import { ref, computed, watch, onMounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import SuccessMessage from '@/components/common/SuccessMessage.vue'
 import fetcher from '@/libs/fetcher'
+import {
+  validateNickname,
+  validateEmail,
+  validatePassword,
+  validateFullName,
+  validateMobileNumber,
+  validateBankAccountNumber,
+  validateBankName,
+  validateNationalIdNumber,
+  validateNationalIdPhoto
+} from '@/utils/validation'
 
 const router = useRouter()
 const route = useRoute()
@@ -268,18 +331,96 @@ const form = ref({
   idCardImageBack: null
 })
 
+// Error messages
+const errors = ref({
+  nickName: '',
+  email: '',
+  password: '',
+  fullName: '',
+  phoneNumber: '',
+  bankAccount: '',
+  bankName: '',
+  idCardNumber: '',
+  idCardImageFront: '',
+  idCardImageBack: ''
+})
+
 const isSubmitting = ref(false)
+
+// Validation function
+const validateField = (field, value) => {
+  switch (field) {
+    case 'nickName':
+      errors.value.nickName = validateNickname(value)
+      break
+    case 'email':
+      errors.value.email = validateEmail(value)
+      break
+    case 'password':
+      errors.value.password = validatePassword(value)
+      break
+    case 'fullName':
+      errors.value.fullName = validateFullName(value)
+      break
+    case 'phoneNumber':
+      if (form.value.userType === 'SELLER') {
+        errors.value.phoneNumber = validateMobileNumber(value)
+      } else {
+        errors.value.phoneNumber = ''
+      }
+      break
+    case 'bankAccount':
+      if (form.value.userType === 'SELLER') {
+        errors.value.bankAccount = validateBankAccountNumber(value)
+      } else {
+        errors.value.bankAccount = ''
+      }
+      break
+    case 'bankName':
+      if (form.value.userType === 'SELLER') {
+        errors.value.bankName = validateBankName(value)
+      } else {
+        errors.value.bankName = ''
+      }
+      break
+    case 'idCardNumber':
+      if (form.value.userType === 'SELLER') {
+        errors.value.idCardNumber = validateNationalIdNumber(value)
+      } else {
+        errors.value.idCardNumber = ''
+      }
+      break
+  }
+}
+
+// Handle blur event
+const handleBlur = (field) => {
+  if (typeof form.value[field] === 'string') {
+    form.value[field] = form.value[field].trim()
+  }
+  validateField(field, form.value[field])
+}
 
 // Form validation
 const isFormValid = computed(() => {
-  const basicFieldsValid = form.value.nickName && 
+  const basicFieldsValid = !errors.value.nickName && 
+                          !errors.value.email && 
+                          !errors.value.password && 
+                          !errors.value.fullName &&
+                          form.value.userType &&
+                          form.value.nickName && 
                           form.value.email && 
                           form.value.password && 
-                          form.value.fullName &&
-                          form.value.userType
+                          form.value.fullName
 
   if (form.value.userType === 'SELLER') {
     return basicFieldsValid && 
+           !errors.value.phoneNumber && 
+           !errors.value.bankAccount && 
+           !errors.value.bankName && 
+           !errors.value.idCardNumber &&
+           !errors.value.idCardImageFront &&
+           !errors.value.idCardImageBack &&
            form.value.phoneNumber && 
            form.value.bankAccount && 
            form.value.bankName && 
@@ -296,6 +437,10 @@ const handleFrontPhotoChange = (event) => {
   const file = event.target.files[0]
   if (file) {
     form.value.idCardImageFront = file
+    errors.value.idCardImageFront = validateNationalIdPhoto(file, 'front')
+  } else {
+    form.value.idCardImageFront = null
+    errors.value.idCardImageFront = 'National ID front photo is required.'
   }
 }
 
@@ -303,6 +448,10 @@ const handleBackPhotoChange = (event) => {
   const file = event.target.files[0]
   if (file) {
     form.value.idCardImageBack = file
+    errors.value.idCardImageBack = validateNationalIdPhoto(file, 'back')
+  } else {
+    form.value.idCardImageBack = null
+    errors.value.idCardImageBack = 'National ID back photo is required.'
   }
 }
 
@@ -342,6 +491,14 @@ const resetSellerFields = () => {
     form.value.idCardNumber = ''
     form.value.idCardImageFront = null
     form.value.idCardImageBack = null
+    
+    // Clear seller-specific errors
+    errors.value.phoneNumber = ''
+    errors.value.bankAccount = ''
+    errors.value.bankName = ''
+    errors.value.idCardNumber = ''
+    errors.value.idCardImageFront = ''
+    errors.value.idCardImageBack = ''
   }
 }
 
