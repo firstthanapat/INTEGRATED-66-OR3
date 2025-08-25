@@ -172,13 +172,68 @@ const handleFileUpload = (event) => {
       files.splice(availableSlots.value);
     }
 
+    // Check for duplicate files
+    const duplicateFiles = [];
     const validFiles = files.filter(file => {
+      // Check file size
       if (file.size > MAX_FILE_SIZE) {
         warningMessage.value = `File "${file.name}" exceeds 2MB limit.`;
         return false;
       }
+      
+             // Check for duplicate files by content (using file hash for better accuracy)
+       const isDuplicateInUploaded = uploadedFiles.value.some(existingFile => {
+         if (existingFile.deleted) return false;
+         
+         // For now, use size + type + name as a reasonable compromise
+         // In a production system, you'd want to use file hashing (MD5/SHA1)
+         const existingSize = existingFile.size;
+         const newSize = `${(file.size / 1024).toFixed(1)} KB`;
+         const existingType = existingFile.file ? existingFile.file.type : '';
+         const newType = file.type;
+         
+         // Check if files have same size, type, AND name (more conservative approach)
+         // This prevents false positives from different images with same size
+         if (typeof existingSize === 'string') {
+           const sizeMatch = existingSize === newSize;
+           const typeMatch = existingType === newType;
+           const nameMatch = existingFile.name === file.name;
+           // Only consider duplicate if size AND type AND name match
+           return sizeMatch && typeMatch && nameMatch;
+         }
+         
+         // If existing size is a number, convert and compare
+         if (typeof existingSize === 'number') {
+           const sizeMatch = existingSize === file.size;
+           const typeMatch = existingType === newType;
+           const nameMatch = existingFile.name === file.name;
+           return sizeMatch && typeMatch && nameMatch;
+         }
+         
+         return false;
+       });
+      
+      const isDuplicateInOriginal = originalImages.value.some(originalImg => 
+        !deletedOriginalImages.value.includes(originalImg.fileName) &&
+        originalImg.fileName === file.name
+      );
+      
+      if (isDuplicateInUploaded || isDuplicateInOriginal) {
+        duplicateFiles.push(file.name);
+        return false;
+      }
+      
       return true;
     });
+    
+    // Show warning for duplicate files
+    if (duplicateFiles.length > 0) {
+      const duplicateMessage = duplicateFiles.length === 1 
+        ? `File "${duplicateFiles[0]}" has already been uploaded.`
+        : `Files "${duplicateFiles.join('", "')}" have already been uploaded.`;
+      warningMessage.value = duplicateMessage;
+    }
+    
     if (validFiles.length === 0) return;
 
     // Find available slots (null or deleted slots)
