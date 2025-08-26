@@ -48,6 +48,9 @@ public class UserService {
         user.setFullName(request.getFullName());
         user.setUserType(AccountType.valueOf(request.getUserType()));
         
+        // Save user to database first to get the user ID
+        User savedUser = userRepository.save(user);
+        
         // Set seller specific fields if user type is SELLER
         if ("SELLER".equals(request.getUserType())) {
             user.setPhoneNumber(request.getPhoneNumber());
@@ -55,12 +58,12 @@ public class UserService {
             user.setBankName(request.getBankName());
             user.setIdCardNumber(request.getIdCardNumber());
             
-            // Upload ID card images to Google Cloud Storage
+            // Upload ID card images to Google Cloud Storage using user ID
             try {
                 if (request.getIdCardImageFront() != null && !request.getIdCardImageFront().isEmpty()) {
                     String frontImageUrl = googleCloudStorageService.uploadFile(
                         request.getIdCardImageFront(), 
-                        "user-id-cards/" + request.getNickName() + "/front_" + System.currentTimeMillis() + ".jpg"
+                        "user-id-cards/" + savedUser.getId() + "/front_" + savedUser.getId() + ".jpg"
                     );
                     user.setIdCardImageFront(frontImageUrl);
                 }
@@ -68,17 +71,17 @@ public class UserService {
                 if (request.getIdCardImageBack() != null && !request.getIdCardImageBack().isEmpty()) {
                     String backImageUrl = googleCloudStorageService.uploadFile(
                         request.getIdCardImageBack(), 
-                        "user-id-cards/" + request.getNickName() + "/back_" + System.currentTimeMillis() + ".jpg"
+                        "user-id-cards/" + savedUser.getId() + "/back_" + savedUser.getId() + ".jpg"
                     );
                     user.setIdCardImageBack(backImageUrl);
                 }
+                
+                // Update user with image URLs
+                userRepository.save(user);
             } catch (Exception e) {
                 throw new RuntimeException("Failed to upload ID card images: " + e.getMessage());
             }
         }
-        
-        // Save user to database
-        User savedUser = userRepository.save(user);
         
         // Convert to response DTO
         return convertToResponse(savedUser);
