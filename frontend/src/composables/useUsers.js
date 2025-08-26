@@ -56,23 +56,29 @@ export function useUsers() {
       isValid = false
     }
     
-    if (!registrationForm.nickName) {
+    if (!registrationForm.nickName || registrationForm.nickName.trim() === '') {
       formErrors.nickName = 'Nickname is required'
       isValid = false
-    } else if (registrationForm.nickName.length < 3 || registrationForm.nickName.length > 50) {
-      formErrors.nickName = 'Nickname must be between 3 and 50 characters'
-      isValid = false
-    } else if (!/^[a-zA-Z0-9_]+$/.test(registrationForm.nickName)) {
-      formErrors.nickName = 'Nickname can only contain letters, numbers, and underscores'
-      isValid = false
+    } else {
+      const trimmedNickName = registrationForm.nickName.trim()
+      if (trimmedNickName.length < 3 || trimmedNickName.length > 50) {
+        formErrors.nickName = 'Nickname must be between 3 and 50 characters'
+        isValid = false
+      } else if (!/^[a-zA-Z0-9_]+$/.test(trimmedNickName)) {
+        formErrors.nickName = 'Nickname can only contain letters, numbers, and underscores'
+        isValid = false
+      }
     }
     
-    if (!registrationForm.email) {
+    if (!registrationForm.email || registrationForm.email.trim() === '') {
       formErrors.email = 'Email is required'
       isValid = false
-    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(registrationForm.email)) {
-      formErrors.email = 'Please enter a valid email address'
-      isValid = false
+    } else {
+      const trimmedEmail = registrationForm.email.trim()
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+        formErrors.email = 'Please enter a valid email address'
+        isValid = false
+      }
     }
     
     if (!registrationForm.password) {
@@ -86,38 +92,50 @@ export function useUsers() {
       isValid = false
     }
     
-    if (!registrationForm.fullName) {
+    if (!registrationForm.fullName || registrationForm.fullName.trim() === '') {
       formErrors.fullName = 'Full name is required'
       isValid = false
-    } else if (registrationForm.fullName.length < 3 || registrationForm.fullName.length > 100) {
-      formErrors.fullName = 'Full name must be between 3 and 100 characters'
-      isValid = false
+    } else {
+      const trimmedFullName = registrationForm.fullName.trim()
+      if (trimmedFullName.length < 3 || trimmedFullName.length > 100) {
+        formErrors.fullName = 'Full name must be between 3 and 100 characters'
+        isValid = false
+      }
     }
     
     // Seller-specific validation
     if (registrationForm.userType === 'SELLER') {
-      if (!registrationForm.phoneNumber) {
+      if (!registrationForm.phoneNumber || registrationForm.phoneNumber.trim() === '') {
         formErrors.phoneNumber = 'Phone number is required for seller accounts'
         isValid = false
-      } else if (!/^0[0-9]{9}$/.test(registrationForm.phoneNumber)) {
-        formErrors.phoneNumber = 'Phone number must be 10 digits starting with 0'
-        isValid = false
+      } else {
+        const trimmedPhoneNumber = registrationForm.phoneNumber.trim()
+        if (!/^0[0-9]{9}$/.test(trimmedPhoneNumber)) {
+          formErrors.phoneNumber = 'Phone number must be 10 digits starting with 0'
+          isValid = false
+        }
       }
       
-      if (!registrationForm.bankAccount) {
+      if (!registrationForm.bankAccount || registrationForm.bankAccount.trim() === '') {
         formErrors.bankAccount = 'Bank account is required for seller accounts'
         isValid = false
-      } else if (registrationForm.bankAccount.length < 10 || registrationForm.bankAccount.length > 15) {
-        formErrors.bankAccount = 'Bank account number must be 10-15 digits'
-        isValid = false
+      } else {
+        const trimmedBankAccount = registrationForm.bankAccount.trim()
+        if (trimmedBankAccount.length < 10 || trimmedBankAccount.length > 15) {
+          formErrors.bankAccount = 'Bank account number must be 10-15 digits'
+          isValid = false
+        }
       }
       
-      if (!registrationForm.idCardNumber) {
+      if (!registrationForm.idCardNumber || registrationForm.idCardNumber.trim() === '') {
         formErrors.idCardNumber = 'ID card number is required for seller accounts'
         isValid = false
-      } else if (!/^[0-9]{13}$/.test(registrationForm.idCardNumber)) {
-        formErrors.idCardNumber = 'ID card number must be 13 digits'
-        isValid = false
+      } else {
+        const trimmedIdCardNumber = registrationForm.idCardNumber.trim()
+        if (!/^[0-9]{13}$/.test(trimmedIdCardNumber)) {
+          formErrors.idCardNumber = 'ID card number must be 13 digits'
+          isValid = false
+        }
       }
       
       if (!registrationForm.idCardImageFront) {
@@ -137,6 +155,15 @@ export function useUsers() {
   // Register user
   const registerUser = async () => {
     console.log('registerUser called')
+    
+    // Trim all string fields before validation and submission
+    if (registrationForm.nickName) registrationForm.nickName = registrationForm.nickName.trim()
+    if (registrationForm.email) registrationForm.email = registrationForm.email.trim()
+    if (registrationForm.password) registrationForm.password = registrationForm.password.trim()
+    if (registrationForm.fullName) registrationForm.fullName = registrationForm.fullName.trim()
+    if (registrationForm.phoneNumber) registrationForm.phoneNumber = registrationForm.phoneNumber.trim()
+    if (registrationForm.bankAccount) registrationForm.bankAccount = registrationForm.bankAccount.trim()
+    if (registrationForm.userType) registrationForm.userType = registrationForm.userType.trim()
     console.log('registrationForm:', registrationForm)
     
     if (!validateForm()) {

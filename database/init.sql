@@ -129,6 +129,33 @@ FOR EACH ROW
 BEGIN
     SET NEW.name = TRIM(NEW.name);
 END//
+
+-- Create trigger for users table to trim whitespaces
+CREATE TRIGGER trim_users_before_insert
+BEFORE INSERT ON users
+FOR EACH ROW
+BEGIN
+    SET NEW.nickname = TRIM(NEW.nickname);
+    SET NEW.email = TRIM(NEW.email);
+    SET NEW.fullname = TRIM(NEW.fullname);
+    SET NEW.mobile_number = TRIM(NEW.mobile_number);
+    SET NEW.bank_account_number = TRIM(NEW.bank_account_number);
+    SET NEW.bank_name = TRIM(NEW.bank_name);
+    SET NEW.national_id_number = TRIM(NEW.national_id_number);
+END//
+
+CREATE TRIGGER trim_users_before_update
+BEFORE UPDATE ON users
+FOR EACH ROW
+BEGIN
+    SET NEW.nickname = TRIM(NEW.nickname);
+    SET NEW.email = TRIM(NEW.email);
+    SET NEW.fullname = TRIM(NEW.fullname);
+    SET NEW.mobile_number = TRIM(NEW.mobile_number);
+    SET NEW.bank_account_number = TRIM(NEW.bank_account_number);
+    SET NEW.bank_name = TRIM(NEW.bank_name);
+    SET NEW.national_id_number = TRIM(NEW.national_id_number);
+END//
 DELIMITER ;
 
 INSERT INTO brand (id, name, websiteUrl, isActive, countryOfOrigin, createdOn, updatedOn)

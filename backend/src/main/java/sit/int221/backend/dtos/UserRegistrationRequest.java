@@ -48,6 +48,43 @@ public class UserRegistrationRequest {
     private MultipartFile idCardImageFront;
     private MultipartFile idCardImageBack;
 
+    // Custom setters to trim string fields
+    public void setNickName(String nickName) {
+        this.nickName = nickName != null ? nickName.trim() : null;
+    }
+
+    public void setEmail(String email) {
+        this.email = email != null ? email.trim() : null;
+    }
+
+    public void setFullName(String fullName) {
+        this.fullName = fullName != null ? fullName.trim() : null;
+    }
+
+    public void setPassword(String password) {
+        this.password = password != null ? password.trim() : null;
+    }
+
+    public void setUserType(String userType) {
+        this.userType = userType != null ? userType.trim() : null;
+    }
+
+    public void setPhoneNumber(String phoneNumber) {
+        this.phoneNumber = phoneNumber != null ? phoneNumber.trim() : null;
+    }
+
+    public void setBankAccount(String bankAccount) {
+        this.bankAccount = bankAccount != null ? bankAccount.trim() : null;
+    }
+
+    public void setBankName(String bankName) {
+        this.bankName = bankName != null ? bankName.trim() : null;
+    }
+
+    public void setIdCardNumber(String idCardNumber) {
+        this.idCardNumber = idCardNumber != null ? idCardNumber.trim() : null;
+    }
+
     // Validation method for seller fields
     public boolean isValidSellerRegistration() {
         if ("SELLER".equals(userType)) {

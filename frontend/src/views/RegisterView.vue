@@ -493,7 +493,21 @@ const handleSubmit = async () => {
   isSubmitting.value = true
 
   try {
-    await fetcher.user.register(form.value)
+    // Trim all string fields before submission
+    const trimmedForm = {
+      ...form.value,
+      nickName: form.value.nickName?.trim(),
+      email: form.value.email?.trim(),
+      password: form.value.password?.trim(),
+      fullName: form.value.fullName?.trim(),
+      phoneNumber: form.value.phoneNumber?.trim(),
+      bankAccount: form.value.bankAccount?.trim(),
+      bankName: form.value.bankName?.trim(),
+      idCardNumber: form.value.idCardNumber?.trim(),
+      userType: form.value.userType?.trim()
+    }
+
+    await fetcher.user.register(trimmedForm)
     // Redirect to sale items with success message
     router.push({ 
       path: '/sale-items', 
