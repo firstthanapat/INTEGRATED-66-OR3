@@ -53,9 +53,9 @@ public class User {
     @Column(name = "national_id_back_photo")
     private String idCardImageBack;
 
-    @ColumnDefault("1")
+    @ColumnDefault("0")
     @Column(name = "is_active", nullable = false)
-    private Boolean isActive = true;
+    private Boolean isActive = false;
 
     @CreationTimestamp
     @Column(name = "createdOn", nullable = false, insertable = false, updatable = false)
