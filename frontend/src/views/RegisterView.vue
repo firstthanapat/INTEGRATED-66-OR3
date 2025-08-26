@@ -62,7 +62,7 @@
                 required
                 maxlength="50"
                 @input="validateField('nickName', form.nickName)"
-                @blur="handleBlur('nickName')"
+                @blur="handleBlur('nickName', $event)"
               />
               <div v-if="errors.nickName" class="mt-1 text-sm text-red-500 itbms-message">{{ errors.nickName }}</div>
             </div>
@@ -83,7 +83,7 @@
                 minlength="4"
                 maxlength="40"
                 @input="validateField('fullName', form.fullName)"
-                @blur="handleBlur('fullName')"
+                @blur="handleBlur('fullName', $event)"
               />
               <div v-if="errors.fullName" class="mt-1 text-sm text-red-500 itbms-message">{{ errors.fullName }}</div>
             </div>
@@ -104,7 +104,7 @@
               required
               maxlength="100"
               @input="validateField('email', form.email)"
-              @blur="handleBlur('email')"
+              @blur="handleBlur('email', $event)"
             />
             <div v-if="errors.email" class="mt-1 text-sm text-red-500 itbms-message">{{ errors.email }}</div>
           </div>
@@ -124,7 +124,7 @@
               required
               minlength="8"
               @input="validateField('password', form.password)"
-              @blur="handleBlur('password')"
+              @blur="handleBlur('password', $event)"
             />
             <div v-if="errors.password" class="mt-1 text-sm text-red-500 itbms-message">{{ errors.password }}</div>
             <p class="text-xs text-gray-500 mt-1">
@@ -152,7 +152,7 @@
                   required
                   maxlength="20"
                   @input="validateField('phoneNumber', form.phoneNumber)"
-                  @blur="handleBlur('phoneNumber')"
+                  @blur="handleBlur('phoneNumber', $event)"
                 />
                 <div v-if="errors.phoneNumber" class="mt-1 text-sm text-red-500 itbms-message">{{ errors.phoneNumber }}</div>
               </div>
@@ -172,7 +172,7 @@
                   required
                   maxlength="50"
                   @input="validateField('idCardNumber', form.idCardNumber)"
-                  @blur="handleBlur('idCardNumber')"
+                  @blur="handleBlur('idCardNumber', $event)"
                 />
                 <div v-if="errors.idCardNumber" class="mt-1 text-sm text-red-500 itbms-message">{{ errors.idCardNumber }}</div>
               </div>
@@ -194,7 +194,7 @@
                   required
                   maxlength="100"
                   @input="validateField('bankName', form.bankName)"
-                  @blur="handleBlur('bankName')"
+                  @blur="handleBlur('bankName', $event)"
                 />
                 <div v-if="errors.bankName" class="mt-1 text-sm text-red-500 itbms-message">{{ errors.bankName }}</div>
               </div>
@@ -214,7 +214,7 @@
                   required
                   maxlength="50"
                   @input="validateField('bankAccount', form.bankAccount)"
-                  @blur="handleBlur('bankAccount')"
+                  @blur="handleBlur('bankAccount', $event)"
                 />
                 <div v-if="errors.bankAccount" class="mt-1 text-sm text-red-500 itbms-message">{{ errors.bankAccount }}</div>
               </div>
@@ -406,11 +406,10 @@ const validateField = (field, value) => {
 }
 
 // Handle blur event
-const handleBlur = (field) => {
-  if (typeof form.value[field] === 'string') {
-    // Trim all fields including email when blur
-    form.value[field] = form.value[field].trim()
-  }
+const handleBlur = (field, event) => {
+  const trimmed = form.value[field]?.trim();
+  form.value[field] = trimmed;
+  event.target.value = trimmed;
   validateField(field, form.value[field])
 }
 
