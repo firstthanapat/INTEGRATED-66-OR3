@@ -5,6 +5,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import sit.int221.backend.dtos.UserRegistrationRequest;
 import sit.int221.backend.dtos.UserRegistrationResponse;
+import sit.int221.backend.entities.AccountType;
 import sit.int221.backend.entities.User;
 import sit.int221.backend.exceptions.DuplicateEmailException;
 import sit.int221.backend.exceptions.DuplicateNicknameException;
@@ -45,7 +46,7 @@ public class UserService {
         user.setEmail(request.getEmail());
         user.setPassword(passwordEncoder.encode(request.getPassword()));
         user.setFullName(request.getFullName());
-        user.setUserType(request.getUserType());
+        user.setUserType(AccountType.valueOf(request.getUserType()));
         
         // Set seller specific fields if user type is SELLER
         if ("SELLER".equals(request.getUserType())) {
@@ -91,7 +92,7 @@ public class UserService {
         response.setFullName(user.getFullName());
         response.setPhoneNumber(user.getPhoneNumber());
         response.setIsActive(user.getIsActive());
-        response.setUserType(user.getUserType());
+        response.setUserType(user.getUserType().name());
         return response;
     }
 }
