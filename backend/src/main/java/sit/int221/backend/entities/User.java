@@ -31,8 +31,9 @@ public class User {
     @Column(name = "fullname", nullable = false, length = 100)
     private String fullName;
 
-    @Column(name = "account_type", nullable = false, length = 20)
-    private String userType;
+    @Enumerated(EnumType.STRING)
+    @Column(name = "account_type", nullable = false)
+    private AccountType userType;
 
     // Seller specific fields
     @Column(name = "mobile_number", length = 20)
