@@ -17,9 +17,9 @@ public class SaleitemSpecification {
     public static Specification<Saleitem> withFilters(
             String searchKeyword,
             List<String> filterBrands,
-            Integer filterMinPrice,
-            Integer filterMaxPrice,
-            List<String> filterStorageSizes) {
+            Integer filterPriceLower,
+            Integer filterPriceUpper,
+            List<String> filterStorages) {
         
         return (root, query, criteriaBuilder) -> {
             List<Predicate> predicates = new ArrayList<>();
@@ -68,6 +68,7 @@ public class SaleitemSpecification {
                             
                             logger.debug("Added token predicate for token: '{}'", trimmedToken);
                         }
+                    }
                     
                     // All tokens must match (AND condition between tokens)
                     if (!tokenPredicates.isEmpty()) {
@@ -75,9 +76,6 @@ public class SaleitemSpecification {
                         predicates.add(searchPredicate);
                         logger.debug("Added tokenized search predicate for {} tokens", tokenPredicates.size());
                     }
-                    
-                    
-                }
                 }
 
                 // Brand filter
@@ -87,23 +85,25 @@ public class SaleitemSpecification {
                 }
 
                 // Price range filter
-                if (filterMinPrice != null || filterMaxPrice != null) {
-                    logger.debug("Processing price filters: min={}, max={}", filterMinPrice, filterMaxPrice);
-                    if (filterMinPrice != null && filterMaxPrice != null) {
-                        predicates.add(criteriaBuilder.between(root.get("price"), filterMinPrice, filterMaxPrice));
-                    } else if (filterMinPrice != null) {
-                        // ถ้าส่ง min อย่างเดียว ให้ max = min เพื่อใช้ BETWEEN query
-                        predicates.add(criteriaBuilder.between(root.get("price"), filterMinPrice, filterMinPrice));
+                if (filterPriceLower != null || filterPriceUpper != null) {
+                    logger.debug("Processing price filters: min={}, max={}", filterPriceLower, filterPriceUpper);
+                    if (filterPriceLower != null && filterPriceUpper != null) {
+                        predicates.add(criteriaBuilder.between(root.get("price"), filterPriceLower, filterPriceUpper));
+                    } else if (filterPriceLower != null) {
+                        // ถ้าส่ง min อย่างเดียว ให้ใช้ >=
+                        predicates.add(criteriaBuilder.greaterThanOrEqualTo(root.get("price"), filterPriceLower));
+                    } else if (filterPriceUpper != null) {
+                        // ถ้าส่ง max อย่างเดียว ให้ใช้ <=
+                        predicates.add(criteriaBuilder.lessThanOrEqualTo(root.get("price"), filterPriceUpper));
                     }
-                    // ไม่รองรับการส่ง max อย่างเดียว
                 }
 
                 // Storage size filter
-                if (filterStorageSizes != null && !filterStorageSizes.isEmpty()) {
-                    logger.debug("Processing storage size filters: {}", filterStorageSizes);
+                if (filterStorages != null && !filterStorages.isEmpty()) {
+                    logger.debug("Processing storage size filters: {}", filterStorages);
                     List<Predicate> storagePredicates = new ArrayList<>();
                     
-                    for (String storageSize : filterStorageSizes) {
+                    for (String storageSize : filterStorages) {
                         if ("Not specified".equals(storageSize)) {
                             storagePredicates.add(criteriaBuilder.isNull(root.get("storageGb")));
                         } else {

@@ -48,7 +48,7 @@ const allStorageSizes = ref([]);
 const selectedBrands = ref([]);
 const selectedPriceRanges = ref([]);
 const selectedStorageSizes = ref([]);
-const searchKeyword = ref('');
+const searchKeyWord = ref('');
 
 const PAGE_SIZE_OPTIONS = [5, 10, 20];
 
@@ -64,7 +64,7 @@ function saveSettings() {
       selectedBrands: selectedBrands.value,
       selectedPriceRanges: selectedPriceRanges.value,
       selectedStorageSizes: selectedStorageSizes.value,
-      searchKeyword: searchKeyword.value,
+              searchKeyWord: searchKeyWord.value,
       page: page.value,
       pageSize: pageSize.value
     };
@@ -84,7 +84,7 @@ function loadSettings() {
       if (Array.isArray(s.selectedBrands)) selectedBrands.value = s.selectedBrands;
       if (Array.isArray(s.selectedPriceRanges)) selectedPriceRanges.value = s.selectedPriceRanges;
       if (Array.isArray(s.selectedStorageSizes)) selectedStorageSizes.value = s.selectedStorageSizes;
-      if (typeof s.searchKeyword === 'string') searchKeyword.value = s.searchKeyword;
+              if (typeof s.searchKeyWord === 'string') searchKeyWord.value = s.searchKeyWord;
       if (typeof s.page === 'number') page.value = s.page;
       if (typeof s.pageSize === 'number') pageSize.value = s.pageSize;
     }
@@ -124,10 +124,10 @@ const fetchItems = async () => {
       size: pageSize.value,
       filterBrands: selectedBrands.value,
       filterPriceRanges: selectedPriceRanges.value,
-      filterStorageSizes: selectedStorageSizes.value,
+              filterStorages: selectedStorageSizes.value,
       sortField: sortField.value,
       sortDirection: sortDirection.value,
-      searchKeyword: searchKeyword.value
+      searchKeyWord: searchKeyWord.value
     });
     items.value = res.content;
     totalPages.value = res.totalPages;
@@ -167,10 +167,10 @@ const handlePageChange = async (newPage) => {
         size: pageSize.value,
         filterBrands: selectedBrands.value,
         filterPriceRanges: selectedPriceRanges.value,
-        filterStorageSizes: selectedStorageSizes.value,
+        filterStorages: selectedStorageSizes.value,
         sortField: sortField.value,
         sortDirection: sortDirection.value,
-        searchKeyword: searchKeyword.value
+        searchKeyWord: searchKeyWord.value
       });
       totalPages.value = res.totalPages;
       newPage = res.totalPages - 1;
@@ -201,7 +201,7 @@ const handleSearch = () => {
 
 const handleSearchClear = () => {
   if (!isRestoringSettings) {
-    searchKeyword.value = '';
+    searchKeyWord.value = '';
     page.value = 0;
     saveSettings();
     fetchItems();
@@ -308,7 +308,7 @@ onUnmounted(() => {
     <!-- Search Bar -->
     <div class="bg-white rounded-lg shadow p-4 mb-6">
       <SearchBar 
-        v-model="searchKeyword"
+        v-model="searchKeyWord"
         placeholder="Search by description, model, or color..."
         @search="handleSearch"
         @clear="handleSearchClear"

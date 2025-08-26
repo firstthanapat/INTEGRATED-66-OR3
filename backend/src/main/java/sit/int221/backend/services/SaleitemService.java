@@ -222,13 +222,13 @@ public class SaleitemService {
             String sortField,
             String sortDirection,
             List<String> filterBrands,
-            Integer filterMinPrice,
-            Integer filterMaxPrice,
-            List<String> filterStorageSizes,
-            String searchKeyword) {
+            Integer filterPriceLower,
+            Integer filterPriceUpper,
+            List<String> filterStorages,
+            String searchKeyWord) {
         
-        logger.debug("getSaleItemsV2 called with: page={}, size={}, sortField={}, sortDirection={}, filterBrands={}, filterMinPrice={}, filterMaxPrice={}, filterStorageSizes={}, searchKeyword='{}'", 
-            page, size, sortField, sortDirection, filterBrands, filterMinPrice, filterMaxPrice, filterStorageSizes, searchKeyword);
+        logger.debug("getSaleItemsV2 called with: page={}, size={}, sortField={}, sortDirection={}, filterBrands={}, filterPriceLower={}, filterPriceUpper={}, filterStorages={}, searchKeyWord='{}'", 
+            page, size, sortField, sortDirection, filterBrands, filterPriceLower, filterPriceUpper, filterStorages, searchKeyWord);
         
         try {
             // Map sortField to the correct field name in the query
@@ -251,11 +251,11 @@ public class SaleitemService {
 
             // Create specification for filtering and searching
             Specification<Saleitem> spec = SaleitemSpecification.withFilters(
-                    searchKeyword,
+                    searchKeyWord,
                     filterBrands,
-                    filterMinPrice,
-                    filterMaxPrice,
-                    filterStorageSizes);
+                    filterPriceLower,
+                    filterPriceUpper,
+                    filterStorages);
 
             logger.debug("Executing repository query with specification");
             Page<Saleitem> result = saleitemRepository.findAll(spec, pageable);

@@ -34,18 +34,37 @@ const validateCustomPriceRange = () => {
     return false;
   }
   
+  // Check if max is less than min when both values are provided
+  if (hasMin && hasMax) {
+    const min = parseInt(customMinPrice.value);
+    const max = parseInt(customMaxPrice.value);
+    
+    if (max < min) {
+      priceValidationError.value = 'Maximum price cannot be less than minimum price.';
+      return false;
+    }
+  }
   
   priceValidationError.value = '';
   return true;
 };
 
-// Disable Apply when only max provided (min-only or both values are allowed)
 const isApplyDisabled = computed(() => {
-  const hasMin = customMinPrice.value && String(customMinPrice.value).trim() !== '';
-  const hasMax = customMaxPrice.value && String(customMaxPrice.value).trim() !== '';
-  
-  return false; 
+  const hasMin = customMinPrice.value !== '' && customMinPrice.value !== null;
+  const hasMax = customMaxPrice.value !== '' && customMaxPrice.value !== null;
+
+  // Check if max is less than min
+  if (hasMin && hasMax) {
+    const min = parseInt(customMinPrice.value);
+    const max = parseInt(customMaxPrice.value);
+    if (max < min) {
+      return true;
+    }
+  }
+
+  return (!hasMin && !hasMax) || (hasMax && !hasMin);
 });
+
 
 const addPriceRange = (range) => {
   if (!range) return;
@@ -60,31 +79,28 @@ const removePriceRange = () => {
 };
 
 const addCustomPriceRange = () => {
-  // Clear previous validation error
-  priceValidationError.value = '';
-  
   // Validate before proceeding
   if (!validateCustomPriceRange()) {
     return;
   }
   
   const min = customMinPrice.value ? parseInt(customMinPrice.value) : null;
-  const max = customMaxPrice.value ? parseInt(customMaxPrice.value) : null;
+  let max = customMaxPrice.value ? parseInt(customMaxPrice.value) : null;
+  
+  // If only min is provided, set max = min
+  if (min !== null && max === null) {
+    max = min;
+  }
   
   if (min !== null || max !== null) {
     let label = '';
+    
     if (min !== null && max !== null) {
-      if (max >= min) {
-        label = `${min.toLocaleString()} - ${max.toLocaleString()} Baht`;
+      if (min === max) {
+        label = `${min} Baht`;
       } else {
-        return; // Invalid range
+        label = `${min} - ${max} Baht`;
       }
-    } else if (min !== null) {
-      
-      label = `${min.toLocaleString()} Baht`;
-    } else if (max !== null) {
-      
-      label = `Up to ${max.toLocaleString()} Baht`;
     }
     
     const customRange = { label, min, max, isCustom: true };
@@ -98,6 +114,12 @@ const openPriceDropdown = () => {
   showPriceDropdown.value = true;
   // Clear validation error when opening dropdown
   priceValidationError.value = '';
+};
+
+const clearValidationError = () => {
+  if (priceValidationError.value) {
+    priceValidationError.value = '';
+  }
 };
 
 function handleClickOutside(event) {
@@ -180,38 +202,45 @@ onUnmounted(() => {
           
           <!-- Validation Error Display -->
           <div v-if="priceValidationError" class="mb-3 p-3 bg-red-50 border border-red-200 rounded-lg">
-            <p class="text-red-600 text-sm font-medium">{{ priceValidationError }}</p>
+            <div class="flex items-start">
+              <svg class="w-5 h-5 text-red-500 mt-0.5 mr-2 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/>
+              </svg>
+              <p class="text-red-600 text-sm font-medium">{{ priceValidationError }}</p>
+            </div>
           </div>
           
           <div class="space-y-3">
             <div class="flex items-center gap-3">
               <div class="flex-1">
                 <input
-                  v-model="customMinPrice"
+                  v-model.number="customMinPrice"
                   type="number"
                   placeholder="Min"
                   class="itbms-price-item-min w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200"
                   min="0"
-                  @input="validateCustomPriceRange"
+                  @input="() => { clearValidationError(); validateCustomPriceRange(); }"
                 />
               </div>
               <div class="flex-1">
                 <input
-                  v-model="customMaxPrice"
+                  v-model.number="customMaxPrice"
                   type="number"
                   placeholder="Max"
                   class="itbms-price-item-max w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200"
                   min="0"
-                  @input="validateCustomPriceRange"
+                  @input="() => { clearValidationError(); validateCustomPriceRange(); }"
                 />
               </div>
             </div>
             <button 
               @click.stop="addCustomPriceRange"
-              class="w-full bg-gradient-to-r from-blue-500 to-blue-600 text-white py-2 px-4 rounded-lg text-sm font-medium hover:from-blue-600 hover:to-blue-700 transition-all duration-200 shadow-sm hover:shadow-md"
-              :class="{ 'opacity-50 cursor-not-allowed hover:from-blue-500 hover:to-blue-600': isApplyDisabled }"
+              class="w-full py-2 px-4 rounded-lg text-sm font-medium transition-all duration-200 shadow-sm"
+              :class="isApplyDisabled 
+                ? 'bg-gray-300 text-gray-500 cursor-not-allowed' 
+                : 'bg-gradient-to-r from-blue-500 to-blue-600 text-white hover:from-blue-600 hover:to-blue-700 hover:shadow-md'"
               :disabled="isApplyDisabled"
-              aria-disabled="isApplyDisabled"
+              :title="isApplyDisabled ? 'Please fix the validation errors before applying' : 'Apply custom price range'"
             >
               Apply
             </button>

@@ -300,7 +300,7 @@ export default class SaleItemsAPI {
         }
     }
    
-    async getSaleItemsPaginated({ page = 0, size = 10, filterBrands = [], filterPriceRanges = [], filterStorageSizes = [], sortField = '', sortDirection = 'asc', searchKeyword = '' } = {}) {
+    async getSaleItemsPaginated({ page = 0, size = 10, filterBrands = [], filterPriceRanges = [], filterStorages = [], sortField = '', sortDirection = 'asc', searchKeyWord = '' } = {}) {
         try {
             const params = new URLSearchParams();
             params.append('page', page);
@@ -311,16 +311,16 @@ export default class SaleItemsAPI {
             // Expect only ONE range (per PBI). If more sent, use the first.
             if (filterPriceRanges.length > 0) {
                 const r = filterPriceRanges[0];
-                if (r && r.min !== undefined) params.append('filterMinPrice', r.min);
-                if (r && r.max !== undefined && r.max !== null) params.append('filterMaxPrice', r.max);
+                if (r && r.min !== undefined && r.min !== null) params.append('filterPriceLower', r.min.toString());
+                if (r && r.max !== undefined && r.max !== null) params.append('filterPriceUpper', r.max.toString());
             }
-            if (filterStorageSizes.length > 0) {
-                filterStorageSizes.forEach(size => params.append('filterStorageSizes', size));
+            if (filterStorages.length > 0) {
+                filterStorages.forEach(size => params.append('filterStorages', size));
             }
             if (sortField) params.append('sortField', sortField);
             if (sortDirection) params.append('sortDirection', sortDirection);
-            if (searchKeyword && searchKeyword.trim()) {
-                params.append('searchKeyword', searchKeyword.trim());
+            if (searchKeyWord && searchKeyWord.trim()) {
+                params.append('searchKeyWord', searchKeyWord.trim());
             }
             const response = await fetch(`${this.baseUrl}/v2/sale-items?${params.toString()}`);
             if (!response.ok) {
