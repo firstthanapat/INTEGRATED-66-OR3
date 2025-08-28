@@ -39,12 +39,16 @@ public class JwtUtil {
 
     public Claims validateToken(String token) {
         try {
-            return Jwts.parser()
+            System.out.println("Validating token: " + token);
+            Claims claims = Jwts.parser()
                     .verifyWith(getSigningKey())
                     .build()
                     .parseSignedClaims(token)
                     .getPayload();
+            System.out.println("Token validated successfully");
+            return claims;
         } catch (JwtException | IllegalArgumentException e) {
+            System.out.println("Token validation failed: " + e.getMessage());
             throw new RuntimeException("Invalid JWT token: " + e.getMessage());
         }
     }

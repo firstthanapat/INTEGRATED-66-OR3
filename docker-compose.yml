@@ -35,8 +35,7 @@ services:
       - DB_USER=test
       - DB_PASS=1111
       - JWT_SECRET=your-super-secret-jwt-key-here-make-it-long-and-secure
-      # - APP_VERIFICATION_BASE_URL=http://intproj24.sit.kmutt.ac.th/or3
-      - APP_VERIFICATION_BASE_URL=http://localhost/or3
+      - JWT_EXPIRATION=86400000
 
   frontend:
     build: ./frontend

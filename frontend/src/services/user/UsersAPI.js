@@ -188,7 +188,7 @@ export default class UsersAPI {
    */
   async verifyEmail(jwtToken) {
     try {
-      const response = await fetch(`${this.baseUrl}/or3/itb-mshop/v2/users/verify-email?jwtToken=${encodeURIComponent(jwtToken)}`, {
+      const response = await fetch(`${this.baseUrl}/or3/itb-mshop/v2/users/verify-email?token=${encodeURIComponent(jwtToken)}`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

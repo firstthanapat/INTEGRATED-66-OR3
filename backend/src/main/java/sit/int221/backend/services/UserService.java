@@ -103,13 +103,18 @@ public class UserService {
     
     public UserResponseDto verifyEmail(String jwtToken) {
         try {
+            System.out.println("Verifying email with token: " + jwtToken);
+            
             // Validate token
             if (jwtUtil.isTokenExpired(jwtToken)) {
+                System.out.println("Token is expired");
                 throw new InvalidVerificationTokenException("Verification token has expired");
             }
             
             Integer userId = jwtUtil.getUserIdFromToken(jwtToken);
             String email = jwtUtil.getEmailFromToken(jwtToken);
+            
+            System.out.println("Extracted userId: " + userId + ", email: " + email);
             
             // Find user
             User user = userRepository.findById(userId)
@@ -117,17 +122,20 @@ public class UserService {
             
             // Check if email matches
             if (!user.getEmail().equals(email)) {
+                System.out.println("Email mismatch: expected " + user.getEmail() + ", got " + email);
                 throw new InvalidVerificationTokenException("Email mismatch in verification token");
             }
             
             // Check if already verified
             if (user.getIsActive()) {
+                System.out.println("Email already verified for user: " + user.getId());
                 throw new EmailAlreadyVerifiedException("Email already verified");
             }
             
             // Activate user
             user.setIsActive(true);
             User updatedUser = userRepository.save(user);
+            System.out.println("User activated successfully: " + updatedUser.getId());
             
             return convertToUserResponseDto(updatedUser);
             

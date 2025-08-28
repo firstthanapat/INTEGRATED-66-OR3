@@ -26,8 +26,8 @@ public class UserController {
     }
     
     @PostMapping(value = "/v2/users/verify-email", produces = "application/json")
-    public ResponseEntity<UserResponseDto> verifyEmail(@RequestParam String jwtToken) {
-        UserResponseDto response = userService.verifyEmail(jwtToken);
+    public ResponseEntity<UserResponseDto> verifyEmail(@RequestParam String token) {
+        UserResponseDto response = userService.verifyEmail(token);
         return ResponseEntity.ok(response);
     }
 }
