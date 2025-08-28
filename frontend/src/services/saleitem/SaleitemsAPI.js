@@ -415,4 +415,5 @@ export default class SaleItemsAPI {
             throw error;
         }
     }
+
 }

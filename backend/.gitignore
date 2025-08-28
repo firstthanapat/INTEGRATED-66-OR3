@@ -34,3 +34,5 @@ build/
 
 ### Google Cloud Storage Credentials ###
 src/main/resources/gcp-credentials.json
+
+.env

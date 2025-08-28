@@ -8,6 +8,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import sit.int221.backend.dtos.UserRegistrationRequest;
 import sit.int221.backend.dtos.UserRegistrationResponse;
+import sit.int221.backend.dtos.UserResponseDto;
 import sit.int221.backend.services.UserService;
 
 @RestController
@@ -22,6 +23,12 @@ public class UserController {
     public ResponseEntity<UserRegistrationResponse> registerUser(@Valid @ModelAttribute UserRegistrationRequest request) {
         UserRegistrationResponse response = userService.registerUser(request);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
+    }
+    
+    @PostMapping(value = "/v2/users/verify-email", produces = "application/json")
+    public ResponseEntity<UserResponseDto> verifyEmail(@RequestParam String jwtToken) {
+        UserResponseDto response = userService.verifyEmail(jwtToken);
+        return ResponseEntity.ok(response);
     }
 }
 

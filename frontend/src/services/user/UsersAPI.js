@@ -180,4 +180,33 @@ export default class UsersAPI {
       throw error;
     }
   }
+
+  /**
+   * Verify email with JWT token
+   * @param {string} jwtToken - JWT verification token
+   * @returns {Promise<Object>} Verification response
+   */
+  async verifyEmail(jwtToken) {
+    try {
+      const response = await fetch(`${this.baseUrl}/or3/itb-mshop/v2/users/verify-email?jwtToken=${encodeURIComponent(jwtToken)}`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        }
+      });
+      
+      if (!response.ok) {
+        const errorData = await response.json();
+        const error = new Error(errorData.message || 'Email verification failed');
+        error.response = response;
+        throw error;
+      }
+      
+      const data = await response.json();
+      return data;
+    } catch (error) {
+      console.error('Error verifying email:', error);
+      throw error;
+    }
+  }
 }

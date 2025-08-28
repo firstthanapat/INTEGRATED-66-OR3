@@ -5,12 +5,16 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import sit.int221.backend.dtos.UserRegistrationRequest;
 import sit.int221.backend.dtos.UserRegistrationResponse;
+import sit.int221.backend.dtos.UserResponseDto;
 import sit.int221.backend.entities.AccountType;
 import sit.int221.backend.entities.User;
 import sit.int221.backend.exceptions.DuplicateEmailException;
 import sit.int221.backend.exceptions.DuplicateNicknameException;
 import sit.int221.backend.exceptions.InvalidSellerRegistrationException;
+import sit.int221.backend.exceptions.InvalidVerificationTokenException;
+import sit.int221.backend.exceptions.EmailAlreadyVerifiedException;
 import sit.int221.backend.repositories.UserRepository;
+import sit.int221.backend.utils.JwtUtil;
 
 @Service
 public class UserService {
@@ -23,6 +27,12 @@ public class UserService {
     
     @Autowired
     private GoogleCloudStorageService googleCloudStorageService;
+    
+    @Autowired
+    private JwtUtil jwtUtil;
+    
+    @Autowired
+    private EmailService emailService;
     
     public UserRegistrationResponse registerUser(UserRegistrationRequest request) {
         // Validate seller registration if user type is SELLER
@@ -83,12 +93,65 @@ public class UserService {
             }
         }
         
+        // Generate verification token and send email
+        String verificationToken = jwtUtil.generateEmailVerificationToken(savedUser.getId(), savedUser.getEmail());
+        emailService.sendVerificationEmail(savedUser.getEmail(), verificationToken, savedUser.getFullName());
+        
         // Convert to response DTO
         return convertToResponse(savedUser);
     }
     
+    public UserResponseDto verifyEmail(String jwtToken) {
+        try {
+            // Validate token
+            if (jwtUtil.isTokenExpired(jwtToken)) {
+                throw new InvalidVerificationTokenException("Verification token has expired");
+            }
+            
+            Integer userId = jwtUtil.getUserIdFromToken(jwtToken);
+            String email = jwtUtil.getEmailFromToken(jwtToken);
+            
+            // Find user
+            User user = userRepository.findById(userId)
+                    .orElseThrow(() -> new InvalidVerificationTokenException("User not found"));
+            
+            // Check if email matches
+            if (!user.getEmail().equals(email)) {
+                throw new InvalidVerificationTokenException("Email mismatch in verification token");
+            }
+            
+            // Check if already verified
+            if (user.getIsActive()) {
+                throw new EmailAlreadyVerifiedException("Email already verified");
+            }
+            
+            // Activate user
+            user.setIsActive(true);
+            User updatedUser = userRepository.save(user);
+            
+            return convertToUserResponseDto(updatedUser);
+            
+        } catch (InvalidVerificationTokenException | EmailAlreadyVerifiedException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new InvalidVerificationTokenException("Invalid verification token");
+        }
+    }
+    
     private UserRegistrationResponse convertToResponse(User user) {
         UserRegistrationResponse response = new UserRegistrationResponse();
+        response.setId(user.getId());
+        response.setNickName(user.getNickName());
+        response.setEmail(user.getEmail());
+        response.setFullName(user.getFullName());
+        response.setPhoneNumber(user.getPhoneNumber());
+        response.setIsActive(user.getIsActive());
+        response.setUserType(user.getUserType().name());
+        return response;
+    }
+    
+    private UserResponseDto convertToUserResponseDto(User user) {
+        UserResponseDto response = new UserResponseDto();
         response.setId(user.getId());
         response.setNickName(user.getNickName());
         response.setEmail(user.getEmail());
