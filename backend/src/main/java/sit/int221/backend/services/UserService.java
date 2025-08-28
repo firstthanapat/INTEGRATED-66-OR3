@@ -146,35 +146,7 @@ public class UserService {
         }
     }
     
-    public UserResponseDto resendVerificationEmail(String email) {
-        try {
-            User user = userRepository.findByEmail(email)
-                    .orElseThrow(() -> new InvalidVerificationTokenException("User not found"));
-            
-            // Check if already verified
-            if (user.getIsActive()) {
-                throw new EmailAlreadyVerifiedException("Email already verified");
-            }
-            
-            // Generate new verification token
-            String verificationToken = jwtUtil.generateEmailVerificationToken(user.getId(), user.getEmail());
-            Instant tokenExpiry = Instant.now().plusSeconds(86400); // 24 hours
-            
-            user.setVerificationToken(verificationToken);
-            user.setTokenExpiry(tokenExpiry);
-            userRepository.save(user);
-            
-            // Send new verification email
-            emailService.sendVerificationEmail(user.getEmail(), verificationToken, user.getFullName());
-            
-            return convertToUserResponseDto(user);
-            
-        } catch (InvalidVerificationTokenException | EmailAlreadyVerifiedException e) {
-            throw e;
-        } catch (Exception e) {
-            throw new InvalidVerificationTokenException("Failed to resend verification email");
-        }
-    }
+
     
     private UserRegistrationResponse convertToResponse(User user) {
         UserRegistrationResponse response = new UserRegistrationResponse();

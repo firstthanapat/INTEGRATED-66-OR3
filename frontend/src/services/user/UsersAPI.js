@@ -210,32 +210,5 @@ export default class UsersAPI {
     }
   }
 
-  /**
-   * Resend verification email
-   * @param {string} email - User email
-   * @returns {Promise<Object>} Resend verification response
-   */
-  async resendVerificationEmail(email) {
-    try {
-      const response = await fetch(`${this.baseUrl}/or3/itb-mshop/v2/users/resend-verification?email=${encodeURIComponent(email)}`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        }
-      });
-      
-      if (!response.ok) {
-        const errorData = await response.json();
-        const error = new Error(errorData.message || 'Failed to resend verification email');
-        error.response = response;
-        throw error;
-      }
-      
-      const data = await response.json();
-      return data;
-    } catch (error) {
-      console.error('Error resending verification email:', error);
-      throw error;
-    }
-  }
+
 }

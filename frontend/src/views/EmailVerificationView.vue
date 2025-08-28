@@ -13,9 +13,6 @@ export default {
     const error = ref(false)
     const errorMessage = ref('')
     const countdown = ref(5)
-    const resending = ref(false)
-    const email = ref('')
-
     const verifyEmail = async () => {
       try {
         const token = route.query.token
@@ -51,24 +48,6 @@ export default {
       }
     }
 
-    const resendVerificationEmail = async () => {
-      if (!email.value) {
-        errorMessage.value = 'Please enter your email address'
-        return
-      }
-
-      resending.value = true
-      try {
-        await fetcher.users.resendVerificationEmail(email.value)
-        errorMessage.value = 'Verification email has been sent! Please check your inbox.'
-        error.value = false
-      } catch (err) {
-        errorMessage.value = err.message || 'Failed to resend verification email. Please try again.'
-      } finally {
-        resending.value = false
-      }
-    }
-
     const startCountdown = () => {
       const timer = setInterval(() => {
         countdown.value--
@@ -101,9 +80,6 @@ export default {
       error,
       errorMessage,
       countdown,
-      resending,
-      email,
-      resendVerificationEmail,
       goToSignIn,
       goToHome,
       goToRegister
@@ -220,36 +196,7 @@ export default {
           <p class="text-gray-500">Please request a new verification email or contact support.</p>
         </div>
 
-        <!-- Resend Verification Email Form -->
-        <div class="w-full max-w-md mx-auto space-y-4">
-          <div class="text-center">
-            <p class="text-gray-600 mb-4">Enter your email to receive a new verification link:</p>
-          </div>
-          
-          <div class="space-y-3">
-            <input
-              v-model="email"
-              type="email"
-              placeholder="Enter your email address"
-              class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-              :disabled="resending"
-            />
-            
-            <button 
-              @click="resendVerificationEmail"
-              :disabled="resending || !email"
-              class="w-full bg-gradient-to-r from-green-500 to-emerald-600 text-white px-6 py-3 rounded-xl font-semibold hover:shadow-lg transform hover:-translate-y-0.5 transition-all duration-200 flex items-center justify-center gap-3 group disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              <svg v-if="resending" class="w-5 h-5 animate-spin" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
-              </svg>
-              <svg v-else class="w-5 h-5 group-hover:rotate-12 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 4.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path>
-              </svg>
-              {{ resending ? 'Sending...' : 'Resend Verification Email' }}
-            </button>
-          </div>
-        </div>
+
 
         <div class="flex flex-col sm:flex-row gap-4 w-full">
           <button 
