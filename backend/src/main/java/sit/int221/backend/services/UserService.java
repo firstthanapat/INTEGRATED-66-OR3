@@ -15,6 +15,7 @@ import sit.int221.backend.exceptions.InvalidVerificationTokenException;
 import sit.int221.backend.exceptions.EmailAlreadyVerifiedException;
 import sit.int221.backend.repositories.UserRepository;
 import sit.int221.backend.utils.JwtUtil;
+import io.jsonwebtoken.Claims;
 
 import java.time.Instant;
 
@@ -114,13 +115,31 @@ public class UserService {
         try {
             System.out.println("Verifying email with token: " + jwtToken);
             
+            // Validate JWT token first
+            Claims claims = jwtUtil.validateToken(jwtToken);
+            String email = claims.get("email", String.class);
+            Integer userId = claims.get("userId", Integer.class);
+            
+            System.out.println("JWT token validated. Email: " + email + ", UserId: " + userId);
+            
             // Find user by verification token
             User user = userRepository.findByVerificationToken(jwtToken)
                     .orElseThrow(() -> new InvalidVerificationTokenException("Invalid verification token"));
             
-            // Check if token is expired
+            // Verify that the user ID and email match the JWT claims
+            if (!user.getId().equals(userId) || !user.getEmail().equals(email)) {
+                System.out.println("User ID or email mismatch");
+                throw new InvalidVerificationTokenException("Invalid verification token");
+            }
+            
+            // Check if token is expired (both JWT and database expiry)
+            if (jwtUtil.isTokenExpired(jwtToken)) {
+                System.out.println("JWT token is expired");
+                throw new InvalidVerificationTokenException("Verification token has expired");
+            }
+            
             if (user.getTokenExpiry() != null && user.getTokenExpiry().isBefore(Instant.now())) {
-                System.out.println("Token is expired");
+                System.out.println("Database token is expired");
                 throw new InvalidVerificationTokenException("Verification token has expired");
             }
             
@@ -142,6 +161,7 @@ public class UserService {
         } catch (InvalidVerificationTokenException | EmailAlreadyVerifiedException e) {
             throw e;
         } catch (Exception e) {
+            System.out.println("Verification error: " + e.getMessage());
             throw new InvalidVerificationTokenException("Invalid verification token");
         }
     }
