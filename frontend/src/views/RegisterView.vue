@@ -492,21 +492,30 @@ const handleSubmit = async () => {
   isSubmitting.value = true
 
   try {
-    // Trim all string fields before submission
-    const trimmedForm = {
-      ...form.value,
-      nickName: form.value.nickName?.trim(),
-      email: form.value.email?.trim(),
-      password: form.value.password?.trim(),
-      fullName: form.value.fullName?.trim(),
-      phoneNumber: form.value.phoneNumber?.trim(),
-      bankAccount: form.value.bankAccount?.trim(),
-      bankName: form.value.bankName?.trim(),
-      idCardNumber: form.value.idCardNumber?.trim(),
-      userType: form.value.userType?.trim()
+    // Create FormData for API call
+    const formData = new FormData()
+    formData.append('userType', form.value.userType?.trim())
+    formData.append('nickName', form.value.nickName?.trim())
+    formData.append('email', form.value.email?.trim())
+    formData.append('password', form.value.password?.trim())
+    formData.append('fullName', form.value.fullName?.trim())
+    
+    // Add seller-specific fields if user type is SELLER
+    if (form.value.userType === 'SELLER') {
+      formData.append('phoneNumber', form.value.phoneNumber?.trim())
+      formData.append('bankAccount', form.value.bankAccount?.trim())
+      formData.append('bankName', form.value.bankName?.trim())
+      formData.append('idCardNumber', form.value.idCardNumber?.trim())
+      
+      if (form.value.idCardImageFront) {
+        formData.append('idCardImageFront', form.value.idCardImageFront)
+      }
+      if (form.value.idCardImageBack) {
+        formData.append('idCardImageBack', form.value.idCardImageBack)
+      }
     }
 
-    await fetcher.user.register(trimmedForm)
+    await fetcher.users.registerUser(formData)
     // Redirect to sale items with success message
     router.push({ 
       path: '/sale-items', 
