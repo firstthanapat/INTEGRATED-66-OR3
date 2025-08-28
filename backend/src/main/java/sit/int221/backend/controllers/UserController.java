@@ -30,5 +30,11 @@ public class UserController {
         UserResponseDto response = userService.verifyEmail(token);
         return ResponseEntity.ok(response);
     }
+    
+    @PostMapping(value = "/v2/users/resend-verification", produces = "application/json")
+    public ResponseEntity<UserResponseDto> resendVerificationEmail(@RequestParam String email) {
+        UserResponseDto response = userService.resendVerificationEmail(email);
+        return ResponseEntity.ok(response);
+    }
 }
 

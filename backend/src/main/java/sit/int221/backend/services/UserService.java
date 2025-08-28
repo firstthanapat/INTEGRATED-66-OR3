@@ -16,6 +16,8 @@ import sit.int221.backend.exceptions.EmailAlreadyVerifiedException;
 import sit.int221.backend.repositories.UserRepository;
 import sit.int221.backend.utils.JwtUtil;
 
+import java.time.Instant;
+
 @Service
 public class UserService {
     
@@ -93,37 +95,33 @@ public class UserService {
             }
         }
         
-        // Generate verification token and send email
+        // Generate verification token and save to database
         String verificationToken = jwtUtil.generateEmailVerificationToken(savedUser.getId(), savedUser.getEmail());
+        Instant tokenExpiry = Instant.now().plusSeconds(86400); // 24 hours
+        
+        user.setVerificationToken(verificationToken);
+        user.setTokenExpiry(tokenExpiry);
+        userRepository.save(user);
+        
+        // Send verification email
         emailService.sendVerificationEmail(savedUser.getEmail(), verificationToken, savedUser.getFullName());
         
         // Convert to response DTO
-        return convertToResponse(savedUser);
+        return convertToResponse(user);
     }
     
     public UserResponseDto verifyEmail(String jwtToken) {
         try {
             System.out.println("Verifying email with token: " + jwtToken);
             
-            // Validate token
-            if (jwtUtil.isTokenExpired(jwtToken)) {
+            // Find user by verification token
+            User user = userRepository.findByVerificationToken(jwtToken)
+                    .orElseThrow(() -> new InvalidVerificationTokenException("Invalid verification token"));
+            
+            // Check if token is expired
+            if (user.getTokenExpiry() != null && user.getTokenExpiry().isBefore(Instant.now())) {
                 System.out.println("Token is expired");
                 throw new InvalidVerificationTokenException("Verification token has expired");
-            }
-            
-            Integer userId = jwtUtil.getUserIdFromToken(jwtToken);
-            String email = jwtUtil.getEmailFromToken(jwtToken);
-            
-            System.out.println("Extracted userId: " + userId + ", email: " + email);
-            
-            // Find user
-            User user = userRepository.findById(userId)
-                    .orElseThrow(() -> new InvalidVerificationTokenException("User not found"));
-            
-            // Check if email matches
-            if (!user.getEmail().equals(email)) {
-                System.out.println("Email mismatch: expected " + user.getEmail() + ", got " + email);
-                throw new InvalidVerificationTokenException("Email mismatch in verification token");
             }
             
             // Check if already verified
@@ -132,8 +130,10 @@ public class UserService {
                 throw new EmailAlreadyVerifiedException("Email already verified");
             }
             
-            // Activate user
+            // Activate user and clear verification token
             user.setIsActive(true);
+            user.setVerificationToken(null);
+            user.setTokenExpiry(null);
             User updatedUser = userRepository.save(user);
             System.out.println("User activated successfully: " + updatedUser.getId());
             
@@ -143,6 +143,36 @@ public class UserService {
             throw e;
         } catch (Exception e) {
             throw new InvalidVerificationTokenException("Invalid verification token");
+        }
+    }
+    
+    public UserResponseDto resendVerificationEmail(String email) {
+        try {
+            User user = userRepository.findByEmail(email)
+                    .orElseThrow(() -> new InvalidVerificationTokenException("User not found"));
+            
+            // Check if already verified
+            if (user.getIsActive()) {
+                throw new EmailAlreadyVerifiedException("Email already verified");
+            }
+            
+            // Generate new verification token
+            String verificationToken = jwtUtil.generateEmailVerificationToken(user.getId(), user.getEmail());
+            Instant tokenExpiry = Instant.now().plusSeconds(86400); // 24 hours
+            
+            user.setVerificationToken(verificationToken);
+            user.setTokenExpiry(tokenExpiry);
+            userRepository.save(user);
+            
+            // Send new verification email
+            emailService.sendVerificationEmail(user.getEmail(), verificationToken, user.getFullName());
+            
+            return convertToUserResponseDto(user);
+            
+        } catch (InvalidVerificationTokenException | EmailAlreadyVerifiedException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new InvalidVerificationTokenException("Failed to resend verification email");
         }
     }
     

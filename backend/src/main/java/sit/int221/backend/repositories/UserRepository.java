@@ -17,6 +17,12 @@ public interface UserRepository extends JpaRepository<User, Integer> {
     @Query("SELECT u FROM User u WHERE u.nickName = :nickName")
     Optional<User> findByNickname(@Param("nickName") String nickName);
     
+    @Query("SELECT u FROM User u WHERE u.verificationToken = :verificationToken")
+    Optional<User> findByVerificationToken(@Param("verificationToken") String verificationToken);
+    
+    @Query("SELECT u FROM User u WHERE u.resetToken = :resetToken")
+    Optional<User> findByResetToken(@Param("resetToken") String resetToken);
+    
     @Query("SELECT CASE WHEN COUNT(u) > 0 THEN true ELSE false END FROM User u WHERE u.email = :email")
     boolean existsByEmail(@Param("email") String email);
     
