@@ -166,6 +166,30 @@ public class UserService {
         }
     }
     
+    public boolean loginUser(String email, String password) {
+        try {
+            // Find user by email
+            User user = userRepository.findByEmail(email)
+                    .orElse(null);
+            
+            // If user not found, return false
+            if (user == null) {
+                return false;
+            }
+            
+            // Check if user is active (email verified)
+            if (!user.getIsActive()) {
+                return false;
+            }
+            
+            // Verify password
+            return passwordEncoder.matches(password, user.getPassword());
+            
+        } catch (Exception e) {
+            System.out.println("Login error: " + e.getMessage());
+            return false;
+        }
+    }
 
     
     private UserRegistrationResponse convertToResponse(User user) {

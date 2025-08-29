@@ -86,6 +86,16 @@
           </router-link>
         </div>
 
+        <!-- Error Message -->
+        <div v-if="loginError" class="bg-red-50 border border-red-200 rounded-lg p-3">
+          <div class="flex items-center gap-2">
+            <svg class="w-5 h-5 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+            </svg>
+            <span class="text-red-700 text-sm font-medium">{{ loginError }}</span>
+          </div>
+        </div>
+
         <!-- Sign In Button -->
         <button
           type="submit"
@@ -139,6 +149,7 @@
 <script>
 import { ref, reactive } from 'vue'
 import { useRouter } from 'vue-router'
+import fetcher from '@/libs/fetcher'
 
 export default {
   name: 'SignInView',
@@ -146,6 +157,7 @@ export default {
     const router = useRouter()
     const isSubmitting = ref(false)
     const showPassword = ref(false)
+    const loginError = ref('')
     
     const form = reactive({
       email: '',
@@ -186,18 +198,24 @@ export default {
       if (!validateForm()) return
 
       isSubmitting.value = true
+      loginError.value = ''
       
       try {
-        // TODO: Implement actual sign in logic
         console.log('Sign in attempt:', form)
         
-        // Simulate API call
-        await new Promise(resolve => setTimeout(resolve, 2000))
+        // Call login API
+        const isSuccess = await fetcher.users.loginUser(form.email, form.password)
         
-        // For now, just redirect to home
-        router.push('/')
+        if (isSuccess) {
+          // Login successful - redirect to home
+          router.push('/')
+        } else {
+          // Login failed - show error message
+          loginError.value = 'Email or Password is incorrect.'
+        }
       } catch (error) {
         console.error('Sign in error:', error)
+        loginError.value = 'Email or Password is incorrect.'
       } finally {
         isSubmitting.value = false
       }
@@ -208,6 +226,7 @@ export default {
       errors,
       isSubmitting,
       showPassword,
+      loginError,
       handleSignIn
     }
   }
