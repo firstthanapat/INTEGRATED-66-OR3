@@ -39,6 +39,36 @@ export default class UsersAPI {
   }
 
   /**
+   * Login user with email and password
+   * @param {string} email - User email
+   * @param {string} password - User password
+   * @returns {Promise<boolean>} Login success status
+   */
+  async loginUser(email, password) {
+    try {
+      console.log('UsersAPI.loginUser called');
+      console.log('URL:', `${this.baseUrl}/login`);
+      console.log('Email:', email);
+      
+      const response = await fetch(`${this.baseUrl}/login`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ email, password }),
+      });
+      
+      console.log('Response status:', response.status);
+      console.log('Response ok:', response.ok);
+      
+      return response.ok; // Returns true for 200, false for 401
+    } catch (error) {
+      console.error('User login error:', error);
+      return false;
+    }
+  }
+
+  /**
    * Verify user email with verification token
    * @param {string} token - Verification token from email
    * @returns {Promise<Object>} Verification response
