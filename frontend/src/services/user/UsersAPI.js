@@ -61,9 +61,20 @@ export default class UsersAPI {
       console.log('Response status:', response.status);
       console.log('Response ok:', response.ok);
       
+      if (response.status === 400) {
+        // Validation error - throw with status for proper error handling
+        const errorData = await response.json().catch(() => null);
+        const error = new Error(errorData?.message || 'Validation failed');
+        error.status = 400;
+        throw error;
+      }
+      
       return response.ok; // Returns true for 200, false for 401
     } catch (error) {
       console.error('User login error:', error);
+      if (error.status === 400) {
+        throw error; // Re-throw validation errors
+      }
       return false;
     }
   }
