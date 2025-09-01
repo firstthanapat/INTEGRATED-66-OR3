@@ -27,7 +27,7 @@ public class EmailService {
             helper.setTo(toEmail);
             helper.setSubject("Email Verification - ITB M-Shop");
 
-            String verificationLink = "http://localhost/or3/verify-email?token=" + verificationToken;
+            String verificationLink = "http://intproj24.sit.kmutt.ac.th/or3/verify-email?token=" + verificationToken;
             String htmlContent = generateVerificationEmailHTML(fullName, verificationLink);
 
             helper.setText(htmlContent, true);
@@ -45,7 +45,7 @@ public class EmailService {
         message.setTo(toEmail);
         message.setSubject("Email Verification - ITB M-Shop");
 
-        String verificationLink = "http://localhost/or3/verify-email?token=" + verificationToken;
+        String verificationLink = "http://intproj24.sit.kmutt.ac.th/or3/verify-email?token=" + verificationToken;
         String emailContent = String.format(
                 "Dear %s,\n\n" +
                 "Thank you for registering with ITB M-Shop!\n\n" +
