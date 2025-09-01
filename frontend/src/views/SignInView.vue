@@ -30,7 +30,8 @@
               id="email"
               v-model="form.email"
               placeholder="Enter your email"
-              required
+              
+              maxlength="50"
               :class="[
                 'w-full pl-12 pr-4 py-3 border-2 rounded-xl text-gray-900 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all duration-200',
                 errors.email ? 'border-red-500 focus:ring-red-500' : 'border-gray-200'
@@ -53,7 +54,8 @@
               id="password"
               v-model="form.password"
               placeholder="Enter your password"
-              required
+              
+              maxlength="14"
               :class="[
                 'w-full pl-12 pr-12 py-3 border-2 rounded-xl text-gray-900 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all duration-200',
                 errors.password ? 'border-red-500 focus:ring-red-500' : 'border-gray-200'
@@ -89,7 +91,7 @@
         <!-- Sign In Button -->
         <button
           type="submit"
-          :disabled="isSubmitting"
+          :disabled="isSubmitting || !isFormValid"
           class="w-full bg-gradient-to-r from-indigo-500 to-purple-600 text-white py-3 px-6 rounded-xl font-semibold hover:shadow-lg transform hover:-translate-y-0.5 transition-all duration-200 disabled:opacity-70 disabled:cursor-not-allowed disabled:transform-none flex items-center justify-center gap-2"
         >
           <svg v-if="isSubmitting" class="w-5 h-5 animate-spin" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -113,7 +115,7 @@
 </template>
 
 <script>
-import { ref, reactive } from 'vue'
+import { ref, reactive, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import fetcher from '@/libs/fetcher'
 
@@ -140,6 +142,7 @@ export default {
       errors.email = ''
       errors.password = ''
 
+      // Email validation - standard email format
       if (!form.email) {
         errors.email = 'Email is required'
         isValid = false
@@ -148,15 +151,23 @@ export default {
         isValid = false
       }
 
+      // Password validation - only check if not empty (no syntax check per PBI)
       if (!form.password) {
-        errors.password = 'Password is required'
+        errors.password = 'Email or Password is incorrect.'
         isValid = false
       }
-      // Remove password length validation for login (security best practice)
-      // Password length validation should only be shown during registration
 
       return isValid
     }
+
+    // Form validation for button enablement
+    const isFormValid = computed(() => {
+      // Button enabled if email follows standard format OR password is not empty
+      const emailValid = form.email && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)
+      const passwordNotEmpty = form.password && form.password.length > 0
+      
+      return emailValid || passwordNotEmpty
+    })
 
     // Handle blur event - trim email field only
     const handleBlur = (field, event) => {
@@ -208,6 +219,7 @@ export default {
       isSubmitting,
       showPassword,
       loginError,
+      isFormValid,
       handleBlur,
       handleSignIn
     }

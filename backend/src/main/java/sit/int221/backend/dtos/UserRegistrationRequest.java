@@ -62,8 +62,8 @@ public class UserRegistrationRequest {
     }
 
     public void setPassword(String password) {
-        // Do not trim password - preserve user's exact input for security
-        this.password = password;
+        // Trim password as per PBI requirement
+        this.password = password != null ? password.trim() : null;
     }
 
     public void setUserType(String userType) {
