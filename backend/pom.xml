@@ -97,6 +97,13 @@
 			<artifactId>spring-boot-starter-security</artifactId>
 		</dependency>
 		
+		<!-- Argon2 for password hashing -->
+		<dependency>
+			<groupId>org.bouncycastle</groupId>
+			<artifactId>bcprov-jdk18on</artifactId>
+			<version>1.77</version>
+		</dependency>
+		
 		<!-- JWT for email verification tokens -->
 		<dependency>
 			<groupId>io.jsonwebtoken</groupId>

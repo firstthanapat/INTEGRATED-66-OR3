@@ -182,13 +182,30 @@ public class UserService {
                 return false;
             }
             
-            // Verify password
-            return passwordEncoder.matches(password, user.getPassword());
+            // Try to verify password with current encoder (Argon2)
+            boolean matches = passwordEncoder.matches(password, user.getPassword());
+            
+            // If password matches and it's not already in Argon2 format, update it
+            if (matches && !isArgon2Password(user.getPassword())) {
+                // Update password to Argon2 format
+                user.setPassword(passwordEncoder.encode(password));
+                userRepository.save(user);
+                System.out.println("User " + user.getEmail() + " password migrated to Argon2");
+            }
+            
+            return matches;
             
         } catch (Exception e) {
             System.out.println("Login error: " + e.getMessage());
             return false;
         }
+    }
+    
+    /**
+     * Check if a password hash is in argon2 format
+     */
+    private boolean isArgon2Password(String password) {
+        return password != null && password.startsWith("$argon2id$");
     }
 
     
