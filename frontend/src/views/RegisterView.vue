@@ -6,6 +6,12 @@
       @close="clearMessage"
     />
 
+    <!-- Error Message -->
+    <ErrorDisplay 
+      :error="generalError" 
+      :centered="true"
+    />
+
     <div class="max-w-2xl mx-auto px-4">
       <!-- Header -->
       <div class="text-center mb-8">
@@ -293,6 +299,7 @@
 import { ref, computed, watch, onMounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import SuccessMessage from '@/components/common/SuccessMessage.vue'
+import ErrorDisplay from '@/components/common/ErrorDisplay.vue'
 import fetcher from '@/libs/fetcher'
 import {
   validateNickname,
@@ -311,9 +318,11 @@ const route = useRoute()
 
 // Success message management
 const successMessage = ref('')
+const generalError = ref('')
 
 const clearMessage = () => {
   successMessage.value = ''
+  generalError.value = ''
 }
 
 const setMessageFromQuery = () => {
@@ -361,6 +370,11 @@ const isSubmitting = ref(false)
 
 // Validation function
 const validateField = (field, value) => {
+  // Clear general error when user starts typing
+  if (generalError.value) {
+    generalError.value = ''
+  }
+  
   switch (field) {
     case 'nickName':
       errors.value.nickName = validateNickname(value)
@@ -523,6 +537,42 @@ const handleSubmit = async () => {
     })
   } catch (error) {
     console.error('Registration error:', error)
+    
+    // Clear any previous general error and field errors
+    generalError.value = ''
+    errors.value.email = ''
+    errors.value.nickName = ''
+    
+    // Handle specific error cases - check for both email and nickname errors
+    let hasSpecificError = false
+    
+    // Check for the new combined error message
+    if (error.message && error.message.includes('Duplicate data found:')) {
+      if (error.message.includes('Email already exists:')) {
+        errors.value.email = 'This email is already registered. Please use a different email address.'
+        hasSpecificError = true
+      }
+      if (error.message.includes('Nickname already exists:')) {
+        errors.value.nickName = 'This nickname is already taken. Please choose a different nickname.'
+        hasSpecificError = true
+      }
+    } else {
+      // Fallback to old individual error messages
+      if (error.message && error.message.includes('Email already exists')) {
+        errors.value.email = 'This email is already registered. Please use a different email address.'
+        hasSpecificError = true
+      }
+      
+      if (error.message && error.message.includes('Nickname already exists')) {
+        errors.value.nickName = 'This nickname is already taken. Please choose a different nickname.'
+        hasSpecificError = true
+      }
+    }
+    
+    // If no specific errors were handled, show general error message
+    if (!hasSpecificError) {
+      generalError.value = 'Registration failed: ' + (error.message || 'An unexpected error occurred. Please try again.')
+    }
   } finally {
     isSubmitting.value = false
   }

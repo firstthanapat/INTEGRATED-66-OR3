@@ -11,6 +11,7 @@ import sit.int221.backend.entities.AccountType;
 import sit.int221.backend.entities.User;
 import sit.int221.backend.exceptions.DuplicateEmailException;
 import sit.int221.backend.exceptions.DuplicateNicknameException;
+import sit.int221.backend.exceptions.DuplicateUserDataException;
 import sit.int221.backend.exceptions.InvalidSellerRegistrationException;
 import sit.int221.backend.exceptions.InvalidVerificationTokenException;
 import sit.int221.backend.exceptions.EmailAlreadyVerifiedException;
@@ -19,6 +20,8 @@ import sit.int221.backend.utils.JwtUtil;
 import io.jsonwebtoken.Claims;
 
 import java.time.Instant;
+import java.util.List;
+import java.util.ArrayList;
 
 @Service
 public class UserService {
@@ -44,14 +47,29 @@ public class UserService {
             throw new InvalidSellerRegistrationException("All seller fields are required for seller registration");
         }
         
-        // Check for duplicate email
+        // Check for duplicate email and nickname
+        List<String> duplicateFields = new ArrayList<>();
+        
         if (userRepository.existsByEmail(request.getEmail())) {
-            throw new DuplicateEmailException("Email already exists: " + request.getEmail());
+            duplicateFields.add("email");
         }
         
-        // Check for duplicate nickname
         if (userRepository.existsByNickname(request.getNickName())) {
-            throw new DuplicateNicknameException("Nickname already exists: " + request.getNickName());
+            duplicateFields.add("nickname");
+        }
+        
+        // If there are duplicate fields, throw exception with all duplicates
+        if (!duplicateFields.isEmpty()) {
+            StringBuilder message = new StringBuilder("Duplicate data found: ");
+            for (int i = 0; i < duplicateFields.size(); i++) {
+                if (i > 0) message.append(", ");
+                if (duplicateFields.get(i).equals("email")) {
+                    message.append("Email already exists: ").append(request.getEmail());
+                } else if (duplicateFields.get(i).equals("nickname")) {
+                    message.append("Nickname already exists: ").append(request.getNickName());
+                }
+            }
+            throw new DuplicateUserDataException(message.toString(), duplicateFields);
         }
         
         // Create new user
