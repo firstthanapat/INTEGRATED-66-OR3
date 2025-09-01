@@ -62,7 +62,8 @@ public class UserRegistrationRequest {
     }
 
     public void setPassword(String password) {
-        this.password = password != null ? password.trim() : null;
+        // Do not trim password - preserve user's exact input for security
+        this.password = password;
     }
 
     public void setUserType(String userType) {

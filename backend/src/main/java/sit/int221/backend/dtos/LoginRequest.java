@@ -18,4 +18,14 @@ public class LoginRequest {
     @NotBlank(message = "Password is required")
     @Size(max = 14, message = "Password must not exceed 14 characters")
     private String password;
+    
+    // Custom setters to trim string fields
+    public void setEmail(String email) {
+        this.email = email != null ? email.trim() : null;
+    }
+    
+    public void setPassword(String password) {
+        // Do not trim password - preserve user's exact input for security
+        this.password = password;
+    }
 }

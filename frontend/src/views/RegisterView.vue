@@ -421,6 +421,12 @@ const validateField = (field, value) => {
 
 // Handle blur event
 const handleBlur = (field, event) => {
+  // Do not trim password field for security
+  if (field === 'password') {
+    validateField(field, form.value[field])
+    return
+  }
+  
   const trimmed = form.value[field]?.trim();
   form.value[field] = trimmed;
   event.target.value = trimmed;
@@ -511,7 +517,7 @@ const handleSubmit = async () => {
     formData.append('userType', form.value.userType?.trim())
     formData.append('nickName', form.value.nickName?.trim())
     formData.append('email', form.value.email?.trim())
-    formData.append('password', form.value.password?.trim())
+    formData.append('password', form.value.password) // Do not trim password for security
     formData.append('fullName', form.value.fullName?.trim())
     
     // Add seller-specific fields if user type is SELLER
