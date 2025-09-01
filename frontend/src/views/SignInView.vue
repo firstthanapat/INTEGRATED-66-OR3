@@ -204,10 +204,16 @@ export default {
         console.log('Sign in attempt:', form)
         
         // Call login API
-        const isSuccess = await fetcher.users.loginUser(form.email, form.password)
+        const loginResponse = await fetcher.users.loginUser(form.email, form.password)
         
-        if (isSuccess) {
-          // Login successful - redirect to home
+        if (loginResponse && loginResponse.access_token) {
+          // Login successful - tokens are already stored in localStorage by UsersAPI
+          console.log('Login successful, tokens stored:', {
+            access_token: loginResponse.access_token ? 'present' : 'missing',
+            refresh_token: loginResponse.refresh_token ? 'present' : 'missing'
+          })
+          
+          // Redirect to home
           router.push('/')
         } else {
           // Login failed - show error message
@@ -215,7 +221,13 @@ export default {
         }
       } catch (error) {
         console.error('Sign in error:', error)
-        loginError.value = 'Email or Password is incorrect.'
+        if (error.status === 400) {
+          // Validation error from server
+          loginError.value = error.message || 'Please check your input and try again.'
+        } else {
+          // Other errors
+          loginError.value = 'Email or Password is incorrect.'
+        }
       } finally {
         isSubmitting.value = false
       }

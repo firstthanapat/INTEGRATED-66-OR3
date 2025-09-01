@@ -42,18 +42,19 @@ export default class UsersAPI {
    * Login user with email and password
    * @param {string} email - User email
    * @param {string} password - User password
-   * @returns {Promise<boolean>} Login success status
+   * @returns {Promise<Object|null>} Login response with tokens or null if failed
    */
   async loginUser(email, password) {
     try {
       console.log('UsersAPI.loginUser called');
-      console.log('URL:', `${this.baseUrl}/login`);
+      console.log('URL:', `${this.baseUrl}/v2/users/authentications`);
       console.log('Email:', email);
       
-      const response = await fetch(`${this.baseUrl}/login`, {
+      const response = await fetch(`${this.baseUrl}/v2/users/authentications`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          'Accept': 'application/hal+json',
         },
         body: JSON.stringify({ email, password }),
       });
@@ -69,13 +70,31 @@ export default class UsersAPI {
         throw error;
       }
       
-      return response.ok; // Returns true for 200, false for 401
+      if (response.ok) {
+        // Login successful - return tokens
+        const loginData = await response.json();
+        console.log('Login success, tokens received:', loginData);
+        
+        // Store tokens in localStorage
+        if (loginData.access_token) {
+          localStorage.setItem('access_token', loginData.access_token);
+        }
+        if (loginData.refresh_token) {
+          localStorage.setItem('refresh_token', loginData.refresh_token);
+        }
+        
+        return loginData;
+      } else {
+        // Login failed
+        console.log('Login failed with status:', response.status);
+        return null;
+      }
     } catch (error) {
       console.error('User login error:', error);
       if (error.status === 400) {
         throw error; // Re-throw validation errors
       }
-      return false;
+      return null;
     }
   }
 
@@ -114,5 +133,37 @@ export default class UsersAPI {
       console.error('Email verification error:', error);
       throw error;
     }
+  }
+
+  /**
+   * Get stored access token from localStorage
+   * @returns {string|null} Access token or null if not found
+   */
+  getAccessToken() {
+    return localStorage.getItem('access_token');
+  }
+
+  /**
+   * Get stored refresh token from localStorage
+   * @returns {string|null} Refresh token or null if not found
+   */
+  getRefreshToken() {
+    return localStorage.getItem('refresh_token');
+  }
+
+  /**
+   * Clear stored tokens from localStorage
+   */
+  clearTokens() {
+    localStorage.removeItem('access_token');
+    localStorage.removeItem('refresh_token');
+  }
+
+  /**
+   * Check if user is authenticated (has access token)
+   * @returns {boolean} True if user has access token
+   */
+  isAuthenticated() {
+    return !!this.getAccessToken();
   }
 }

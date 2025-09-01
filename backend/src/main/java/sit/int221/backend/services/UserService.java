@@ -6,6 +6,7 @@ import org.springframework.stereotype.Service;
 import sit.int221.backend.dtos.UserRegistrationRequest;
 import sit.int221.backend.dtos.UserRegistrationResponse;
 import sit.int221.backend.dtos.UserResponseDto;
+import sit.int221.backend.dtos.LoginResponse;
 import sit.int221.backend.entities.AccountType;
 import sit.int221.backend.entities.User;
 import sit.int221.backend.exceptions.DuplicateEmailException;
@@ -166,20 +167,20 @@ public class UserService {
         }
     }
     
-    public boolean loginUser(String email, String password) {
+    public LoginResponse loginUser(String email, String password) {
         try {
             // Find user by email
             User user = userRepository.findByEmail(email)
                     .orElse(null);
             
-            // If user not found, return false
+            // If user not found, return null
             if (user == null) {
-                return false;
+                return null;
             }
             
             // Check if user is active (email verified)
             if (!user.getIsActive()) {
-                return false;
+                return null;
             }
             
             // Try to verify password with current encoder (Argon2)
@@ -193,11 +194,18 @@ public class UserService {
                 System.out.println("User " + user.getEmail() + " password migrated to Argon2");
             }
             
-            return matches;
+            if (matches) {
+                // Generate tokens
+                String accessToken = jwtUtil.generateAccessToken(user.getId(), user.getEmail());
+                String refreshToken = jwtUtil.generateRefreshToken(user.getId(), user.getEmail());
+                return new LoginResponse(accessToken, refreshToken);
+            }
+            
+            return null;
             
         } catch (Exception e) {
             System.out.println("Login error: " + e.getMessage());
-            return false;
+            return null;
         }
     }
     

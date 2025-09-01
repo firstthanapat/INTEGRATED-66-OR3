@@ -10,6 +10,7 @@ import sit.int221.backend.dtos.UserRegistrationRequest;
 import sit.int221.backend.dtos.UserRegistrationResponse;
 import sit.int221.backend.dtos.UserResponseDto;
 import sit.int221.backend.dtos.LoginRequest;
+import sit.int221.backend.dtos.LoginResponse;
 import sit.int221.backend.services.UserService;
 
 @RestController
@@ -32,11 +33,11 @@ public class UserController {
         return ResponseEntity.ok(response);
     }
     
-    @PostMapping(value = "/login", produces = "application/json")
+    @PostMapping(value = "/v2/users/authentications", produces = "application/hal+json")
     public ResponseEntity<?> login(@Valid @RequestBody LoginRequest request) {
-        boolean isValid = userService.loginUser(request.getEmail(), request.getPassword());
-        if (isValid) {
-            return ResponseEntity.ok().build(); // 200 OK
+        LoginResponse response = userService.loginUser(request.getEmail(), request.getPassword());
+        if (response != null) {
+            return ResponseEntity.ok(response); // 200 OK with tokens
         } else {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build(); // 401 Unauthorized
         }
