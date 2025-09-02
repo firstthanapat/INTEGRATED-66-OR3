@@ -36,7 +36,6 @@
                 'w-full pl-12 pr-4 py-3 border-2 rounded-xl text-gray-900 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all duration-200',
                 errors.email ? 'border-red-500 focus:ring-red-500' : 'border-gray-200'
               ]"
-              @blur="handleBlur('email', $event)"
             />
           </div>
           <span v-if="errors.email" class="text-red-500 text-sm font-medium mt-1 block">{{ errors.email }}</span>
@@ -169,15 +168,7 @@ export default {
       return emailValid || passwordNotEmpty
     })
 
-    // Handle blur event - trim email field only
-    const handleBlur = (field, event) => {
-      if (field === 'email') {
-        const trimmed = form.email?.trim();
-        form.email = trimmed;
-        event.target.value = trimmed;
-      }
-      // Do not trim password field for security
-    }
+  
 
     const handleSignIn = async () => {
       if (!validateForm()) return
@@ -220,7 +211,6 @@ export default {
       showPassword,
       loginError,
       isFormValid,
-      handleBlur,
       handleSignIn
     }
   }
