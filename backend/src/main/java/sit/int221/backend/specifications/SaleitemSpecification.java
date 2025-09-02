@@ -70,11 +70,11 @@ public class SaleitemSpecification {
                         }
                     }
                     
-                    // All tokens must match (AND condition between tokens)
+                    // Any token can match (OR condition between tokens)
                     if (!tokenPredicates.isEmpty()) {
-                        Predicate searchPredicate = criteriaBuilder.and(tokenPredicates.toArray(new Predicate[0]));
+                        Predicate searchPredicate = criteriaBuilder.or(tokenPredicates.toArray(new Predicate[0]));
                         predicates.add(searchPredicate);
-                        logger.debug("Added tokenized search predicate for {} tokens", tokenPredicates.size());
+                        logger.debug("Added tokenized search predicate for {} tokens (OR condition)", tokenPredicates.size());
                     }
                 }
 
