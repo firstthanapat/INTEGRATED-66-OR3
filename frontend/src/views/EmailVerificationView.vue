@@ -38,8 +38,6 @@ export default {
         error.value = true
         if (err.response?.status === 400) {
           errorMessage.value = 'An error occurred, or the verification link has expired. Please request a new verification email.'
-        } else if (err.response?.status === 409) {
-          errorMessage.value = 'Email already verified'
         } else {
           errorMessage.value = 'An error occurred, or the verification link has expired. Please request a new verification email.'
         }

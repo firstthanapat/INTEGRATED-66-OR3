@@ -198,17 +198,7 @@ public ResponseEntity<Map<String, Object>> handleInvalidVerificationToken(Invali
     return new ResponseEntity<>(error, HttpStatus.BAD_REQUEST);
 }
 
-@ExceptionHandler(EmailAlreadyVerifiedException.class)
-@ResponseStatus(HttpStatus.CONFLICT)
-public ResponseEntity<Map<String, Object>> handleEmailAlreadyVerified(EmailAlreadyVerifiedException ex) {
-    Map<String, Object> error = new HashMap<>();
-    error.put("timestamp", LocalDateTime.now().toString());
-    error.put("status", HttpStatus.CONFLICT.value());
-    error.put("error", "Conflict");
-    error.put("message", "Email already verified (กรณี verify user ที่ active แล้ว)");
-    error.put("path", "/itb-mshop/v2/users/verify-email");
-    return new ResponseEntity<>(error, HttpStatus.CONFLICT);
-}
+
 
 }
 

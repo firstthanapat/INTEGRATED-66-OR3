@@ -14,7 +14,7 @@ import sit.int221.backend.exceptions.DuplicateNicknameException;
 import sit.int221.backend.exceptions.DuplicateUserDataException;
 import sit.int221.backend.exceptions.InvalidSellerRegistrationException;
 import sit.int221.backend.exceptions.InvalidVerificationTokenException;
-import sit.int221.backend.exceptions.EmailAlreadyVerifiedException;
+
 import sit.int221.backend.repositories.UserRepository;
 import sit.int221.backend.utils.JwtUtil;
 import io.jsonwebtoken.Claims;
@@ -115,13 +115,8 @@ public class UserService {
             }
         }
         
-        // Generate verification token and save to database
+        // Generate verification token and send email (no database storage)
         String verificationToken = jwtUtil.generateEmailVerificationToken(savedUser.getId(), savedUser.getEmail());
-        Instant tokenExpiry = Instant.now().plusSeconds(86400); // 24 hours
-        
-        user.setVerificationToken(verificationToken);
-        user.setTokenExpiry(tokenExpiry);
-        userRepository.save(user);
         
         // Send verification email
         emailService.sendVerificationEmail(savedUser.getEmail(), verificationToken, savedUser.getFullName());
@@ -141,43 +136,37 @@ public class UserService {
             
             System.out.println("JWT token validated. Email: " + email + ", UserId: " + userId);
             
-            // Find user by verification token
-            User user = userRepository.findByVerificationToken(jwtToken)
+            // Find user by ID from JWT token
+            User user = userRepository.findById(userId)
                     .orElseThrow(() -> new InvalidVerificationTokenException("Invalid verification token"));
             
-            // Verify that the user ID and email match the JWT claims
-            if (!user.getId().equals(userId) || !user.getEmail().equals(email)) {
-                System.out.println("User ID or email mismatch");
+            // Verify that the email matches the JWT claims
+            if (!user.getEmail().equals(email)) {
+                System.out.println("Email mismatch");
                 throw new InvalidVerificationTokenException("Invalid verification token");
             }
             
-            // Check if token is expired (both JWT and database expiry)
+            // Check if JWT token is expired
             if (jwtUtil.isTokenExpired(jwtToken)) {
                 System.out.println("JWT token is expired");
                 throw new InvalidVerificationTokenException("Verification token has expired");
             }
             
-            if (user.getTokenExpiry() != null && user.getTokenExpiry().isBefore(Instant.now())) {
-                System.out.println("Database token is expired");
-                throw new InvalidVerificationTokenException("Verification token has expired");
-            }
-            
-            // Check if already verified
+            // Check if already verified - if already active, return success response
             if (user.getIsActive()) {
                 System.out.println("Email already verified for user: " + user.getId());
-                throw new EmailAlreadyVerifiedException("Email already verified");
+                // Return the user data to indicate successful verification (already active)
+                return convertToUserResponseDto(user);
             }
             
-            // Activate user and clear verification token
+            // Activate user
             user.setIsActive(true);
-            user.setVerificationToken(null);
-            user.setTokenExpiry(null);
             User updatedUser = userRepository.save(user);
             System.out.println("User activated successfully: " + updatedUser.getId());
             
             return convertToUserResponseDto(updatedUser);
             
-        } catch (InvalidVerificationTokenException | EmailAlreadyVerifiedException e) {
+        } catch (InvalidVerificationTokenException e) {
             throw e;
         } catch (Exception e) {
             System.out.println("Verification error: " + e.getMessage());
