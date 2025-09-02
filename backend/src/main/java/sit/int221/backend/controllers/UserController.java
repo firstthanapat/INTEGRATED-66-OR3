@@ -11,6 +11,7 @@ import sit.int221.backend.dtos.UserRegistrationResponse;
 import sit.int221.backend.dtos.UserResponseDto;
 import sit.int221.backend.dtos.LoginRequest;
 import sit.int221.backend.dtos.LoginResponse;
+import sit.int221.backend.dtos.AuthenticationErrorResponse;
 import sit.int221.backend.services.UserService;
 
 @RestController
@@ -33,13 +34,20 @@ public class UserController {
         return ResponseEntity.ok(response);
     }
     
-    @PostMapping(value = "/v2/users/authentications", produces = "application/hal+json")
+    @PostMapping(value = "/v2/users/authentications", produces = "application/json")
     public ResponseEntity<?> login(@Valid @RequestBody LoginRequest request) {
         LoginResponse response = userService.loginUser(request.getEmail(), request.getPassword());
         if (response != null) {
             return ResponseEntity.ok(response); // 200 OK with tokens
         } else {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build(); // 401 Unauthorized
+            // Return 401 Unauthorized with proper error response format
+            AuthenticationErrorResponse errorResponse = new AuthenticationErrorResponse(
+                401,
+                "Unauthorized",
+                "Email or Password is incorrect.",
+                "/itb-mshop/v2/users/authentications"
+            );
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(errorResponse);
         }
     }
 

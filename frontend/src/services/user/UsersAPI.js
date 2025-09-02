@@ -54,7 +54,7 @@ export default class UsersAPI {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Accept': 'application/hal+json',
+          'Accept': 'application/json',
         },
         body: JSON.stringify({ email, password }),
       });
@@ -67,6 +67,14 @@ export default class UsersAPI {
         const errorData = await response.json().catch(() => null);
         const error = new Error(errorData?.message || 'Validation failed');
         error.status = 400;
+        throw error;
+      }
+      
+      if (response.status === 401) {
+        // Authentication failed - extract error message from response
+        const errorData = await response.json().catch(() => null);
+        const error = new Error(errorData?.message || 'Authentication failed');
+        error.status = 401;
         throw error;
       }
       
@@ -85,7 +93,7 @@ export default class UsersAPI {
         
         return loginData;
       } else {
-        // Login failed
+        // Login failed with other status codes
         console.log('Login failed with status:', response.status);
         return null;
       }
