@@ -19,8 +19,11 @@ public class JwtUtil {
     @Value("${jwt.expiration}")
     private Long expiration;
     
-    @Value("${jwt.refresh-expiration:604800000}") // 7 days default
+    @Value("${jwt.refresh-expiration:86400000}") // 24 hours default
     private Long refreshExpiration;
+    
+    @Value("${jwt.issuer:http://intproj24.sit.kmutt.ac.th/or3}")
+    private String issuer;
 
     private SecretKey getSigningKey() {
         return Keys.hmacShaKeyFor(secret.getBytes());
@@ -28,14 +31,16 @@ public class JwtUtil {
 
     public String generateEmailVerificationToken(Integer userId, String email) {
         Map<String, Object> claims = new HashMap<>();
-        claims.put("userId", userId);
+        claims.put("id", userId);
         claims.put("email", email);
+        claims.put("type", "email_verification");
         
         return Jwts.builder()
                 .setClaims(claims)
-                .setSubject(email)
+                .setIssuer(issuer)
                 .setIssuedAt(new Date(System.currentTimeMillis()))
-                .setExpiration(new Date(System.currentTimeMillis() + expiration))
+                .setExpiration(new Date(System.currentTimeMillis() + refreshExpiration))
+                .setHeaderParam("typ", "JWT")
                 .signWith(getSigningKey(), Jwts.SIG.HS256)
                 .compact();
     }
@@ -58,7 +63,7 @@ public class JwtUtil {
 
     public Integer getUserIdFromToken(String token) {
         Claims claims = validateToken(token);
-        return claims.get("userId", Integer.class);
+        return claims.get("id", Integer.class);
     }
 
     public String getEmailFromToken(String token) {
@@ -75,32 +80,35 @@ public class JwtUtil {
         }
     }
     
-    public String generateAccessToken(Integer userId, String email) {
+    public String generateAccessToken(Integer userId, String email, String nickname, String role) {
         Map<String, Object> claims = new HashMap<>();
-        claims.put("userId", userId);
+        claims.put("id", userId);
+        claims.put("nickname", nickname);
         claims.put("email", email);
-        claims.put("type", "access");
+        claims.put("role", role);
         
         return Jwts.builder()
                 .setClaims(claims)
-                .setSubject(email)
+                .setIssuer(issuer)
                 .setIssuedAt(new Date(System.currentTimeMillis()))
                 .setExpiration(new Date(System.currentTimeMillis() + expiration))
+                .setHeaderParam("typ", "JWT")
                 .signWith(getSigningKey(), Jwts.SIG.HS256)
                 .compact();
     }
     
     public String generateRefreshToken(Integer userId, String email) {
         Map<String, Object> claims = new HashMap<>();
-        claims.put("userId", userId);
+        claims.put("id", userId);
         claims.put("email", email);
         claims.put("type", "refresh");
         
         return Jwts.builder()
                 .setClaims(claims)
-                .setSubject(email)
+                .setIssuer(issuer)
                 .setIssuedAt(new Date(System.currentTimeMillis()))
                 .setExpiration(new Date(System.currentTimeMillis() + refreshExpiration))
+                .setHeaderParam("typ", "JWT")
                 .signWith(getSigningKey(), Jwts.SIG.HS256)
                 .compact();
     }

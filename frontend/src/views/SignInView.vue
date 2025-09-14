@@ -186,19 +186,34 @@ export default {
           // Login successful - tokens are already stored in localStorage by UsersAPI
           console.log('Login successful, tokens stored:', {
             access_token: loginResponse.access_token ? 'present' : 'missing',
-            refresh_token: loginResponse.refresh_token ? 'present' : 'missing'
+            refresh_token: loginResponse.refresh_token ? 'present' : 'missing',
+            nickname: loginResponse.nickname
           })
           
-          // Redirect to home
-          router.push('/')
+          // Store nickname in localStorage for display
+          if (loginResponse.nickname) {
+            localStorage.setItem('userNickname', loginResponse.nickname)
+          }
+          
+         
+          window.dispatchEvent(new CustomEvent('loginSuccess'))
+          
+          // Redirect to sale-items page
+          router.push('/sale-items')
         } else {
           // Login failed - show error message
           loginError.value = 'Email or Password is incorrect.'
         }
       } catch (error) {
         console.error('Sign in error:', error)
-        // Always show the same generic error message for security
-        loginError.value = 'Email or Password is incorrect.'
+        
+        // Check if it's a 403 error (account not activated)
+        if (error.status === 403) {
+          loginError.value = 'You need to activate your account before signing in.'
+        } else {
+          // Always show the same generic error message for security
+          loginError.value = 'Email or Password is incorrect.'
+        }
       } finally {
         isSubmitting.value = false
       }

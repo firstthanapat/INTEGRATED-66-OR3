@@ -1,9 +1,71 @@
 <script setup>
+import { ref, onMounted, onUnmounted } from 'vue';
 import { useRouter } from 'vue-router';
+import fetcher from '@/libs/fetcher';
+
 const router = useRouter();
+const isAuthenticated = ref(false);
+const userNickname = ref('');
+
 const goHome = () => router.push('/');
 const goToRegister = () => router.push('/register');
 const goToSignIn = () => router.push('/signin');
+
+const logout = () => {
+  fetcher.users.clearTokens();
+  localStorage.removeItem('userNickname');
+  isAuthenticated.value = false;
+  userNickname.value = '';
+  
+  
+  window.dispatchEvent(new CustomEvent('logoutSuccess'))
+  
+  router.push('/');
+};
+
+const checkAuthStatus = () => {
+  isAuthenticated.value = fetcher.users.isAuthenticated();
+  if (isAuthenticated.value) {
+    userNickname.value = localStorage.getItem('userNickname') || '';
+  }
+};
+
+
+const handleStorageChange = (e) => {
+  if (e.key === 'access_token' || e.key === 'userNickname') {
+    checkAuthStatus();
+  }
+};
+
+
+const handleLoginSuccess = () => {
+  checkAuthStatus();
+};
+
+
+const handleLogoutSuccess = () => {
+  checkAuthStatus();
+};
+
+onMounted(() => {
+  checkAuthStatus();
+  
+ 
+  window.addEventListener('storage', handleStorageChange);
+  
+  
+  window.addEventListener('loginSuccess', handleLoginSuccess);
+  
+  
+  window.addEventListener('logoutSuccess', handleLogoutSuccess);
+});
+
+onUnmounted(() => {
+ 
+  window.removeEventListener('storage', handleStorageChange);
+  window.removeEventListener('loginSuccess', handleLoginSuccess);
+  window.removeEventListener('logoutSuccess', handleLogoutSuccess);
+});
 </script>
 
 <template>
@@ -16,18 +78,33 @@ const goToSignIn = () => router.push('/signin');
 
       <!-- Menu -->
       <div class="flex items-center gap-4">
-        <button 
-          @click="goToSignIn"
-          class="text-sm text-white hover:text-blue-100 hover:underline transition px-4 py-1.5 rounded-md"
-        >
-          Sign In
-        </button>
-        <button 
-          @click="goToRegister"
-          class="text-sm bg-white text-blue-600 hover:bg-blue-100 transition px-4 py-1.5 rounded-md font-semibold"
-        >
-          Register
-        </button>
+        <template v-if="isAuthenticated">
+          <!-- Authenticated user menu -->
+          <span class="text-sm text-white">
+            Welcome, <span class="font-semibold">{{ userNickname }}</span>
+          </span>
+          <button 
+            @click="logout"
+            class="text-sm text-white hover:text-blue-100 hover:underline transition px-4 py-1.5 rounded-md"
+          >
+            Logout
+          </button>
+        </template>
+        <template v-else>
+          <!-- Guest user menu -->
+          <button 
+            @click="goToSignIn"
+            class="text-sm text-white hover:text-blue-100 hover:underline transition px-4 py-1.5 rounded-md"
+          >
+            Sign In
+          </button>
+          <button 
+            @click="goToRegister"
+            class="text-sm bg-white text-blue-600 hover:bg-blue-100 transition px-4 py-1.5 rounded-md font-semibold"
+          >
+            Register
+          </button>
+        </template>
       </div>
     </nav>
   </header>

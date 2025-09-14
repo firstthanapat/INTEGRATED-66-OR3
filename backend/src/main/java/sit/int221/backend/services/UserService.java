@@ -9,6 +9,7 @@ import sit.int221.backend.dtos.UserResponseDto;
 import sit.int221.backend.dtos.LoginResponse;
 import sit.int221.backend.entities.AccountType;
 import sit.int221.backend.entities.User;
+import sit.int221.backend.exceptions.AccountNotActivatedException;
 import sit.int221.backend.exceptions.DuplicateEmailException;
 import sit.int221.backend.exceptions.DuplicateNicknameException;
 import sit.int221.backend.exceptions.DuplicateUserDataException;
@@ -132,7 +133,7 @@ public class UserService {
             // Validate JWT token first
             Claims claims = jwtUtil.validateToken(jwtToken);
             String email = claims.get("email", String.class);
-            Integer userId = claims.get("userId", Integer.class);
+            Integer userId = claims.get("id", Integer.class);
             
             System.out.println("JWT token validated. Email: " + email + ", UserId: " + userId);
             
@@ -185,11 +186,6 @@ public class UserService {
                 return null;
             }
             
-            // Check if user is active (email verified)
-            if (!user.getIsActive()) {
-                return null;
-            }
-            
             // Try to verify password with current encoder (Argon2)
             boolean matches = passwordEncoder.matches(password, user.getPassword());
             
@@ -202,14 +198,27 @@ public class UserService {
             }
             
             if (matches) {
-                // Generate tokens
-                String accessToken = jwtUtil.generateAccessToken(user.getId(), user.getEmail());
+                // Check if user is active (email verified)
+                if (!user.getIsActive()) {
+                    // Password is correct but account is not activated - return special response
+                    throw new AccountNotActivatedException("Account not activated");
+                }
+                
+                // Generate tokens with all required claims
+                String accessToken = jwtUtil.generateAccessToken(
+                    user.getId(), 
+                    user.getEmail(), 
+                    user.getNickName(), 
+                    user.getUserType().toString()
+                );
                 String refreshToken = jwtUtil.generateRefreshToken(user.getId(), user.getEmail());
-                return new LoginResponse(accessToken, refreshToken);
+                return new LoginResponse(accessToken, refreshToken, user.getNickName());
             }
             
             return null;
             
+        } catch (AccountNotActivatedException e) {
+            throw e;
         } catch (Exception e) {
             System.out.println("Login error: " + e.getMessage());
             return null;

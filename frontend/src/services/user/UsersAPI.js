@@ -78,6 +78,14 @@ export default class UsersAPI {
         throw error;
       }
       
+      if (response.status === 403) {
+        // Account not activated - extract error message from response
+        const errorData = await response.json().catch(() => null);
+        const error = new Error(errorData?.message || 'Account not activated');
+        error.status = 403;
+        throw error;
+      }
+      
       if (response.ok) {
         // Login successful - return tokens
         const loginData = await response.json();

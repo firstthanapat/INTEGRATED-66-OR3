@@ -14,7 +14,8 @@ import SearchBar from '@/components/common/SearchBar.vue';
 const router = useRouter();
 const route = useRoute();
 
-// ย้าย logic ของ useMessage กลับมา
+
+
 const successMessage = ref('');
 
 const setMessage = (msg) => {
@@ -28,7 +29,7 @@ const clearMessage = () => {
 const setMessageFromQuery = () => {
   if (route.query.message) {
     successMessage.value = route.query.message;
-    // ลบ message จาก query เพื่อไม่ให้แสดงซ้ำ
+    
     router.replace({ query: { ...route.query, message: undefined } });
   }
 };
@@ -271,9 +272,12 @@ watch(page, () => {
   fetchItems();
 });
 
+
 onMounted(async () => {
   isRestoringSettings = true;
   loadSettings();
+  
+  
   await Promise.all([fetchAllBrands(), fetchAllStorageSizes()]);
   await fetchItems();
   isRestoringSettings = false;
@@ -291,6 +295,7 @@ onUnmounted(() => {
       :message="successMessage" 
       @close="clearMessage"
     />
+
 
     <!-- Header + Add Button -->
     <div class="flex flex-col items-start mb-8">
