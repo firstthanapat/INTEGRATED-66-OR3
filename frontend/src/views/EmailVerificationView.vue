@@ -24,7 +24,7 @@ export default {
           return
         }
 
-        const response = await fetcher.users.verifyEmail(token)
+        const response = await fetcher.users.verifyEmailGet(token)
         
         if (response && response.id) {
           success.value = true

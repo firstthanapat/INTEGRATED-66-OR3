@@ -15,6 +15,7 @@ import sit.int221.backend.exceptions.DuplicateNicknameException;
 import sit.int221.backend.exceptions.DuplicateUserDataException;
 import sit.int221.backend.exceptions.InvalidSellerRegistrationException;
 import sit.int221.backend.exceptions.InvalidVerificationTokenException;
+import sit.int221.backend.exceptions.UserNotFoundException;
 
 import sit.int221.backend.repositories.UserRepository;
 import sit.int221.backend.utils.JwtUtil;
@@ -139,7 +140,7 @@ public class UserService {
             
             // Find user by ID from JWT token
             User user = userRepository.findById(userId)
-                    .orElseThrow(() -> new InvalidVerificationTokenException("Invalid verification token"));
+                    .orElseThrow(() -> new UserNotFoundException("User does not exist"));
             
             // Verify that the email matches the JWT claims
             if (!user.getEmail().equals(email)) {
@@ -153,11 +154,10 @@ public class UserService {
                 throw new InvalidVerificationTokenException("Verification token has expired");
             }
             
-            // Check if already verified - if already active, return success response
+            // Check if already verified - if already active, throw specific exception
             if (user.getIsActive()) {
                 System.out.println("Email already verified for user: " + user.getId());
-                // Return the user data to indicate successful verification (already active)
-                return convertToUserResponseDto(user);
+                throw new InvalidVerificationTokenException("Account already active");
             }
             
             // Activate user

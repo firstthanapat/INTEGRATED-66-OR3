@@ -18,6 +18,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import jakarta.validation.ConstraintViolationException;
 
 import sit.int221.backend.dtos.ErrorResponse;
+import sit.int221.backend.exceptions.UserNotFoundException;
 
 @ControllerAdvice
 public class GlobalExceptionHandler {
@@ -193,9 +194,33 @@ public ResponseEntity<Map<String, Object>> handleInvalidVerificationToken(Invali
     error.put("timestamp", LocalDateTime.now().toString());
     error.put("status", HttpStatus.BAD_REQUEST.value());
     error.put("error", "Bad Request");
-    error.put("message", "Invalid verification token");
-    error.put("path", "/itb-mshop/v2/users/verify-email");
+    
+    // Handle different types of verification token errors
+    String message = ex.getMessage();
+    if (message.contains("expired")) {
+        error.put("message", "Verification token has expired");
+    } else if (message.contains("Invalid")) {
+        error.put("message", "Invalid verification token");
+    } else if (message.contains("already active")) {
+        error.put("message", "Account already active");
+    } else {
+        error.put("message", "Invalid verification token");
+    }
+    
+    error.put("path", "/itb-mshop/v2/auth/verify-email");
     return new ResponseEntity<>(error, HttpStatus.BAD_REQUEST);
+}
+
+@ExceptionHandler(UserNotFoundException.class)
+@ResponseStatus(HttpStatus.NOT_FOUND)
+public ResponseEntity<Map<String, Object>> handleUserNotFound(UserNotFoundException ex) {
+    Map<String, Object> error = new HashMap<>();
+    error.put("timestamp", LocalDateTime.now().toString());
+    error.put("status", HttpStatus.NOT_FOUND.value());
+    error.put("error", "Not Found");
+    error.put("message", "User does not exist");
+    error.put("path", "/itb-mshop/v2/auth/verify-email");
+    return new ResponseEntity<>(error, HttpStatus.NOT_FOUND);
 }
 
 

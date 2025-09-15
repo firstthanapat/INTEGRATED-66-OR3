@@ -11,10 +11,10 @@ export default class UsersAPI {
   async registerUser(formData) {
     try {
       console.log('UsersAPI.registerUser called');
-      console.log('URL:', `${this.baseUrl}/v2/users/register`);
+      console.log('URL:', `${this.baseUrl}/v2/auth/register`);
       console.log('FormData:', formData);
       
-      const response = await fetch(`${this.baseUrl}/v2/users/register`, {
+      const response = await fetch(`${this.baseUrl}/v2/auth/register`, {
         method: 'POST',
         body: formData,
         // Don't set Content-Type header for FormData, browser will set it automatically
@@ -115,22 +115,57 @@ export default class UsersAPI {
   }
 
   /**
-   * Verify user email with verification token
+   * Verify user email with verification token using POST method
    * @param {string} token - Verification token from email
    * @returns {Promise<Object>} Verification response
    */
   async verifyEmail(token) {
     try {
       console.log('UsersAPI.verifyEmail called');
-      console.log('URL:', `${this.baseUrl}/v2/users/verify-email`);
+      console.log('URL:', `${this.baseUrl}/v2/auth/verify-email`);
       console.log('Token:', token);
       
-      const response = await fetch(`${this.baseUrl}/v2/users/verify-email`, {
+      const response = await fetch(`${this.baseUrl}/v2/auth/verify-email?token=${encodeURIComponent(token)}`, {
         method: 'POST',
         headers: {
-          'Content-Type': 'application/x-www-form-urlencoded',
+          'Accept': 'application/hal+json',
         },
-        body: `token=${encodeURIComponent(token)}`,
+      });
+      
+      console.log('Response status:', response.status);
+      console.log('Response ok:', response.ok);
+      
+      if (!response.ok) {
+        const errorData = await response.json();
+        console.log('Error data:', errorData);
+        throw new Error(errorData.message || 'Email verification failed');
+      }
+      
+      const result = await response.json();
+      console.log('Success result:', result);
+      return result;
+    } catch (error) {
+      console.error('Email verification error:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Verify user email with verification token using GET method (for email links)
+   * @param {string} token - Verification token from email
+   * @returns {Promise<Object>} Verification response
+   */
+  async verifyEmailGet(token) {
+    try {
+      console.log('UsersAPI.verifyEmailGet called');
+      console.log('URL:', `${this.baseUrl}/v2/auth/verify-email`);
+      console.log('Token:', token);
+      
+      const response = await fetch(`${this.baseUrl}/v2/auth/verify-email?token=${encodeURIComponent(token)}`, {
+        method: 'GET',
+        headers: {
+          'Accept': 'application/hal+json',
+        },
       });
       
       console.log('Response status:', response.status);

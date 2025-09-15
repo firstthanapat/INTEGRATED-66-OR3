@@ -24,17 +24,6 @@ public class UserController {
     @Autowired
     private UserService userService;
     
-    @PostMapping(value = "/v2/users/register", produces = "application/json")
-    public ResponseEntity<UserRegistrationResponse> registerUser(@Valid @ModelAttribute UserRegistrationRequest request) {
-        UserRegistrationResponse response = userService.registerUser(request);
-        return ResponseEntity.status(HttpStatus.CREATED).body(response);
-    }
-    
-    @PostMapping(value = "/v2/users/verify-email", produces = "application/json")
-    public ResponseEntity<UserResponseDto> verifyEmail(@RequestParam String token) {
-        UserResponseDto response = userService.verifyEmail(token);
-        return ResponseEntity.ok(response);
-    }
     
     @PostMapping(value = "/v2/users/authentications", produces = "application/json")
     public ResponseEntity<?> login(@Valid @RequestBody LoginRequest request) {
