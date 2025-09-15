@@ -11,6 +11,8 @@ import EditBrandView from '@/views/brands/EditBrandView.vue';
 import RegisterView from '@/views/RegisterView.vue';
 import EmailVerificationView from '@/views/EmailVerificationView.vue';
 import SignInView from '@/views/SignInView.vue';
+import ProfileView from '@/views/ProfileView.vue';
+import EditProfileView from '@/views/EditProfileView.vue';
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -28,6 +30,8 @@ const router = createRouter({
     { path: '/brands', name: 'list-brand-item', component: BrandListView},
     { path: '/brands/add', name: 'add-brand-item', component: AddBrandView },
     { path: '/brands/:id/edit', name: 'edit-brand', component: EditBrandView }
+    ,{ path: '/profile', name: 'profile', component: ProfileView }
+    ,{ path: '/profile/edit', name: 'profile-edit', component: EditProfileView }
   ]
 });
 

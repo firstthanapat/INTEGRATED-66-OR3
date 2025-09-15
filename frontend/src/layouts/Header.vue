@@ -10,6 +10,7 @@ const userNickname = ref('');
 const goHome = () => router.push('/');
 const goToRegister = () => router.push('/register');
 const goToSignIn = () => router.push('/signin');
+const goToProfile = () => router.push('/profile');
 
 const logout = () => {
   fetcher.users.logout().finally(() => {
@@ -81,6 +82,12 @@ onUnmounted(() => {
           <span class="text-sm text-white">
             Welcome, <span class="font-semibold">{{ userNickname }}</span>
           </span>
+          <button 
+            @click="goToProfile"
+            class="text-sm text-white hover:text-blue-100 hover:underline transition px-4 py-1.5 rounded-md"
+          >
+            Profile
+          </button>
           <button 
             @click="logout"
             class="text-sm text-white hover:text-blue-100 hover:underline transition px-4 py-1.5 rounded-md"

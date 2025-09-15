@@ -6,12 +6,12 @@ import org.springframework.stereotype.Service;
 import sit.int221.backend.dtos.UserRegistrationRequest;
 import sit.int221.backend.dtos.UserRegistrationResponse;
 import sit.int221.backend.dtos.UserResponseDto;
+import sit.int221.backend.dtos.profiles.UserProfileResponse;
+import sit.int221.backend.dtos.profiles.UserProfileUpdateRequest;
 import sit.int221.backend.dtos.LoginResponse;
 import sit.int221.backend.entities.AccountType;
 import sit.int221.backend.entities.User;
 import sit.int221.backend.exceptions.AccountNotActivatedException;
-import sit.int221.backend.exceptions.DuplicateEmailException;
-import sit.int221.backend.exceptions.DuplicateNicknameException;
 import sit.int221.backend.exceptions.DuplicateUserDataException;
 import sit.int221.backend.exceptions.InvalidSellerRegistrationException;
 import sit.int221.backend.exceptions.InvalidVerificationTokenException;
@@ -21,7 +21,6 @@ import sit.int221.backend.repositories.UserRepository;
 import sit.int221.backend.utils.JwtUtil;
 import io.jsonwebtoken.Claims;
 
-import java.time.Instant;
 import java.util.List;
 import java.util.ArrayList;
 
@@ -125,6 +124,69 @@ public class UserService {
         
         // Convert to response DTO
         return convertToResponse(user);
+    }
+
+    public UserProfileResponse getUserProfile(Integer id, String accessToken) {
+        // Validate token and ensure id in token matches requested id
+        Claims claims = jwtUtil.validateToken(accessToken);
+        Integer tokenUserId = claims.get("id", Integer.class);
+        if (tokenUserId == null || !tokenUserId.equals(id)) {
+            throw new RuntimeException("Forbidden: request user id not matched with id in access token");
+        }
+        User user = userRepository.findById(id).orElseThrow(() -> new UserNotFoundException("User not found"));
+        if (user.getIsActive() == null || !user.getIsActive()) {
+            throw new AccountNotActivatedException("User is not active");
+        }
+        UserProfileResponse dto = new UserProfileResponse();
+        dto.setId(user.getId());
+        dto.setEmail(user.getEmail());
+        dto.setFullName(user.getFullName());
+        dto.setUserType(user.getUserType().name());
+        dto.setNickName(user.getNickName());
+        if (user.getUserType() == AccountType.SELLER) {
+            dto.setPhoneNumber(user.getPhoneNumber());
+            dto.setBankName(user.getBankName());
+            dto.setBankAccount(user.getBankAccount());
+        }
+        return dto;
+    }
+
+    public UserProfileResponse updateUserProfile(Integer id, String accessToken, UserProfileUpdateRequest body) {
+        // Validate token id match
+        Claims claims = jwtUtil.validateToken(accessToken);
+        Integer tokenUserId = claims.get("id", Integer.class);
+        if (tokenUserId == null || !tokenUserId.equals(id)) {
+            throw new RuntimeException("Forbidden: request user id not matched with id in access token");
+        }
+        User user = userRepository.findById(id).orElseThrow(() -> new UserNotFoundException("User not found"));
+        if (user.getIsActive() == null || !user.getIsActive()) {
+            throw new AccountNotActivatedException("User is not active");
+        }
+        boolean changed = false;
+        if (body.getNickName() != null && !body.getNickName().equals(user.getNickName())) {
+            user.setNickName(body.getNickName());
+            changed = true;
+        }
+        if (body.getFullName() != null && !body.getFullName().equals(user.getFullName())) {
+            user.setFullName(body.getFullName());
+            changed = true;
+        }
+        // Email is read-only by requirement; ignore if provided
+        if (changed) {
+            userRepository.save(user);
+        }
+        UserProfileResponse dto = new UserProfileResponse();
+        dto.setId(user.getId());
+        dto.setEmail(user.getEmail());
+        dto.setFullName(user.getFullName());
+        dto.setUserType(user.getUserType().name());
+        dto.setNickName(user.getNickName());
+        if (user.getUserType() == AccountType.SELLER) {
+            dto.setPhoneNumber(user.getPhoneNumber());
+            dto.setBankName(user.getBankName());
+            dto.setBankAccount(user.getBankAccount());
+        }
+        return dto;
     }
     
     public UserResponseDto verifyEmail(String jwtToken) {

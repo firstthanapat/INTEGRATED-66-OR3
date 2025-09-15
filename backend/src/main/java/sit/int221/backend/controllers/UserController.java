@@ -5,12 +5,11 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.bind.annotation.ModelAttribute;
-import sit.int221.backend.dtos.UserRegistrationRequest;
-import sit.int221.backend.dtos.UserRegistrationResponse;
-import sit.int221.backend.dtos.UserResponseDto;
+
 import sit.int221.backend.dtos.LoginRequest;
 import sit.int221.backend.dtos.LoginResponse;
+import sit.int221.backend.dtos.profiles.UserProfileResponse;
+import sit.int221.backend.dtos.profiles.UserProfileUpdateRequest;
 import sit.int221.backend.dtos.AuthenticationErrorResponse;
 import sit.int221.backend.dtos.AccountNotActivatedErrorResponse;
 import sit.int221.backend.exceptions.AccountNotActivatedException;
@@ -25,31 +24,41 @@ public class UserController {
     private UserService userService;
     
     
-    @PostMapping(value = "/v2/users/authentications", produces = "application/json")
-    public ResponseEntity<?> login(@Valid @RequestBody LoginRequest request) {
+  
+
+    @GetMapping(value = "/v2/users/{id}", produces = "application/json")
+    public ResponseEntity<?> getProfile(@PathVariable Integer id, @RequestHeader("Authorization") String authorization) {
         try {
-            LoginResponse response = userService.loginUser(request.getEmail(), request.getPassword());
-            if (response != null) {
-                return ResponseEntity.ok(response); // 200 OK with tokens
-            } else {
-                // Return 401 Unauthorized with proper error response format
-                AuthenticationErrorResponse errorResponse = new AuthenticationErrorResponse(
-                    401,
-                    "Unauthorized",
-                    "Email or Password is incorrect.",
-                    "/itb-mshop/v2/users/authentications"
-                );
-                return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(errorResponse);
-            }
+            String token = authorization.replace("Bearer ", "");
+            UserProfileResponse profile = userService.getUserProfile(id, token);
+            return ResponseEntity.ok(profile);
         } catch (AccountNotActivatedException e) {
-            // Return 403 Forbidden for inactive accounts
-            AccountNotActivatedErrorResponse errorResponse = new AccountNotActivatedErrorResponse(
-                403,
-                "Forbidden",
-                "You need to activate your account before signing in.",
-                "/itb-mshop/v2/users/authentications"
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(
+                new AccountNotActivatedErrorResponse(403, "Forbidden", "User is not active", "/itb-mshop/v2/users/" + id)
             );
-            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(errorResponse);
+        } catch (RuntimeException e) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(
+                new AuthenticationErrorResponse(401, "Unauthorized", "User not found, Invalid Token", "/itb-mshop/v2/users/" + id)
+            );
+        }
+    }
+
+    @PutMapping(value = "/v2/users/{id}", consumes = "application/json", produces = "application/json")
+    public ResponseEntity<?> updateProfile(@PathVariable Integer id,
+                                           @Valid @RequestBody UserProfileUpdateRequest body,
+                                           @RequestHeader("Authorization") String authorization) {
+        try {
+            String token = authorization.replace("Bearer ", "");
+            UserProfileResponse updated = userService.updateUserProfile(id, token, body);
+            return ResponseEntity.ok(updated);
+        } catch (AccountNotActivatedException e) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(
+                new AccountNotActivatedErrorResponse(403, "Forbidden", "User is not active", "/itb-mshop/v2/users/" + id)
+            );
+        } catch (RuntimeException e) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(
+                new AuthenticationErrorResponse(401, "Unauthorized", "User not found, Invalid Token", "/itb-mshop/v2/users/" + id)
+            );
         }
     }
 

@@ -254,4 +254,31 @@ export default class UsersAPI {
   isAuthenticated() {
     return !!this.getAccessToken();
   }
+
+  async getProfile(userId) {
+    const access = this.getAccessToken();
+    const res = await fetch(`${this.baseUrl}/v2/users/${userId}`, {
+      headers: {
+        Authorization: `Bearer ${access}`,
+      },
+    });
+    const data = await res.json();
+    if (!res.ok) throw data;
+    return data;
+  }
+
+  async updateProfile(userId, payload) {
+    const access = this.getAccessToken();
+    const res = await fetch(`${this.baseUrl}/v2/users/${userId}`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${access}`,
+      },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json();
+    if (!res.ok) throw data;
+    return data;
+  }
 }
