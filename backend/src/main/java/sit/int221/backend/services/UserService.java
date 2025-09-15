@@ -134,7 +134,7 @@ public class UserService {
             // Validate JWT token first
             Claims claims = jwtUtil.validateToken(jwtToken);
             String email = claims.get("email", String.class);
-            Integer userId = claims.get("id", Integer.class);
+            Integer userId = claims.get("userId", Integer.class);  
             
             System.out.println("JWT token validated. Email: " + email + ", UserId: " + userId);
             

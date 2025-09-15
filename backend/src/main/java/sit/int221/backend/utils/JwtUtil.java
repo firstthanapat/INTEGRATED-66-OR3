@@ -31,7 +31,7 @@ public class JwtUtil {
 
     public String generateEmailVerificationToken(Integer userId, String email) {
         Map<String, Object> claims = new HashMap<>();
-        claims.put("id", userId);
+        claims.put("userId", userId); 
         claims.put("email", email);
         claims.put("type", "email_verification");
         
@@ -40,7 +40,6 @@ public class JwtUtil {
                 .setIssuer(issuer)
                 .setIssuedAt(new Date(System.currentTimeMillis()))
                 .setExpiration(new Date(System.currentTimeMillis() + refreshExpiration))
-                .setHeaderParam("typ", "JWT")
                 .signWith(getSigningKey(), Jwts.SIG.HS256)
                 .compact();
     }
@@ -92,7 +91,6 @@ public class JwtUtil {
                 .setIssuer(issuer)
                 .setIssuedAt(new Date(System.currentTimeMillis()))
                 .setExpiration(new Date(System.currentTimeMillis() + expiration))
-                .setHeaderParam("typ", "JWT")
                 .signWith(getSigningKey(), Jwts.SIG.HS256)
                 .compact();
     }
@@ -108,7 +106,6 @@ public class JwtUtil {
                 .setIssuer(issuer)
                 .setIssuedAt(new Date(System.currentTimeMillis()))
                 .setExpiration(new Date(System.currentTimeMillis() + refreshExpiration))
-                .setHeaderParam("typ", "JWT")
                 .signWith(getSigningKey(), Jwts.SIG.HS256)
                 .compact();
     }
