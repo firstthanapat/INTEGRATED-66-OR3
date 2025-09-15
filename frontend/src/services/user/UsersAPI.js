@@ -47,15 +47,16 @@ export default class UsersAPI {
   async loginUser(email, password) {
     try {
       console.log('UsersAPI.loginUser called');
-      console.log('URL:', `${this.baseUrl}/v2/users/authentications`);
+      console.log('URL:', `${this.baseUrl}/v2/auth/login`);
       console.log('Email:', email);
       
-      const response = await fetch(`${this.baseUrl}/v2/users/authentications`, {
+      const response = await fetch(`${this.baseUrl}/v2/auth/login`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           'Accept': 'application/json',
         },
+        credentials: 'include',
         body: JSON.stringify({ email, password }),
       });
       
@@ -91,12 +92,9 @@ export default class UsersAPI {
         const loginData = await response.json();
         console.log('Login success, tokens received:', loginData);
         
-        // Store tokens in localStorage
+        // Store access token only (refresh token is in HttpOnly cookie)
         if (loginData.access_token) {
           localStorage.setItem('access_token', loginData.access_token);
-        }
-        if (loginData.refresh_token) {
-          localStorage.setItem('refresh_token', loginData.refresh_token);
         }
         
         return loginData;
@@ -110,6 +108,46 @@ export default class UsersAPI {
       if (error.status === 400) {
         throw error; // Re-throw validation errors
       }
+      return null;
+    }
+  }
+
+  /**
+   * Logout: clear refresh_token cookie on server and local access token
+   */
+  async logout() {
+    try {
+      const response = await fetch(`${this.baseUrl}/v2/auth/logout`, {
+        method: 'POST',
+        credentials: 'include'
+      });
+      // Regardless of server response, clear local access token
+      this.clearTokens();
+      return response.status;
+    } catch (e) {
+      // Network issues: still clear local
+      this.clearTokens();
+      return 0;
+    }
+  }
+
+  /**
+   * Ask server to refresh access token using HttpOnly cookie
+   */
+  async refreshAccessToken() {
+    try {
+      const response = await fetch(`${this.baseUrl}/v2/auth/refresh`, {
+        method: 'POST',
+        headers: { 'Accept': 'application/json' },
+        credentials: 'include'
+      });
+      if (!response.ok) return null;
+      const data = await response.json();
+      if (data?.access_token) {
+        localStorage.setItem('access_token', data.access_token);
+      }
+      return data;
+    } catch (e) {
       return null;
     }
   }
@@ -207,7 +245,6 @@ export default class UsersAPI {
    */
   clearTokens() {
     localStorage.removeItem('access_token');
-    localStorage.removeItem('refresh_token');
   }
 
   /**

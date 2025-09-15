@@ -12,15 +12,13 @@ const goToRegister = () => router.push('/register');
 const goToSignIn = () => router.push('/signin');
 
 const logout = () => {
-  fetcher.users.clearTokens();
-  localStorage.removeItem('userNickname');
-  isAuthenticated.value = false;
-  userNickname.value = '';
-  
-  
-  window.dispatchEvent(new CustomEvent('logoutSuccess'))
-  
-  router.push('/');
+  fetcher.users.logout().finally(() => {
+    localStorage.removeItem('userNickname');
+    isAuthenticated.value = false;
+    userNickname.value = '';
+    window.dispatchEvent(new CustomEvent('logoutSuccess'))
+    router.push('/');
+  });
 };
 
 const checkAuthStatus = () => {

@@ -184,11 +184,7 @@ export default {
         
         if (loginResponse && loginResponse.access_token) {
           // Login successful - tokens are already stored in localStorage by UsersAPI
-          console.log('Login successful, tokens stored:', {
-            access_token: loginResponse.access_token ? 'present' : 'missing',
-            refresh_token: loginResponse.refresh_token ? 'present' : 'missing',
-            nickname: loginResponse.nickname
-          })
+          console.log('Login successful, access token stored')
           
           // Store nickname in localStorage for display
           if (loginResponse.nickname) {
