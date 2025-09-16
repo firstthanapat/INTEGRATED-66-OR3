@@ -71,7 +71,8 @@ public class AuthController {
             }
             Cookie cookie = new Cookie("refresh_token", login.getRefresh_token());
             cookie.setHttpOnly(true);
-            cookie.setPath("/itb-mshop/v2/auth");
+            // Adjust path to match deployed base path
+            cookie.setPath("/or3/itb-mshop/v2/auth");
             cookie.setMaxAge(24 * 60 * 60);
             response.addCookie(cookie);
             return ResponseEntity.ok(new AccessTokenResponse(login.getAccess_token()));
@@ -109,6 +110,15 @@ public class AuthController {
         }
         try {
             jwtUtil.validateToken(refreshToken);
+            if (!jwtUtil.isRefreshToken(refreshToken)) {
+                AuthenticationErrorResponse err = new AuthenticationErrorResponse(
+                    401,
+                    "Unauthorized",
+                    "Token is not a refresh token",
+                    "/itb-mshop/v2/auth/refresh"
+                );
+                return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(err);
+            }
             Integer userId = jwtUtil.getUserIdFromToken(refreshToken);
             String email = jwtUtil.getEmailFromToken(refreshToken);
             String access = jwtUtil.generateAccessToken(userId, email, "", "USER");

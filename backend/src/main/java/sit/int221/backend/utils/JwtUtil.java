@@ -85,6 +85,7 @@ public class JwtUtil {
         claims.put("nickname", nickname);
         claims.put("email", email);
         claims.put("role", role);
+        claims.put("type", "access");
         
         return Jwts.builder()
                 .setClaims(claims)
@@ -108,5 +109,17 @@ public class JwtUtil {
                 .setExpiration(new Date(System.currentTimeMillis() + refreshExpiration))
                 .signWith(getSigningKey(), Jwts.SIG.HS256)
                 .compact();
+    }
+
+    public boolean isAccessToken(String token) {
+        Claims claims = validateToken(token);
+        String type = claims.get("type", String.class);
+        return "access".equals(type);
+    }
+
+    public boolean isRefreshToken(String token) {
+        Claims claims = validateToken(token);
+        String type = claims.get("type", String.class);
+        return "refresh".equals(type);
     }
 }

@@ -129,6 +129,9 @@ public class UserService {
     public UserProfileResponse getUserProfile(Integer id, String accessToken) {
         // Validate token and ensure id in token matches requested id
         Claims claims = jwtUtil.validateToken(accessToken);
+        if (!jwtUtil.isAccessToken(accessToken)) {
+            throw new RuntimeException("Invalid token type: access token required");
+        }
         Integer tokenUserId = claims.get("id", Integer.class);
         if (tokenUserId == null || !tokenUserId.equals(id)) {
             throw new RuntimeException("Forbidden: request user id not matched with id in access token");
@@ -154,6 +157,9 @@ public class UserService {
     public UserProfileResponse updateUserProfile(Integer id, String accessToken, UserProfileUpdateRequest body) {
         // Validate token id match
         Claims claims = jwtUtil.validateToken(accessToken);
+        if (!jwtUtil.isAccessToken(accessToken)) {
+            throw new RuntimeException("Invalid token type: access token required");
+        }
         Integer tokenUserId = claims.get("id", Integer.class);
         if (tokenUserId == null || !tokenUserId.equals(id)) {
             throw new RuntimeException("Forbidden: request user id not matched with id in access token");
@@ -195,6 +201,10 @@ public class UserService {
             
             // Validate JWT token first
             Claims claims = jwtUtil.validateToken(jwtToken);
+            String type = claims.get("type", String.class);
+            if (type != null && !"email_verification".equals(type)) {
+                throw new InvalidVerificationTokenException("Invalid verification token type");
+            }
             String email = claims.get("email", String.class);
             Integer userId = claims.get("userId", Integer.class);  
             
