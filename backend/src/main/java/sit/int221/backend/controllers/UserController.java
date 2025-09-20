@@ -6,8 +6,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import sit.int221.backend.dtos.LoginRequest;
-import sit.int221.backend.dtos.LoginResponse;
 import sit.int221.backend.dtos.profiles.UserProfileResponse;
 import sit.int221.backend.dtos.profiles.UserProfileUpdateRequest;
 import sit.int221.backend.dtos.AuthenticationErrorResponse;
@@ -22,9 +20,6 @@ public class UserController {
     
     @Autowired
     private UserService userService;
-    
-    
-  
 
     @GetMapping(value = "/v2/users/{id}", produces = "application/json")
     public ResponseEntity<?> getProfile(@PathVariable Integer id, @RequestHeader("Authorization") String authorization) {

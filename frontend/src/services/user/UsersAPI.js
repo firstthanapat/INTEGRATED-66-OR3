@@ -242,6 +242,7 @@ export default class UsersAPI {
 
   /**
    * Clear stored tokens from localStorage
+   * Note: Access token is now stored in HttpOnly cookie, so we only clear local storage
    */
   clearTokens() {
     localStorage.removeItem('access_token');
@@ -250,6 +251,8 @@ export default class UsersAPI {
   /**
    * Check if user is authenticated (has access token)
    * @returns {boolean} True if user has access token
+   * Note: Since access token is now in HttpOnly cookie, we can't check it directly
+   * We'll use a simple flag stored in localStorage to track login state
    */
   isAuthenticated() {
     return !!this.getAccessToken();
@@ -267,6 +270,7 @@ export default class UsersAPI {
     return data;
   }
 
+
   async updateProfile(userId, payload) {
     const access = this.getAccessToken();
     const res = await fetch(`${this.baseUrl}/v2/users/${userId}`, {
@@ -281,4 +285,5 @@ export default class UsersAPI {
     if (!res.ok) throw data;
     return data;
   }
+
 }

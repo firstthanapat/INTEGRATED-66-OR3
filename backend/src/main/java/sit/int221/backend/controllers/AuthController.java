@@ -69,13 +69,21 @@ public class AuthController {
                 );
                 return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(err);
             }
-            Cookie cookie = new Cookie("refresh_token", login.getRefresh_token());
-            cookie.setHttpOnly(true);
-            // Adjust path to match deployed base path
-            cookie.setPath("/or3/itb-mshop/v2/auth");
-            cookie.setMaxAge(24 * 60 * 60);
-            response.addCookie(cookie);
-            return ResponseEntity.ok(new AccessTokenResponse(login.getAccess_token()));
+            // Set refresh token cookie
+            Cookie refreshCookie = new Cookie("refresh_token", login.getRefresh_token());
+            refreshCookie.setHttpOnly(true);
+            refreshCookie.setPath("/or3/itb-mshop/v2/auth");
+            refreshCookie.setMaxAge(24 * 60 * 60);
+            response.addCookie(refreshCookie);
+            
+            // Set access token cookie
+            Cookie accessCookie = new Cookie("access_token", login.getAccess_token());
+            accessCookie.setHttpOnly(true);
+            accessCookie.setPath("/or3/itb-mshop");
+            accessCookie.setMaxAge(30 * 60); // 30 minutes
+            response.addCookie(accessCookie);
+            
+            return ResponseEntity.ok(login);
         } catch (AccountNotActivatedException e) {
             AuthenticationErrorResponse err = new AuthenticationErrorResponse(
                 403,
@@ -89,16 +97,25 @@ public class AuthController {
     
     @PostMapping(value = "/v2/auth/logout")
     public ResponseEntity<Void> logout(HttpServletResponse response) {
-        Cookie cookie = new Cookie("refresh_token", "");
-        cookie.setHttpOnly(true);
-        cookie.setPath("/itb-mshop/v2/auth");
-        cookie.setMaxAge(0);
-        response.addCookie(cookie);
+        // Clear refresh token cookie
+        Cookie refreshCookie = new Cookie("refresh_token", "");
+        refreshCookie.setHttpOnly(true);
+        refreshCookie.setPath("/or3/itb-mshop/v2/auth");
+        refreshCookie.setMaxAge(0);
+        response.addCookie(refreshCookie);
+        
+        // Clear access token cookie
+        Cookie accessCookie = new Cookie("access_token", "");
+        accessCookie.setHttpOnly(true);
+        accessCookie.setPath("/or3/itb-mshop");
+        accessCookie.setMaxAge(0);
+        response.addCookie(accessCookie);
+        
         return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
     }
     
     @PostMapping(value = "/v2/auth/refresh", produces = "application/json")
-    public ResponseEntity<?> refresh(@CookieValue(value = "refresh_token", required = false) String refreshToken) {
+    public ResponseEntity<?> refresh(@CookieValue(value = "refresh_token", required = false) String refreshToken, HttpServletResponse response) {
         if (refreshToken == null || refreshToken.isEmpty()) {
             AuthenticationErrorResponse err = new AuthenticationErrorResponse(
                 400,
@@ -122,7 +139,15 @@ public class AuthController {
             Integer userId = jwtUtil.getUserIdFromToken(refreshToken);
             String email = jwtUtil.getEmailFromToken(refreshToken);
             String access = jwtUtil.generateAccessToken(userId, email, "", "USER");
-            return ResponseEntity.ok(new AccessTokenResponse(access));
+            
+            // Set new access token cookie
+            Cookie accessCookie = new Cookie("access_token", access);
+            accessCookie.setHttpOnly(true);
+            accessCookie.setPath("/or3/itb-mshop");
+            accessCookie.setMaxAge(30 * 60); // 30 minutes
+            response.addCookie(accessCookie);
+            
+            return ResponseEntity.ok(new AccessTokenResponse("Token refreshed successfully"));
         } catch (RuntimeException ex) {
             AuthenticationErrorResponse err = new AuthenticationErrorResponse(
                 400,
