@@ -66,7 +66,10 @@ public class Saleitem {
     @Column(name = "quantity", nullable = false)
     private Integer quantity;
 
-
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @OnDelete(action = OnDeleteAction.CASCADE)
+    @JoinColumn(name = "seller_id", nullable = false)
+    private User seller;
 
     @CreationTimestamp
     @Column(name = "createdOn", nullable = false, insertable = false, updatable = false)

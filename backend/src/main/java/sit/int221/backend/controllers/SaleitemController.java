@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.http.MediaType;
@@ -224,6 +225,31 @@ public class SaleitemController {
                 HttpStatus.INTERNAL_SERVER_ERROR,
                 e.getMessage() != null ? e.getMessage() : "Update failed"
             );
+        }
+    }
+
+    @GetMapping("/v2/sellers/{id}/sale-items")
+    public ResponseEntity<?> getSaleItemsBySellerId(@PathVariable Integer id, @RequestHeader("Authorization") String authorization) {
+        try {
+            String token = authorization.replace("Bearer ", "");
+            List<SaleItemDetailDTO> saleItems = saleitemService.getSaleItemsBySellerId(id, token);
+            return ResponseEntity.ok(saleItems);
+        } catch (RuntimeException e) {
+            if (e.getMessage().contains("Forbidden")) {
+                return ResponseEntity.status(HttpStatus.FORBIDDEN).body(
+                    new sit.int221.backend.dtos.AuthenticationErrorResponse(403, "Forbidden", e.getMessage(), "/itb-mshop/v2/sellers/" + id + "/sale-items")
+                );
+            } else if (e.getMessage().contains("Unauthorized")) {
+                return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(
+                    new sit.int221.backend.dtos.AuthenticationErrorResponse(401, "Unauthorized", e.getMessage(), "/itb-mshop/v2/sellers/" + id + "/sale-items")
+                );
+            } else {
+                return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(
+                    new sit.int221.backend.dtos.AuthenticationErrorResponse(400, "Bad Request", e.getMessage(), "/itb-mshop/v2/sellers/" + id + "/sale-items")
+                );
+            }
+        } catch (Exception e) {
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Failed to fetch seller's sale items");
         }
     }
 

@@ -13,6 +13,7 @@ import EmailVerificationView from '@/views/EmailVerificationView.vue';
 import SignInView from '@/views/SignInView.vue';
 import ProfileView from '@/views/ProfileView.vue';
 import EditProfileView from '@/views/EditProfileView.vue';
+import fetcher from '@/libs/fetcher';
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -26,13 +27,37 @@ const router = createRouter({
     { path: '/sale-items/:id', name: 'sale-item-details', component: SaleItemsDetailsView },
     { path: '/sale-items/add', name: 'add-sale-item', component: AddSaleItemView },
     { path: '/sale-items/:id/edit', name: 'edit-sale-item', component: EditSaleItemView },
-    { path: '/sale-items/list', name: 'list-sale-item', component: SaleItemsListView },
+    { path: '/sale-items/list', name: 'list-sale-item', component: SaleItemsListView, meta: { requiresAuth: true, requiresSeller: true } },
     { path: '/brands', name: 'list-brand-item', component: BrandListView},
     { path: '/brands/add', name: 'add-brand-item', component: AddBrandView },
     { path: '/brands/:id/edit', name: 'edit-brand', component: EditBrandView }
     ,{ path: '/profile', name: 'profile', component: ProfileView }
     ,{ path: '/profile/edit', name: 'profile-edit', component: EditProfileView }
   ]
+});
+
+// Navigation guard to check authentication and user role
+router.beforeEach((to, from, next) => {
+  // Check if route requires authentication
+  if (to.meta.requiresAuth) {
+    if (!fetcher.users.isAuthenticated()) {
+      // Redirect to sign in if not authenticated
+      next('/signin');
+      return;
+    }
+    
+    // Check if route requires seller role
+    if (to.meta.requiresSeller) {
+      const userRole = fetcher.users.getUserRole();
+      if (userRole !== 'SELLER') {
+        // Redirect buyer to gallery page
+        next('/sale-items-gallery');
+        return;
+      }
+    }
+  }
+  
+  next();
 });
 
 export default router; 

@@ -48,6 +48,10 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import sit.int221.backend.exceptions.ImageUpdateException;
 import sit.int221.backend.exceptions.ImageNotFoundException;
+import sit.int221.backend.utils.JwtUtil;
+import sit.int221.backend.entities.User;
+import sit.int221.backend.repositories.UserRepository;
+import io.jsonwebtoken.Claims;
 import sit.int221.backend.exceptions.TooManyImagesException;
 
 @Service
@@ -66,6 +70,10 @@ public class SaleitemService {
  
     @Autowired
     private GoogleCloudStorageService googleCloudStorageService;
+    @Autowired
+    private JwtUtil jwtUtil;
+    @Autowired
+    private UserRepository userRepository;
 
     public SaleitemService(SaleitemRepository saleitemRepository) {
         this.saleitemRepository = saleitemRepository;
@@ -1346,5 +1354,28 @@ public class SaleitemService {
             })
             .findFirst()
             .orElse(null);
+    }
+    
+    public List<SaleItemDetailDTO> getSaleItemsBySellerId(Integer sellerId, String accessToken) {
+        // Validate token and ensure id in token matches requested id
+        Claims claims = jwtUtil.validateToken(accessToken);
+        if (!jwtUtil.isAccessToken(accessToken)) {
+            throw new RuntimeException("Invalid token type: access token required");
+        }
+        Integer tokenUserId = claims.get("id", Integer.class);
+        if (tokenUserId == null || !tokenUserId.equals(sellerId)) {
+            throw new RuntimeException("Forbidden: request seller id not matched with id in access token");
+        }
+        
+        // Check if user is active
+        User user = userRepository.findById(sellerId).orElseThrow(() -> new RuntimeException("Unauthorized: Seller not found"));
+        if (user.getIsActive() == null || !user.getIsActive()) {
+            throw new RuntimeException("Forbidden: User is not active");
+        }
+        
+        List<Saleitem> saleitems = saleitemRepository.findBySellerId(sellerId);
+        return saleitems.stream()
+                .map(item -> modelMapper.map(item, SaleItemDetailDTO.class))
+                .collect(Collectors.toList());
     }
 }

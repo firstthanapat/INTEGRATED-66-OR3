@@ -40,9 +40,15 @@ const fetchItems = async () => {
   loading.value = true;
   error.value = null;
   try {
-    items.value = await fetcher.saleitems.getSaleItemsList();
+    // Get user ID from UsersAPI
+    const userId = fetcher.users.getUserId();
+    if (!userId) {
+      throw new Error('No access token found');
+    }
+    
+    items.value = await fetcher.saleitems.getSaleItemsBySellerId(userId);
   } catch (err) {
-    error.value = 'no sale item';
+    error.value = err.message || 'Failed to fetch sale items';
   } finally {
     loading.value = false;
   }

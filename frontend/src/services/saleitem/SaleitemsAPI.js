@@ -416,4 +416,39 @@ export default class SaleItemsAPI {
         }
     }
 
+    async getSaleItemsBySellerId(sellerId) {
+        try {
+            const token = localStorage.getItem('access_token');
+            if (!token) {
+                throw new Error('No access token found');
+            }
+
+            const response = await fetch(`${this.baseUrl}/v2/sellers/${sellerId}/sale-items`, {
+                method: 'GET',
+                headers: {
+                    'Authorization': `Bearer ${token}`,
+                    'Content-Type': 'application/json',
+                },
+            });
+
+            if (!response.ok) {
+                if (response.status === 400) {
+                    throw new Error('Missing/Invalid request parameters');
+                } else if (response.status === 401) {
+                    throw new Error('Seller not found or invalid token');
+                } else if (response.status === 403) {
+                    throw new Error('User is not active or request seller id not matched with id in access token');
+                } else {
+                    throw new Error('Failed to fetch seller\'s sale items');
+                }
+            }
+
+            const data = await response.json();
+            return data;
+        } catch (error) {
+            console.error('Error fetching seller\'s sale items:', error);
+            throw error;
+        }
+    }
+
 }

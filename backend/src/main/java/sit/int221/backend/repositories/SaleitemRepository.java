@@ -14,4 +14,6 @@ public interface SaleitemRepository extends JpaRepository<Saleitem, Integer>, Jp
     Page<Saleitem> findByBrandNameIn(List<String> brandNames, Pageable pageable);
 
     Page<Saleitem> findAll(Pageable pageable);
+    
+    List<Saleitem> findBySellerId(Integer sellerId);
 }
