@@ -286,4 +286,43 @@ export default class UsersAPI {
     return data;
   }
 
+
+  /**
+   * Get user role from access token
+   * @returns {string|null} User role (SELLER/BUYER) or null if not authenticated
+   */
+  getUserRole() {
+    const token = this.getAccessToken();
+    if (!token) {
+      return null;
+    }
+    
+    try {
+      const payload = JSON.parse(atob(token.split('.')[1]));
+      return payload.role || null;
+    } catch (error) {
+      console.error('Error parsing token:', error);
+      return null;
+    }
+  }
+
+  /**
+   * Get user ID from access token
+   * @returns {number|null} User ID or null if not authenticated
+   */
+  getUserId() {
+    const token = this.getAccessToken();
+    if (!token) {
+      return null;
+    }
+    
+    try {
+      const payload = JSON.parse(atob(token.split('.')[1]));
+      return payload.id || null;
+    } catch (error) {
+      console.error('Error parsing token:', error);
+      return null;
+    }
+  }
+
 }
