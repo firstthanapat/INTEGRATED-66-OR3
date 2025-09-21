@@ -88,13 +88,19 @@ export default class UsersAPI {
       }
       
       if (response.ok) {
-        // Login successful - return tokens
+        // Login successful - tokens are stored in HttpOnly cookies
         const loginData = await response.json();
-        console.log('Login success, tokens received:', loginData);
+        console.log('Login success, tokens stored in HttpOnly cookies:', loginData);
         
-        // Store access token only (refresh token is in HttpOnly cookie)
-        if (loginData.access_token) {
-          localStorage.setItem('access_token', loginData.access_token);
+        // Store user info in localStorage for UI display
+        if (loginData.nickname) {
+          localStorage.setItem('userNickname', loginData.nickname);
+        }
+        if (loginData.role) {
+          localStorage.setItem('userRole', loginData.role);
+        }
+        if (loginData.id) {
+          localStorage.setItem('userId', loginData.id.toString());
         }
         
         return loginData;
@@ -143,9 +149,7 @@ export default class UsersAPI {
       });
       if (!response.ok) return null;
       const data = await response.json();
-      if (data?.access_token) {
-        localStorage.setItem('access_token', data.access_token);
-      }
+      // No need to store access token in localStorage - it's in HttpOnly cookie
       return data;
     } catch (e) {
       return null;
@@ -225,59 +229,104 @@ export default class UsersAPI {
   }
 
   /**
-   * Get stored access token from localStorage
-   * @returns {string|null} Access token or null if not found
+   * Check if user is authenticated by calling server
+   * @returns {Promise<boolean>} True if user is authenticated
    */
-  getAccessToken() {
-    return localStorage.getItem('access_token');
+  async isAuthenticated() {
+    try {
+      // Try to get current user ID from localStorage first
+      const userId = localStorage.getItem('userId');
+      if (!userId) {
+        return false;
+      }
+      
+      const response = await fetch(`${this.baseUrl}/v2/users/${userId}`, {
+        method: 'GET',
+        credentials: 'include',
+        headers: {
+          'Accept': 'application/json'
+        }
+      });
+      return response.ok;
+    } catch (error) {
+      console.error('Error checking authentication:', error);
+      return false;
+    }
   }
 
   /**
-   * Get stored refresh token from localStorage
-   * @returns {string|null} Refresh token or null if not found
+   * Get current user info from server
+   * @returns {Promise<Object|null>} User info or null if not authenticated
    */
-  getRefreshToken() {
-    return localStorage.getItem('refresh_token');
+  async getCurrentUser() {
+    try {
+      // Try to get current user ID from localStorage first
+      const userId = localStorage.getItem('userId');
+      if (!userId) {
+        return null;
+      }
+      
+      const response = await fetch(`${this.baseUrl}/v2/users/${userId}`, {
+        method: 'GET',
+        credentials: 'include',
+        headers: {
+          'Accept': 'application/json'
+        }
+      });
+      
+      if (!response.ok) {
+        return null;
+      }
+      
+      const userData = await response.json();
+      
+      // Update localStorage with fresh user data
+      if (userData.nickname) {
+        localStorage.setItem('userNickname', userData.nickname);
+      }
+      if (userData.role) {
+        localStorage.setItem('userRole', userData.role);
+      }
+      if (userData.id) {
+        localStorage.setItem('userId', userData.id.toString());
+      }
+      
+      return userData;
+    } catch (error) {
+      console.error('Error getting current user:', error);
+      return null;
+    }
   }
 
   /**
-   * Clear stored tokens from localStorage
-   * Note: Access token is now stored in HttpOnly cookie, so we only clear local storage
+   * Clear stored user data from localStorage
    */
   clearTokens() {
-    localStorage.removeItem('access_token');
-  }
-
-  /**
-   * Check if user is authenticated (has access token)
-   * @returns {boolean} True if user has access token
-   * Note: Since access token is now in HttpOnly cookie, we can't check it directly
-   * We'll use a simple flag stored in localStorage to track login state
-   */
-  isAuthenticated() {
-    return !!this.getAccessToken();
+    localStorage.removeItem('userNickname');
+    localStorage.removeItem('userRole');
+    localStorage.removeItem('userId');
   }
 
   async getProfile(userId) {
-    const access = this.getAccessToken();
     const res = await fetch(`${this.baseUrl}/v2/users/${userId}`, {
+      method: 'GET',
+      credentials: 'include',
       headers: {
-        Authorization: `Bearer ${access}`,
-      },
+        'Accept': 'application/json'
+      }
     });
     const data = await res.json();
     if (!res.ok) throw data;
     return data;
   }
 
-
   async updateProfile(userId, payload) {
-    const access = this.getAccessToken();
     const res = await fetch(`${this.baseUrl}/v2/users/${userId}`, {
       method: 'PUT',
+      credentials: 'include',
       headers: {
         'Content-Type': 'application/json',
-        Authorization: `Bearer ${access}`,
+        'Accept': 'application/json'
       },
       body: JSON.stringify(payload),
     });
@@ -288,41 +337,19 @@ export default class UsersAPI {
 
 
   /**
-   * Get user role from access token
+   * Get user role from localStorage (cached)
    * @returns {string|null} User role (SELLER/BUYER) or null if not authenticated
    */
   getUserRole() {
-    const token = this.getAccessToken();
-    if (!token) {
-      return null;
-    }
-    
-    try {
-      const payload = JSON.parse(atob(token.split('.')[1]));
-      return payload.role || null;
-    } catch (error) {
-      console.error('Error parsing token:', error);
-      return null;
-    }
+    return localStorage.getItem('userRole');
   }
 
   /**
-   * Get user ID from access token
-   * @returns {number|null} User ID or null if not authenticated
+   * Get user ID from localStorage (cached)
+   * @returns {string|null} User ID or null if not authenticated
    */
   getUserId() {
-    const token = this.getAccessToken();
-    if (!token) {
-      return null;
-    }
-    
-    try {
-      const payload = JSON.parse(atob(token.split('.')[1]));
-      return payload.id || null;
-    } catch (error) {
-      console.error('Error parsing token:', error);
-      return null;
-    }
+    return localStorage.getItem('userId');
   }
 
 }

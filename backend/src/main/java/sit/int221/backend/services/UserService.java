@@ -284,7 +284,7 @@ public class UserService {
                     user.getUserType().toString()
                 );
                 String refreshToken = jwtUtil.generateRefreshToken(user.getId(), user.getEmail());
-                return new LoginResponse(accessToken, refreshToken, user.getNickName());
+                return new LoginResponse(accessToken, refreshToken, user.getNickName(), user.getId(), user.getUserType().toString());
             }
             
             return null;

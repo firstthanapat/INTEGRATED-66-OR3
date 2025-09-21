@@ -14,24 +14,48 @@ const goToProfile = () => router.push('/profile');
 
 const logout = () => {
   fetcher.users.logout().finally(() => {
+    // Clear all user data from localStorage
     localStorage.removeItem('userNickname');
+    localStorage.removeItem('userRole');
+    localStorage.removeItem('userId');
+    
+    // Update UI state
     isAuthenticated.value = false;
     userNickname.value = '';
-    window.dispatchEvent(new CustomEvent('logoutSuccess'))
+    
+    // Dispatch logout event
+    window.dispatchEvent(new CustomEvent('logoutSuccess'));
+    
+    // Redirect to home
     router.push('/');
   });
 };
 
-const checkAuthStatus = () => {
-  isAuthenticated.value = fetcher.users.isAuthenticated();
-  if (isAuthenticated.value) {
-    userNickname.value = localStorage.getItem('userNickname') || '';
+const checkAuthStatus = async () => {
+  try {
+    // Check if user has userId in localStorage (indicates login)
+    const userId = localStorage.getItem('userId');
+    const nickname = localStorage.getItem('userNickname');
+    
+    if (userId && nickname) {
+      // User is logged in
+      isAuthenticated.value = true;
+      userNickname.value = nickname;
+    } else {
+      // User is not logged in
+      isAuthenticated.value = false;
+      userNickname.value = '';
+    }
+  } catch (error) {
+    console.error('Error checking auth status:', error);
+    isAuthenticated.value = false;
+    userNickname.value = '';
   }
 };
 
 
 const handleStorageChange = (e) => {
-  if (e.key === 'access_token' || e.key === 'userNickname') {
+  if (e.key === 'userNickname' || e.key === 'userRole' || e.key === 'userId') {
     checkAuthStatus();
   }
 };
@@ -46,16 +70,14 @@ const handleLogoutSuccess = () => {
   checkAuthStatus();
 };
 
-onMounted(() => {
-  checkAuthStatus();
+onMounted(async () => {
+  await checkAuthStatus();
   
- 
+  // Listen for storage changes (user data updates)
   window.addEventListener('storage', handleStorageChange);
   
-  
+  // Listen for login/logout events
   window.addEventListener('loginSuccess', handleLoginSuccess);
-  
-  
   window.addEventListener('logoutSuccess', handleLogoutSuccess);
 });
 

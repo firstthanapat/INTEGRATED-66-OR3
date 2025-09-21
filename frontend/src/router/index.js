@@ -37,23 +37,31 @@ const router = createRouter({
 });
 
 // Navigation guard to check authentication and user role
-router.beforeEach((to, from, next) => {
+router.beforeEach(async (to, from, next) => {
   // Check if route requires authentication
   if (to.meta.requiresAuth) {
-    if (!fetcher.users.isAuthenticated()) {
-      // Redirect to sign in if not authenticated
-      next('/signin');
-      return;
-    }
-    
-    // Check if route requires seller role
-    if (to.meta.requiresSeller) {
-      const userRole = fetcher.users.getUserRole();
-      if (userRole !== 'SELLER') {
-        // Redirect buyer to gallery page
-        next('/sale-items-gallery');
+    try {
+      const isAuthenticated = await fetcher.users.isAuthenticated();
+      if (!isAuthenticated) {
+        // Redirect to sign in if not authenticated
+        next('/signin');
         return;
       }
+      
+      // Check if route requires seller role
+      if (to.meta.requiresSeller) {
+        const userRole = fetcher.users.getUserRole();
+        if (userRole !== 'SELLER') {
+          // Redirect buyer to gallery page
+          next('/sale-items-gallery');
+          return;
+        }
+      }
+    } catch (error) {
+      console.error('Error checking authentication:', error);
+      // If there's an error checking auth, redirect to sign in
+      next('/signin');
+      return;
     }
   }
   

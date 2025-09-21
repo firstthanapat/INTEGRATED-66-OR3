@@ -182,20 +182,26 @@ export default {
         // Call login API
         const loginResponse = await fetcher.users.loginUser(form.email, form.password)
         
-        if (loginResponse && loginResponse.access_token) {
-          // Login successful - tokens are already stored in localStorage by UsersAPI
-          console.log('Login successful, access token stored')
+        if (loginResponse) {
+          // Login successful - tokens are stored in HttpOnly cookies by backend
+          console.log('Login successful, tokens stored in HttpOnly cookies')
           console.log('Login response:', loginResponse)
           
-          // Store nickname in localStorage for display
+          // Store user info in localStorage for UI display
           if (loginResponse.nickname) {
             localStorage.setItem('userNickname', loginResponse.nickname)
             console.log('Nickname stored:', loginResponse.nickname)
-          } else {
-            console.log('No nickname in response')
+          }
+          if (loginResponse.role) {
+            localStorage.setItem('userRole', loginResponse.role)
+            console.log('Role stored:', loginResponse.role)
+          }
+          if (loginResponse.id) {
+            localStorage.setItem('userId', loginResponse.id.toString())
+            console.log('User ID stored:', loginResponse.id)
           }
           
-         
+          // Dispatch login success event
           window.dispatchEvent(new CustomEvent('loginSuccess'))
           
           // Redirect to sale-items page
