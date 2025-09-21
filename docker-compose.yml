@@ -34,8 +34,6 @@ services:
       - DB_NAME=integrated
       - DB_USER=test
       - DB_PASS=1111
-      - JWT_SECRET=your-super-secret-jwt-key-here-make-it-long-and-secure
-      - JWT_EXPIRATION=86400000
 
   frontend:
     build: ./frontend
