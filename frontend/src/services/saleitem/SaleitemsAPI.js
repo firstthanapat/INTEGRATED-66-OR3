@@ -377,6 +377,11 @@ export default class SaleItemsAPI {
     }
     async addSaleItemWithImages(saleItemData, files = []) {
         try {
+            const token = localStorage.getItem('access_token');
+            if (!token) {
+                throw new Error('No access token found');
+            }
+
             const formData = new FormData();
             
             // Add sale item data as JSON string
@@ -400,12 +405,23 @@ export default class SaleItemsAPI {
 
             const response = await fetch(`${this.baseUrl}/v2/sale-items`, {
                 method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${token}`
+                },
                 body: formData
             });
             
             if (!response.ok) {
-                const errorText = await response.text();
-                throw new Error(`Failed to add sale item: ${errorText}`);
+                if (response.status === 400) {
+                    throw new Error('Missing/Invalid request parameters');
+                } else if (response.status === 401) {
+                    throw new Error('Seller not found or invalid token');
+                } else if (response.status === 403) {
+                    throw new Error('User is not active or user is not a SELLER');
+                } else {
+                    const errorText = await response.text();
+                    throw new Error(`Failed to add sale item: ${errorText}`);
+                }
             }
             
             const data = await response.json();

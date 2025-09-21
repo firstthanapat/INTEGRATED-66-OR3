@@ -346,8 +346,27 @@ public class SaleitemService {
     }
 
     @Transactional(propagation = Propagation.REQUIRES_NEW)
-    public SaleItemDetailDTO createSaleItemV2(SaleItemDetailForCreateOrUpdateDto request, List<MultipartFile> images) {
+    public SaleItemDetailDTO createSaleItemV2(SaleItemDetailForCreateOrUpdateDto request, List<MultipartFile> images, String accessToken) {
         try {
+            // Validate token and get seller ID
+            Claims claims = jwtUtil.validateToken(accessToken);
+            if (!jwtUtil.isAccessToken(accessToken)) {
+                throw new RuntimeException("Invalid token type: access token required");
+            }
+            Integer sellerId = claims.get("id", Integer.class);
+            String userRole = claims.get("role", String.class);
+            
+            // Check if user is SELLER
+            if (!"SELLER".equals(userRole)) {
+                throw new RuntimeException("Forbidden: Only SELLER users can create sale items");
+            }
+            
+            // Check if user is active
+            User user = userRepository.findById(sellerId).orElseThrow(() -> new RuntimeException("Unauthorized: Seller not found"));
+            if (user.getIsActive() == null || !user.getIsActive()) {
+                throw new RuntimeException("Forbidden: User is not active");
+            }
+            
             // Validate required fields
             if (request.getModel() == null || request.getModel().trim().isEmpty()) {
                 throw new SaleItemCreateException("Model is required");
@@ -377,6 +396,7 @@ public class SaleitemService {
             saleitem.setStorageGb(request.getStorageGb());
             saleitem.setColor(request.getColor());
             saleitem.setBrand(brand);
+            saleitem.setSeller(user); // Set the seller from the authenticated user
             saleitem.setCreatedOn(Instant.now());
             saleitem.setUpdatedOn(Instant.now());
 

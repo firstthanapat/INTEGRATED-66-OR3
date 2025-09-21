@@ -80,17 +80,17 @@ onUnmounted(() => {
         <template v-if="isAuthenticated">
           <!-- Authenticated user menu -->
           <span class="text-sm text-white">
-            Welcome, <span class="font-semibold">{{ userNickname }}</span>
+            Welcome, <span class="font-semibold itbms-nickname">{{ userNickname }}</span>
           </span>
           <button 
             @click="goToProfile"
-            class="text-sm text-white hover:text-blue-100 hover:underline transition px-4 py-1.5 rounded-md"
+            class="text-sm text-white hover:text-blue-100 hover:underline transition px-4 py-1.5 rounded-md itbms-profile"
           >
             Profile
           </button>
           <button 
             @click="logout"
-            class="text-sm text-white hover:text-blue-100 hover:underline transition px-4 py-1.5 rounded-md"
+            class="text-sm text-white hover:text-blue-100 hover:underline transition px-4 py-1.5 rounded-md itbms-logout"
           >
             Logout
           </button>

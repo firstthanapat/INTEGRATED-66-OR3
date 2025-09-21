@@ -171,10 +171,20 @@ public class SaleitemController {
     @PostMapping("/v2/sale-items")
     public ResponseEntity<SaleItemDetailDTO> createSaleItemV2(
             @ModelAttribute SaleItemDetailForCreateOrUpdateDto newSaleItem,
-            @RequestParam(required = false) List<MultipartFile> images) {
+            @RequestParam(required = false) List<MultipartFile> images,
+            @RequestHeader("Authorization") String authorization) {
         try {
-            SaleItemDetailDTO responseDTO = saleitemService.createSaleItemV2(newSaleItem, images);
+            String token = authorization.replace("Bearer ", "");
+            SaleItemDetailDTO responseDTO = saleitemService.createSaleItemV2(newSaleItem, images, token);
             return new ResponseEntity<>(responseDTO, HttpStatus.CREATED);
+        } catch (RuntimeException e) {
+            if (e.getMessage().contains("Forbidden")) {
+                return ResponseEntity.status(HttpStatus.FORBIDDEN).body(null);
+            } else if (e.getMessage().contains("Unauthorized")) {
+                return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(null);
+            } else {
+                return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(null);
+            }
         } catch (Exception e) {
             throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Sale item create failed");
         }
