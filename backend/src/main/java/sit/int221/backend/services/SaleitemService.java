@@ -118,7 +118,7 @@ public class SaleitemService {
             }
 
             Brand brand = brandRepository.findById(request.getBrand().getId())
-                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Brand not found"));
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Brand not found"));
 
             Saleitem saleitem = modelMapper.map(request, Saleitem.class);
             saleitem.setBrand(brand);
@@ -382,7 +382,7 @@ public class SaleitemService {
             }
 
             Brand brand = brandRepository.findById(request.getBrand().getId())
-                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Brand not found"));
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Brand not found"));
 
             // Create Saleitem entity
             Saleitem saleitem = new Saleitem();
@@ -566,7 +566,7 @@ public class SaleitemService {
                 if (saleItemData.getBrand() != null && saleItemData.getBrand().getId() != null) {
                     System.out.println("[updateSaleItemV2] brandId=" + saleItemData.getBrand().getId());
                     Brand brand = brandRepository.findById(saleItemData.getBrand().getId())
-                            .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Brand not found"));
+                            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Brand not found"));
                     existingSaleitem.setBrand(brand);
                 }
                 existingSaleitem.setUpdatedOn(Instant.now());
@@ -763,7 +763,7 @@ public class SaleitemService {
                 }
                 if (saleItemData.getBrand() != null && saleItemData.getBrand().getId() != null) {
                     Brand brand = brandRepository.findById(saleItemData.getBrand().getId())
-                            .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Brand not found"));
+                            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Brand not found"));
                     existingSaleitem.setBrand(brand);
                 }
                 existingSaleitem.setUpdatedOn(Instant.now());
@@ -908,7 +908,7 @@ public class SaleitemService {
             // Update brand if provided
             if (saleItemData.getBrand() != null && saleItemData.getBrand().getId() != null) {
                 Brand brand = brandRepository.findById(saleItemData.getBrand().getId())
-                        .orElseThrow(() -> new SaleItemCreateException("Brand not found"));
+                        .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Brand not found"));
                 existingSaleitem.setBrand(brand);
             }
             
