@@ -77,6 +77,10 @@ const onSave = async () => {
     <ErrorDisplay v-else-if="error" :message="errorMessage" />
     <form v-else @submit.prevent="onSave" class="space-y-3">
       <div>
+        <label>Nickname</label>
+        <input type="text" v-model="form.nickName" :disabled="saving" required>
+      </div>
+      <div>
         <label>Email</label>
         <input type="email" v-model="form.email" disabled>
       </div>
@@ -85,8 +89,8 @@ const onSave = async () => {
         <input type="text" v-model="form.fullName" :disabled="saving" required>
       </div>
       <div>
-        <label>Nickname</label>
-        <input type="text" v-model="form.nickName" :disabled="saving" required>
+        <label>Buyer</label>
+        <input type="email" v-model="form.userType" disabled>
       </div>
       <div v-if="form.userType === 'SELLER'">
         <div>
