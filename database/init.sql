@@ -185,7 +185,7 @@ VALUES
 (2, 'Somkiat', 'itbkk.somkiat@ad.sit.kmutt.ac.th', '$argon2id$v=19$m=65536,t=3,p=4$VQB261NrftTiN9KAgLt8cw==$cqjk58ScnnkP6LTA5aMDoDSza+esVimcil6EweOc560=', 'Somkiat  Luckchart', 'BUYER', NULL, NULL, NULL, NULL, NULL, NULL, 1, '2024-01-01 08:00:00', '2024-01-01 08:00:00'),
 (3, 'Somsuan', 'itbkk.somsuan@ad.sit.kmutt.ac.th', '$argon2id$v=19$m=65536,t=3,p=4$VQB261NrftTiN9KAgLt8cw==$cqjk58ScnnkP6LTA5aMDoDSza+esVimcil6EweOc560=', 'Somsuan Hundee', 'SELLER', '834567890', '0371234567', 'Bangkok Bank', '1000111100222', '1000111100222_front.png', '1000111100222_back.png', 1, '2024-01-01 08:00:00', '2024-01-01 08:00:00'),
 (4, 'Somsuk', 'itbkk.somsuk@ad.sit.kmutt.ac.th', '$argon2id$v=19$m=65536,t=3,p=4$VQB261NrftTiN9KAgLt8cw==$cqjk58ScnnkP6LTA5aMDoDSza+esVimcil6EweOc560=', 'Somsuk  Fundee', 'SELLER', '845678901', '02371234567', 'Saim Commercial Bank', '1000111100333', '1000111100333_front.png', '1000111100333_back.png', 1, '2024-01-01 08:00:00', '2024-01-01 08:00:00'),
-(5, 'Somsak', 'itbkk.somsak@ad.sit.kmutt.ac.th', '$argon2id$v=19$m=65536,t=3,p=4$VQB261NrftTiN9KAgLt8cw==$cqjk58ScnnkP6LTA5aMDoDSza+esVimcil6EweOc560=', 'Soksak  Saksit', 'SELLER', '856789012', '0373456789', 'Bangkok Bank', '1000111100444', '1000111100444_front.png', '1000111100444_back.png', 1, '2024-01-01 08:00:00', '2024-01-01 08:00:00');
+(5, 'Somsak', 'itbkk.somsak@ad.sit.kmutt.ac.th', '$argon2id$v=19$m=65536,t=3,p=4$VQB261NrftTiN9KAgLt8cw==$cqjk58ScnnkP6LTA5aMDoDSza+esVimcil6EweOc560=', 'Somsak  Saksit', 'SELLER', '856789012', '0373456789', 'Bangkok Bank', '1000111100444', '1000111100444_front.png', '1000111100444_back.png', 1, '2024-01-01 08:00:00', '2024-01-01 08:00:00');
 
 
 INSERT INTO brand (id, name, websiteUrl, isActive, countryOfOrigin, createdOn, updatedOn)
