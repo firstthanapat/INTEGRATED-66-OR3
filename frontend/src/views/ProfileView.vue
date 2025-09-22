@@ -50,10 +50,9 @@ onMounted(async () => {
     <div v-if="loading">Loading...</div>
     <ErrorDisplay v-else-if="error" :message="errorMessage" />
     <div v-else class="space-y-2">
-      <p><b>ID:</b> {{ profile.id }}</p>
+      <p><b>Nickname:</b> {{ profile.nickName }}</p>
       <p><b>Email:</b> {{ profile.email }}</p>
       <p><b>Full name:</b> {{ profile.fullName }}</p>
-      <p><b>Nickname:</b> {{ profile.nickName }}</p>
       <p><b>User type:</b> {{ profile.userType }}</p>
       <template v-if="profile.userType === 'SELLER'">
         <p><b>Phone:</b> {{ profile.phoneNumberMasked }}</p>
