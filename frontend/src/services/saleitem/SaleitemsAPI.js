@@ -1,3 +1,5 @@
+import tokenManager from '@/libs/TokenManager';
+
 export default class SaleItemsAPI {
     constructor(baseUrl) {
         this.baseUrl = baseUrl;
@@ -377,11 +379,6 @@ export default class SaleItemsAPI {
     }
     async addSaleItemWithImages(saleItemData, files = []) {
         try {
-            const token = localStorage.getItem('access_token');
-            if (!token) {
-                throw new Error('No access token found');
-            }
-
             const formData = new FormData();
             
             // Add sale item data as JSON string
@@ -403,11 +400,8 @@ export default class SaleItemsAPI {
                 }
             });
 
-            const response = await fetch(`${this.baseUrl}/v2/sale-items`, {
+            const response = await tokenManager.authenticatedRequest(`${this.baseUrl}/v2/sale-items`, {
                 method: 'POST',
-                headers: {
-                    'Authorization': `Bearer ${token}`
-                },
                 body: formData
             });
             
@@ -434,15 +428,9 @@ export default class SaleItemsAPI {
 
     async getSaleItemsBySellerId(sellerId) {
         try {
-            const token = localStorage.getItem('access_token');
-            if (!token) {
-                throw new Error('No access token found');
-            }
-
-            const response = await fetch(`${this.baseUrl}/v2/sellers/${sellerId}/sale-items`, {
+            const response = await tokenManager.authenticatedRequest(`${this.baseUrl}/v2/sellers/${sellerId}/sale-items`, {
                 method: 'GET',
                 headers: {
-                    'Authorization': `Bearer ${token}`,
                     'Content-Type': 'application/json',
                 },
             });

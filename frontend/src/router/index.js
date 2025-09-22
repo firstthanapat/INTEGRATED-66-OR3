@@ -14,6 +14,7 @@ import SignInView from '@/views/SignInView.vue';
 import ProfileView from '@/views/ProfileView.vue';
 import EditProfileView from '@/views/EditProfileView.vue';
 import fetcher from '@/libs/fetcher';
+import tokenManager from '@/libs/TokenManager';
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -48,7 +49,7 @@ router.beforeEach((to, from, next) => {
     
     // Check if route requires seller role
     if (to.meta.requiresSeller) {
-      const userRole = fetcher.users.getUserRole();
+      const userRole = tokenManager.getUserRole();
       if (userRole !== 'SELLER') {
         // Redirect buyer to gallery page
         next('/sale-items-gallery');

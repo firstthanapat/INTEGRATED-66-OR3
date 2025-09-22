@@ -2,6 +2,7 @@
 import { ref, onMounted, watch } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import fetcher from '@/libs/fetcher';
+import tokenManager from '@/libs/TokenManager';
 import SuccessMessage from '@/components/common/SuccessMessage.vue';
 import ErrorDisplay from '@/components/common/ErrorDisplay.vue';
 import LoadingSpinner from '@/components/common/LoadingSpinner.vue';
@@ -40,8 +41,8 @@ const fetchItems = async () => {
   loading.value = true;
   error.value = null;
   try {
-    // Get user ID from UsersAPI
-    const userId = fetcher.users.getUserId();
+    // Get user ID from TokenManager
+    const userId = tokenManager.getUserId();
     if (!userId) {
       throw new Error('No access token found');
     }

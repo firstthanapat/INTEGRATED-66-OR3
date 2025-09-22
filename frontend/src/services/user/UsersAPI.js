@@ -1,3 +1,5 @@
+import tokenManager from '@/libs/TokenManager';
+
 export default class UsersAPI {
   constructor(baseUrl) {
     this.baseUrl = baseUrl;
@@ -229,7 +231,7 @@ export default class UsersAPI {
    * @returns {string|null} Access token or null if not found
    */
   getAccessToken() {
-    return localStorage.getItem('access_token');
+    return tokenManager.getAccessToken();
   }
 
   /**
@@ -251,20 +253,13 @@ export default class UsersAPI {
   /**
    * Check if user is authenticated (has access token)
    * @returns {boolean} True if user has access token
-   * Note: Since access token is now in HttpOnly cookie, we can't check it directly
-   * We'll use a simple flag stored in localStorage to track login state
    */
   isAuthenticated() {
-    return !!this.getAccessToken();
+    return tokenManager.isAuthenticated();
   }
 
   async getProfile(userId) {
-    const access = this.getAccessToken();
-    const res = await fetch(`${this.baseUrl}/v2/users/${userId}`, {
-      headers: {
-        Authorization: `Bearer ${access}`,
-      },
-    });
+    const res = await tokenManager.authenticatedRequest(`${this.baseUrl}/v2/users/${userId}`);
     const data = await res.json();
     if (!res.ok) throw data;
     return data;
@@ -272,12 +267,10 @@ export default class UsersAPI {
 
 
   async updateProfile(userId, payload) {
-    const access = this.getAccessToken();
-    const res = await fetch(`${this.baseUrl}/v2/users/${userId}`, {
+    const res = await tokenManager.authenticatedRequest(`${this.baseUrl}/v2/users/${userId}`, {
       method: 'PUT',
       headers: {
         'Content-Type': 'application/json',
-        Authorization: `Bearer ${access}`,
       },
       body: JSON.stringify(payload),
     });
@@ -292,18 +285,7 @@ export default class UsersAPI {
    * @returns {string|null} User role (SELLER/BUYER) or null if not authenticated
    */
   getUserRole() {
-    const token = this.getAccessToken();
-    if (!token) {
-      return null;
-    }
-    
-    try {
-      const payload = JSON.parse(atob(token.split('.')[1]));
-      return payload.role || null;
-    } catch (error) {
-      console.error('Error parsing token:', error);
-      return null;
-    }
+    return tokenManager.getUserRole();
   }
 
   /**
@@ -311,18 +293,7 @@ export default class UsersAPI {
    * @returns {number|null} User ID or null if not authenticated
    */
   getUserId() {
-    const token = this.getAccessToken();
-    if (!token) {
-      return null;
-    }
-    
-    try {
-      const payload = JSON.parse(atob(token.split('.')[1]));
-      return payload.id || null;
-    } catch (error) {
-      console.error('Error parsing token:', error);
-      return null;
-    }
+    return tokenManager.getUserId();
   }
 
 }
