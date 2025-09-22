@@ -22,7 +22,8 @@ public class JwtUtil {
     @Value("${jwt.refresh-expiration:86400000}") // 24 hours default
     private Long refreshExpiration;
     
-    @Value("${jwt.issuer:http://localhost/or3}")
+    // @Value("${jwt.issuer:http://localhost/or3}")
+    @Value("${jwt.issuer:http://intproj24.sit.kmutt.ac.th/or3}")
     private String issuer;
 
     private SecretKey getSigningKey() {
