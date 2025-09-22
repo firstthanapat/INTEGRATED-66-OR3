@@ -76,13 +76,6 @@ public class AuthController {
             refreshCookie.setMaxAge(24 * 60 * 60);
             response.addCookie(refreshCookie);
             
-            // Set access token cookie
-            Cookie accessCookie = new Cookie("access_token", login.getAccess_token());
-            accessCookie.setHttpOnly(true);
-            accessCookie.setPath("/or3/itb-mshop");
-            accessCookie.setMaxAge(30 * 60); // 30 minutes
-            response.addCookie(accessCookie);
-            
             return ResponseEntity.ok(login);
         } catch (AccountNotActivatedException e) {
             AuthenticationErrorResponse err = new AuthenticationErrorResponse(
@@ -103,13 +96,6 @@ public class AuthController {
         refreshCookie.setPath("/or3/itb-mshop/v2/auth");
         refreshCookie.setMaxAge(0);
         response.addCookie(refreshCookie);
-        
-        // Clear access token cookie
-        Cookie accessCookie = new Cookie("access_token", "");
-        accessCookie.setHttpOnly(true);
-        accessCookie.setPath("/or3/itb-mshop");
-        accessCookie.setMaxAge(0);
-        response.addCookie(accessCookie);
         
         return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
     }
@@ -140,14 +126,7 @@ public class AuthController {
             String email = jwtUtil.getEmailFromToken(refreshToken);
             String access = jwtUtil.generateAccessToken(userId, email, "", "USER");
             
-            // Set new access token cookie
-            Cookie accessCookie = new Cookie("access_token", access);
-            accessCookie.setHttpOnly(true);
-            accessCookie.setPath("/or3/itb-mshop");
-            accessCookie.setMaxAge(30 * 60); // 30 minutes
-            response.addCookie(accessCookie);
-            
-            return ResponseEntity.ok(new AccessTokenResponse("Token refreshed successfully"));
+            return ResponseEntity.ok(new AccessTokenResponse(access));
         } catch (RuntimeException ex) {
             AuthenticationErrorResponse err = new AuthenticationErrorResponse(
                 400,
