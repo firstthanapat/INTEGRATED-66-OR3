@@ -6,6 +6,7 @@ import { useRouter } from 'vue-router';
 
 const router = useRouter();
 const loading = ref(true);
+const saving = ref(false);
 const error = ref(false);
 const errorMessage = ref('');
 const original = ref(null);
@@ -50,6 +51,10 @@ onMounted(async () => {
 });
 
 const onSave = async () => {
+  saving.value = true;
+  error.value = false;
+  errorMessage.value = '';
+  
   try {
     const token = localStorage.getItem('access_token');
     const userId = JSON.parse(atob(token.split('.')[1])).id;
@@ -59,6 +64,8 @@ const onSave = async () => {
   } catch (e) {
     error.value = true;
     errorMessage.value = e?.message || 'Failed to update profile';
+  } finally {
+    saving.value = false;
   }
 };
 </script>
@@ -75,11 +82,11 @@ const onSave = async () => {
       </div>
       <div>
         <label>Full name</label>
-        <input type="text" v-model="form.fullName" required>
+        <input type="text" v-model="form.fullName" :disabled="saving" required>
       </div>
       <div>
         <label>Nickname</label>
-        <input type="text" v-model="form.nickName" required>
+        <input type="text" v-model="form.nickName" :disabled="saving" required>
       </div>
       <div v-if="form.userType === 'SELLER'">
         <div>
@@ -96,8 +103,10 @@ const onSave = async () => {
         </div>
       </div>
       <div class="space-x-2">
-        <button class="btn" type="submit" :disabled="!changed">Save</button>
-        <router-link class="btn" to="/profile">Cancel</router-link>
+        <button class="btn" type="submit" :disabled="!changed || saving">
+          {{ saving ? 'Saving...' : 'Save' }}
+        </button>
+        <router-link class="btn" to="/profile" :class="{ disabled: saving }">Cancel</router-link>
       </div>
     </form>
   </div>
@@ -105,7 +114,10 @@ const onSave = async () => {
 
 <style scoped>
 .btn { display:inline-block; padding: 6px 12px; border: 1px solid #ccc; border-radius:4px; }
+.btn:disabled { opacity: 0.6; cursor: not-allowed; }
+.btn.disabled { opacity: 0.6; cursor: not-allowed; pointer-events: none; }
 input { border:1px solid #ccc; padding:6px; border-radius:4px; width: 320px; }
+input:disabled { opacity: 0.6; cursor: not-allowed; background-color: #f5f5f5; }
 label { display:block; margin-bottom:4px; }
 div { margin-bottom:8px; }
 </style>
