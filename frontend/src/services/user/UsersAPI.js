@@ -289,4 +289,12 @@ export default class UsersAPI {
     return tokenManager.getUserId();
   }
 
+  /**
+   * Get user nickname from access token
+   * @returns {string|null} User nickname or null if not authenticated
+   */
+  getNickname() {
+    return tokenManager.getNickname();
+  }
+
 }

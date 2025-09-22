@@ -187,13 +187,7 @@ export default {
           console.log('Login successful, access token stored')
           console.log('Login response:', loginResponse)
           
-          // Store nickname in localStorage for display
-          if (loginResponse.nickname) {
-            localStorage.setItem('userNickname', loginResponse.nickname)
-            console.log('Nickname stored:', loginResponse.nickname)
-          } else {
-            console.log('No nickname in response')
-          }
+
           
          
           window.dispatchEvent(new CustomEvent('loginSuccess'))

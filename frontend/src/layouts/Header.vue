@@ -2,6 +2,7 @@
 import { ref, onMounted, onUnmounted } from 'vue';
 import { useRouter } from 'vue-router';
 import fetcher from '@/libs/fetcher';
+import tokenManager from '@/libs/TokenManager';
 
 const router = useRouter();
 const isAuthenticated = ref(false);
@@ -14,7 +15,6 @@ const goToProfile = () => router.push('/profile');
 
 const logout = () => {
   fetcher.users.logout().finally(() => {
-    localStorage.removeItem('userNickname');
     isAuthenticated.value = false;
     userNickname.value = '';
     window.dispatchEvent(new CustomEvent('logoutSuccess'))
@@ -25,13 +25,13 @@ const logout = () => {
 const checkAuthStatus = () => {
   isAuthenticated.value = fetcher.users.isAuthenticated();
   if (isAuthenticated.value) {
-    userNickname.value = localStorage.getItem('userNickname') || '';
+    userNickname.value = tokenManager.getNickname() || '';
   }
 };
 
 
 const handleStorageChange = (e) => {
-  if (e.key === 'access_token' || e.key === 'userNickname') {
+  if (e.key === 'access_token') {
     checkAuthStatus();
   }
 };
