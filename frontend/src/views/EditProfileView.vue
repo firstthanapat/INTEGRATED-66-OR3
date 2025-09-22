@@ -59,21 +59,21 @@ const onSave = async () => {
     const token = localStorage.getItem('access_token');
     const userId = JSON.parse(atob(token.split('.')[1])).id;
     
-    // Trim the form data before sending
+    // Send form data as-is (trimming will be handled by backend)
     const payload = { 
-      nickName: form.value.nickName?.trim(), 
-      fullName: form.value.fullName?.trim(), 
-      email: form.value.email?.trim() 
+      nickName: form.value.nickName, 
+      fullName: form.value.fullName, 
+      email: form.value.email 
     };
     
-    await api.updateProfile(userId, payload);
+    const updatedProfile = await api.updateProfile(userId, payload);
     
-    // Update localStorage with new nickname (trimmed)
-    localStorage.setItem('userNickname', payload.nickName);
+    // Update localStorage with new nickname (trimmed by backend)
+    localStorage.setItem('userNickname', updatedProfile.nickName);
     
     // Dispatch custom event to notify Header component
     window.dispatchEvent(new CustomEvent('profileUpdated', { 
-      detail: { nickname: payload.nickName } 
+      detail: { nickname: updatedProfile.nickName } 
     }));
     
     router.push('/profile');
@@ -92,18 +92,18 @@ const onSave = async () => {
     <div v-if="loading">Loading...</div>
     <ErrorDisplay v-else-if="error" :message="errorMessage" />
     <form v-else @submit.prevent="onSave" class="space-y-3">
-      <div class="itbms-nickname">
-        <label>Nickname</label>
-        <input type="text" v-model="form.nickName" @blur="form.nickName = form.nickName?.trim()" :disabled="saving" required>
-      </div>
-      <div class="itbms-email">
-        <label>Email</label>
-        <input type="email" v-model="form.email" disabled>
-      </div>
-      <div class="itbms-fullname">
-        <label>Full name</label>
-        <input type="text" v-model="form.fullName" @blur="form.fullName = form.fullName?.trim()" :disabled="saving" required>
-      </div>
+       <div class="itbms-nickname">
+         <label>Nickname</label>
+         <input type="text" v-model="form.nickName" :disabled="saving" required>
+       </div>
+       <div class="itbms-email">
+         <label>Email</label>
+         <input type="email" v-model="form.email" disabled>
+       </div>
+       <div class="itbms-fullname">
+         <label>Full name</label>
+         <input type="text" v-model="form.fullName" :disabled="saving" required>
+       </div>
       <div class="itbms-type">
         <label>Buyer</label>
         <input type="email" v-model="form.userType" disabled>
@@ -122,7 +122,7 @@ const onSave = async () => {
           <input type="text" :value="masked.account" disabled>
         </div>
       </div>
-      <div class="space-x-2 itbms-nickname">
+       <div class="space-x-2 itbms-save">
         <button class="btn" type="submit" :disabled="!changed || saving">
           {{ saving ? 'Saving...' : 'Save' }}
         </button>
