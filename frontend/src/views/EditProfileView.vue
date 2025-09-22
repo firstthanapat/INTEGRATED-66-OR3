@@ -1,7 +1,7 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue';
 import ErrorDisplay from '@/components/common/ErrorDisplay.vue';
-import fetcher from '@/libs/fetcher';
+import UsersAPI from '@/services/user/UsersAPI';
 import { useRouter } from 'vue-router';
 
 const router = useRouter();
@@ -11,6 +11,7 @@ const errorMessage = ref('');
 const original = ref(null);
 const form = ref({});
 const masked = ref({ phone: '', account: '' });
+const api = new UsersAPI(import.meta.env.VITE_API_BASE || '/itb-mshop');
 
 const changed = computed(() => {
   if (!original.value) return false;
@@ -33,11 +34,9 @@ const maskBankAccount = (acc) => {
 
 onMounted(async () => {
   try {
-    // Get user ID from localStorage (stored during login)
-    const userId = localStorage.getItem('userId');
-    if (!userId) throw new Error('Unauthorized');
-    
-    const data = await fetcher.users.getProfile(userId);
+    const token = localStorage.getItem('access_token');
+    const userId = JSON.parse(atob(token.split('.')[1])).id;
+    const data = await api.getProfile(userId);
     original.value = { ...data };
     form.value = { ...data };
     masked.value.phone = data.phoneNumber ? maskPhone(data.phoneNumber) : '';
@@ -52,12 +51,10 @@ onMounted(async () => {
 
 const onSave = async () => {
   try {
-    // Get user ID from localStorage (stored during login)
-    const userId = localStorage.getItem('userId');
-    if (!userId) throw new Error('Unauthorized');
-    
+    const token = localStorage.getItem('access_token');
+    const userId = JSON.parse(atob(token.split('.')[1])).id;
     const payload = { nickName: form.value.nickName, fullName: form.value.fullName, email: form.value.email };
-    await fetcher.users.updateProfile(userId, payload);
+    await api.updateProfile(userId, payload);
     router.push('/profile');
   } catch (e) {
     error.value = true;

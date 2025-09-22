@@ -1,12 +1,13 @@
 <script setup>
 import { ref, onMounted } from 'vue';
 import ErrorDisplay from '@/components/common/ErrorDisplay.vue';
-import fetcher from '@/libs/fetcher';
+import UsersAPI from '@/services/user/UsersAPI';
 
 const loading = ref(true);
 const error = ref(false);
 const errorMessage = ref('');
 const profile = ref({});
+const api = new UsersAPI(import.meta.env.VITE_API_BASE || '/itb-mshop');
 
 const maskPhone = (num) => {
   if (!num) return '';
@@ -24,11 +25,11 @@ const maskBankAccount = (acc) => {
 
 onMounted(async () => {
   try {
-    // Get user ID from localStorage (stored during login)
-    const userId = localStorage.getItem('userId');
-    if (!userId) throw new Error('Unauthorized');
-    
-    const data = await fetcher.users.getProfile(userId);
+    const token = localStorage.getItem('access_token');
+    if (!token) throw new Error('Unauthorized');
+    const payload = JSON.parse(atob(token.split('.')[1]));
+    const userId = payload.id;
+    const data = await api.getProfile(userId);
     profile.value = {
       ...data,
       phoneNumberMasked: data.phoneNumber ? maskPhone(data.phoneNumber) : undefined,

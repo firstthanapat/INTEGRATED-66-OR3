@@ -10,10 +10,8 @@ import sit.int221.backend.dtos.profiles.UserProfileResponse;
 import sit.int221.backend.dtos.profiles.UserProfileUpdateRequest;
 import sit.int221.backend.dtos.AuthenticationErrorResponse;
 import sit.int221.backend.dtos.AccountNotActivatedErrorResponse;
-import sit.int221.backend.dtos.UserResponseDto;
 import sit.int221.backend.exceptions.AccountNotActivatedException;
 import sit.int221.backend.services.UserService;
-import sit.int221.backend.utils.JwtUtil;
 
 @RestController
 @RequestMapping("/itb-mshop")
@@ -22,32 +20,11 @@ public class UserController {
     
     @Autowired
     private UserService userService;
-    
-    @Autowired
-    private JwtUtil jwtUtil;
 
     @GetMapping(value = "/v2/users/{id}", produces = "application/json")
-    public ResponseEntity<?> getProfile(@PathVariable Integer id, 
-                                      @RequestHeader(value = "Authorization", required = false) String authorization,
-                                      @CookieValue(value = "access_token", required = false) String accessToken) {
+    public ResponseEntity<?> getProfile(@PathVariable Integer id, @RequestHeader("Authorization") String authorization) {
         try {
-            String token = null;
-            
-            // Try to get token from Authorization header first (for backward compatibility)
-            if (authorization != null && authorization.startsWith("Bearer ")) {
-                token = authorization.replace("Bearer ", "");
-            }
-            // If no Authorization header, try to get from cookie
-            else if (accessToken != null && !accessToken.isEmpty()) {
-                token = accessToken;
-            }
-            
-            if (token == null) {
-                return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(
-                    new AuthenticationErrorResponse(401, "Unauthorized", "No access token provided", "/itb-mshop/v2/users/" + id)
-                );
-            }
-            
+            String token = authorization.replace("Bearer ", "");
             UserProfileResponse profile = userService.getUserProfile(id, token);
             return ResponseEntity.ok(profile);
         } catch (AccountNotActivatedException e) {
@@ -64,26 +41,9 @@ public class UserController {
     @PutMapping(value = "/v2/users/{id}", consumes = "application/json", produces = "application/json")
     public ResponseEntity<?> updateProfile(@PathVariable Integer id,
                                            @Valid @RequestBody UserProfileUpdateRequest body,
-                                           @RequestHeader(value = "Authorization", required = false) String authorization,
-                                           @CookieValue(value = "access_token", required = false) String accessToken) {
+                                           @RequestHeader("Authorization") String authorization) {
         try {
-            String token = null;
-            
-            // Try to get token from Authorization header first (for backward compatibility)
-            if (authorization != null && authorization.startsWith("Bearer ")) {
-                token = authorization.replace("Bearer ", "");
-            }
-            // If no Authorization header, try to get from cookie
-            else if (accessToken != null && !accessToken.isEmpty()) {
-                token = accessToken;
-            }
-            
-            if (token == null) {
-                return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(
-                    new AuthenticationErrorResponse(401, "Unauthorized", "No access token provided", "/itb-mshop/v2/users/" + id)
-                );
-            }
-            
+            String token = authorization.replace("Bearer ", "");
             UserProfileResponse updated = userService.updateUserProfile(id, token, body);
             return ResponseEntity.ok(updated);
         } catch (AccountNotActivatedException e) {
@@ -96,7 +56,6 @@ public class UserController {
             );
         }
     }
-    
 
 }
 

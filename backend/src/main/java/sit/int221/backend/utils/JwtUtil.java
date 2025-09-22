@@ -122,14 +122,4 @@ public class JwtUtil {
         String type = claims.get("type", String.class);
         return "refresh".equals(type);
     }
-    
-    public String getRoleFromToken(String token) {
-        Claims claims = validateToken(token);
-        return claims.get("role", String.class);
-    }
-    
-    public String getNicknameFromToken(String token) {
-        Claims claims = validateToken(token);
-        return claims.get("nickname", String.class);
-    }
 }
