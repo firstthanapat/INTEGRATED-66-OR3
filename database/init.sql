@@ -181,11 +181,11 @@ DELIMITER ;
 
 INSERT INTO users (id, nickname, email, password, fullname, account_type, mobile_number, bank_account_number, bank_name, national_id_number, national_id_front_photo, national_id_back_photo, is_active, createdOn, updatedOn)
 VALUES
-(1, 'Somchai', 'itbkk.somchai@ad.sit.kmutt.ac.th', '$argon2id$v=19$m=65536,t=3,p=4$l0MqJQpDfYuyYksV82T7QQ==$i/yyFuUIujNXV37fOCVH2136FaPEWlB/AlV+f5e2K8s=', 'Somchai Jaidee', 'BUYER', NULL, NULL, NULL, NULL, NULL, NULL, 1, '2024-01-01 08:00:00', '2024-01-01 08:00:00'),
-(2, 'Somkiat', 'itbkk.somkiat@ad.sit.kmutt.ac.th', '$argon2id$v=19$m=65536,t=3,p=4$l0MqJQpDfYuyYksV82T7QQ==$i/yyFuUIujNXV37fOCVH2136FaPEWlB/AlV+f5e2K8s=', 'Somkiat  Luckchart', 'BUYER', NULL, NULL, NULL, NULL, NULL, NULL, 1, '2024-01-01 08:00:00', '2024-01-01 08:00:00'),
-(3, 'Somsuan', 'itbkk.somsuan@ad.sit.kmutt.ac.th', '$argon2id$v=19$m=65536,t=3,p=4$l0MqJQpDfYuyYksV82T7QQ==$i/yyFuUIujNXV37fOCVH2136FaPEWlB/AlV+f5e2K8s=', 'Somsuan Hundee', 'SELLER', '834567890', '371234567', 'Bankok Bank', '1000111100222', '1000111100222_front.png', '1000111100222_back.png', 1, '2024-01-01 08:00:00', '2024-01-01 08:00:00'),
-(4, 'Somsuk', 'itbkk.somsuk@ad.sit.kmutt.ac.th', '$argon2id$v=19$m=65536,t=3,p=4$l0MqJQpDfYuyYksV82T7QQ==$i/yyFuUIujNXV37fOCVH2136FaPEWlB/AlV+f5e2K8s=', 'Somsuk  Fundee', 'SELLER', '845678901', '2371234567', 'Saim Commercial Bank', '1000111100333', '1000111100333_front.png', '1000111100333_back.png', 1, '2024-01-01 08:00:00', '2024-01-01 08:00:00'),
-(5, 'Somsak', 'itbkk.somsak@ad.sit.kmutt.ac.th', '$argon2id$v=19$m=65536,t=3,p=4$l0MqJQpDfYuyYksV82T7QQ==$i/yyFuUIujNXV37fOCVH2136FaPEWlB/AlV+f5e2K8s=', 'Soksak  Saksit', 'SELLER', '856789012', '373456789', 'Bankok Bank', '1000111100444', '1000111100444_front.png', '1000111100444_back.png', 1, '2024-01-01 08:00:00', '2024-01-01 08:00:00');
+(1, 'Somchai', 'itbkk.somchai@ad.sit.kmutt.ac.th', '$argon2id$v=19$m=65536,t=3,p=4$VQB261NrftTiN9KAgLt8cw==$cqjk58ScnnkP6LTA5aMDoDSza+esVimcil6EweOc560=', 'Somchai Jaidee', 'BUYER', NULL, NULL, NULL, NULL, NULL, NULL, 1, '2024-01-01 08:00:00', '2024-01-01 08:00:00'),
+(2, 'Somkiat', 'itbkk.somkiat@ad.sit.kmutt.ac.th', '$argon2id$v=19$m=65536,t=3,p=4$VQB261NrftTiN9KAgLt8cw==$cqjk58ScnnkP6LTA5aMDoDSza+esVimcil6EweOc560=', 'Somkiat  Luckchart', 'BUYER', NULL, NULL, NULL, NULL, NULL, NULL, 1, '2024-01-01 08:00:00', '2024-01-01 08:00:00'),
+(3, 'Somsuan', 'itbkk.somsuan@ad.sit.kmutt.ac.th', '$argon2id$v=19$m=65536,t=3,p=4$VQB261NrftTiN9KAgLt8cw==$cqjk58ScnnkP6LTA5aMDoDSza+esVimcil6EweOc560=', 'Somsuan Hundee', 'SELLER', '834567890', '371234567', 'Bankok Bank', '1000111100222', '1000111100222_front.png', '1000111100222_back.png', 1, '2024-01-01 08:00:00', '2024-01-01 08:00:00'),
+(4, 'Somsuk', 'itbkk.somsuk@ad.sit.kmutt.ac.th', '$argon2id$v=19$m=65536,t=3,p=4$VQB261NrftTiN9KAgLt8cw==$cqjk58ScnnkP6LTA5aMDoDSza+esVimcil6EweOc560=', 'Somsuk  Fundee', 'SELLER', '845678901', '2371234567', 'Saim Commercial Bank', '1000111100333', '1000111100333_front.png', '1000111100333_back.png', 1, '2024-01-01 08:00:00', '2024-01-01 08:00:00'),
+(5, 'Somsak', 'itbkk.somsak@ad.sit.kmutt.ac.th', '$argon2id$v=19$m=65536,t=3,p=4$VQB261NrftTiN9KAgLt8cw==$cqjk58ScnnkP6LTA5aMDoDSza+esVimcil6EweOc560=', 'Soksak  Saksit', 'SELLER', '856789012', '373456789', 'Bankok Bank', '1000111100444', '1000111100444_front.png', '1000111100444_back.png', 1, '2024-01-01 08:00:00', '2024-01-01 08:00:00');
 
 
 INSERT INTO brand (id, name, websiteUrl, isActive, countryOfOrigin, createdOn, updatedOn)
@@ -220,17 +220,10 @@ INSERT INTO saleitem
 (5, 3, 'iPhone 12 Pro Max', 2, '2020 flagship model', 29700, 6, 6.7, 256, 'Pacific Blue', 4, '2024-01-01 08:00:00', '2024-01-01 08:00:00'),
 (6, 4, 'iPhone 12', 2, '2020 base model', 19800, 4, 6.1, 128, 'Purple', 6, '2024-01-01 08:00:00', '2024-01-01 08:00:00'),
 (7, 3, 'iPhone SE 2022', 2, 'Budget-friendly model', 14190, 4, 4.7, 64, 'Starlight', 15, '2024-01-01 08:00:00', '2024-01-01 08:00:00'),
-(8, 4, 'iPhone 14 Plus', 2, 'iPhone 14 Plus 128GB สี Starlight
-เครื่องศูนย์ไทย โมเดล TH
-แบต 100% มีกล่องครบ ประกันศูนย์ถึง พ.ย. 68
-ส่งฟรี', 29700, 6, 6.7, 256, 'Blue', 7, '2024-01-01 08:00:00', '2024-01-01 08:00:00'),
+(8, 4, 'iPhone 14 Plus', 2, 'iPhone 14 Plus 128GB สี Starlightเครื่องศูนย์ไทย โมเดล THแบต 100% มีกล่องครบ ประกันศูนย์ถึง พ.ย. 68 ส่งฟรี', 29700, 6, 6.7, 256, 'Blue', 7, '2024-01-01 08:00:00', '2024-01-01 08:00:00'),
 (9, 3, 'iPhone 13 mini', 2, 'Compact previous gen', 19800, 4, 5.4, 128, 'Green', 5, '2024-01-01 08:00:00', '2024-01-01 08:00:00'),
 (10, 4, 'iPhone 12 mini', 2, 'Compact 2020 model', 16500, 4, 5.4, 64, 'Red', 4, '2024-01-01 08:00:00', '2024-01-01 08:00:00'),
-(16, 3, 'Galaxy S23 Ultra', 1, 'Samsung Galaxy S23 Ultra 512GB สีดำปีศาจ
-สภาพนางฟ้า 99% ไร้รอย แถมเคสแท้ 
-แบตอึดสุดๆ รองรับปากกา S-Pen
-อุปกรณ์ครบกล่อง ประกันศูนย์เหลือ 6 เดือน
-ส่งฟรี', 39600, NULL, 6.8, 512, NULL, 6, '2024-01-01 08:00:00', '2024-01-01 08:00:00'),
+(16, 3, 'Galaxy S23 Ultra', 1, 'Samsung Galaxy S23 Ultra 512GB สีดำปีศาจสภาพนางฟ้า 99% ไร้รอย แถมเคสแท้ แบตอึดสุดๆ รองรับปากกา S-Penอุปกรณ์ครบกล่อง ประกันศูนย์เหลือ 6 เดือนส่งฟรี', 39600, NULL, 6.8, 512, NULL, 6, '2024-01-01 08:00:00', '2024-01-01 08:00:00'),
 (17, 4, 'Galaxy S23+', 1, 'Premium flagship model', 33000, 8, 6.6, 256, 'Cream', 8, '2024-01-01 08:00:00', '2024-01-01 08:00:00'),
 (18, 3, 'Galaxy Z Fold4', 1, 'สมาร์ทโฟนพับได้สุดล้ำ จอใหญ่เท่าแท็บเล็ต ทำงานได้หลากหลาย', 59400, 12, 7.6, 256, 'Phantom Green', 3, '2024-01-01 08:00:00', '2024-01-01 08:00:00'),
 (19, 4, 'Galaxy Z Flip4', 1, 'Compact foldable', 33000, 8, 6.7, 128, 'Bora Purple', 5, '2024-01-01 08:00:00', '2024-01-01 08:00:00'),
