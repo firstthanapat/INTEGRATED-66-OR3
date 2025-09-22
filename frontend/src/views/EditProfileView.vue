@@ -1,7 +1,7 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue';
 import ErrorDisplay from '@/components/common/ErrorDisplay.vue';
-import UsersAPI from '@/services/user/UsersAPI';
+import fetcher from '@/libs/fetcher';
 import { useRouter } from 'vue-router';
 
 const router = useRouter();
@@ -12,7 +12,7 @@ const errorMessage = ref('');
 const original = ref(null);
 const form = ref({});
 const masked = ref({ phone: '', account: '' });
-const api = new UsersAPI(import.meta.env.VITE_API_BASE || '/itb-mshop');
+// Use fetcher.users which is already configured with proper base URL
 
 const changed = computed(() => {
   if (!original.value) return false;
@@ -37,7 +37,7 @@ onMounted(async () => {
   try {
     const token = localStorage.getItem('access_token');
     const userId = JSON.parse(atob(token.split('.')[1])).id;
-    const data = await api.getProfile(userId);
+    const data = await fetcher.users.getProfile(userId);
     original.value = { ...data };
     form.value = { ...data };
     masked.value.phone = data.phoneNumber ? maskPhone(data.phoneNumber) : '';
@@ -66,7 +66,7 @@ const onSave = async () => {
       email: form.value.email 
     };
     
-    const updatedProfile = await api.updateProfile(userId, payload);
+    const updatedProfile = await fetcher.users.updateProfile(userId, payload);
     
     // Update localStorage with new nickname (trimmed by backend)
     localStorage.setItem('userNickname', updatedProfile.nickName);

@@ -1,13 +1,13 @@
 <script setup>
 import { ref, onMounted } from 'vue';
 import ErrorDisplay from '@/components/common/ErrorDisplay.vue';
-import UsersAPI from '@/services/user/UsersAPI';
+import fetcher from '@/libs/fetcher';
 
 const loading = ref(true);
 const error = ref(false);
 const errorMessage = ref('');
 const profile = ref({});
-const api = new UsersAPI(import.meta.env.VITE_API_BASE || '/itb-mshop');
+// Use fetcher.users which is already configured with proper base URL
 
 const maskPhone = (num) => {
   if (!num) return '';
@@ -29,7 +29,7 @@ onMounted(async () => {
     if (!token) throw new Error('Unauthorized');
     const payload = JSON.parse(atob(token.split('.')[1]));
     const userId = payload.id;
-    const data = await api.getProfile(userId);
+    const data = await fetcher.users.getProfile(userId);
     profile.value = {
       ...data,
       phoneNumberMasked: data.phoneNumber ? maskPhone(data.phoneNumber) : undefined,
