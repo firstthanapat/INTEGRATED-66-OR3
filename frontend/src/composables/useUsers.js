@@ -210,7 +210,7 @@ export function useUsers() {
       resetForm()
       
       // Redirect to sale items gallery
-      router.push('/sale-items-gallery')
+      router.push('/sale-items')
       
       return response
     } catch (error) {

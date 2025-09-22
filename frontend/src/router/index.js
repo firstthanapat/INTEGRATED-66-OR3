@@ -23,7 +23,6 @@ const router = createRouter({
     { path: '/register', name: 'register', component: RegisterView },
     { path: '/signin', name: 'signin', component: SignInView },
     { path: '/verify-email', name: 'verify-email', component: EmailVerificationView },
-    { path: '/sale-items-gallery', name: 'sale-items-gallery', component: SaleItemsGalleryView },
     { path: '/sale-items', name: 'sale-items', component: SaleItemsGalleryView },
     { path: '/sale-items/:id', name: 'sale-item-details', component: SaleItemsDetailsView },
     { path: '/sale-items/add', name: 'add-sale-item', component: AddSaleItemView },
@@ -52,7 +51,7 @@ router.beforeEach((to, from, next) => {
       const userRole = tokenManager.getUserRole();
       if (userRole !== 'SELLER') {
         // Redirect buyer to gallery page
-        next('/sale-items-gallery');
+        next('/sale-items');
         return;
       }
     }

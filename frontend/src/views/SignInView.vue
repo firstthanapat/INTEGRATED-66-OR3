@@ -203,7 +203,7 @@ export default {
           if (userRole === 'SELLER') {
             router.push('/sale-items/list')
           } else {
-            router.push('/sale-items-gallery')
+            router.push('/sale-items')
           }
         } else {
           // Login failed - show error message
