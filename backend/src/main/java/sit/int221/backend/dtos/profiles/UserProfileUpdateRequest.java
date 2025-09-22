@@ -20,6 +20,19 @@ public class UserProfileUpdateRequest {
     // Read-only at FE; kept for safety if future changes but ignored in service for updates
     @Email
     private String email;
+
+    // Custom setters to trim string fields
+    public void setNickName(String nickName) {
+        this.nickName = nickName != null ? nickName.trim() : null;
+    }
+
+    public void setFullName(String fullName) {
+        this.fullName = fullName != null ? fullName.trim() : null;
+    }
+
+    public void setEmail(String email) {
+        this.email = email != null ? email.trim() : null;
+    }
 }
 
 

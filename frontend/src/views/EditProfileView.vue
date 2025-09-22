@@ -58,15 +58,22 @@ const onSave = async () => {
   try {
     const token = localStorage.getItem('access_token');
     const userId = JSON.parse(atob(token.split('.')[1])).id;
-    const payload = { nickName: form.value.nickName, fullName: form.value.fullName, email: form.value.email };
+    
+    // Trim the form data before sending
+    const payload = { 
+      nickName: form.value.nickName?.trim(), 
+      fullName: form.value.fullName?.trim(), 
+      email: form.value.email?.trim() 
+    };
+    
     await api.updateProfile(userId, payload);
     
-    // Update localStorage with new nickname
-    localStorage.setItem('userNickname', form.value.nickName);
+    // Update localStorage with new nickname (trimmed)
+    localStorage.setItem('userNickname', payload.nickName);
     
     // Dispatch custom event to notify Header component
     window.dispatchEvent(new CustomEvent('profileUpdated', { 
-      detail: { nickname: form.value.nickName } 
+      detail: { nickname: payload.nickName } 
     }));
     
     router.push('/profile');
@@ -87,7 +94,7 @@ const onSave = async () => {
     <form v-else @submit.prevent="onSave" class="space-y-3">
       <div>
         <label>Nickname</label>
-        <input type="text" v-model="form.nickName" :disabled="saving" required>
+        <input type="text" v-model="form.nickName" @blur="form.nickName = form.nickName?.trim()" :disabled="saving" required>
       </div>
       <div>
         <label>Email</label>
@@ -95,7 +102,7 @@ const onSave = async () => {
       </div>
       <div>
         <label>Full name</label>
-        <input type="text" v-model="form.fullName" :disabled="saving" required>
+        <input type="text" v-model="form.fullName" @blur="form.fullName = form.fullName?.trim()" :disabled="saving" required>
       </div>
       <div>
         <label>Buyer</label>
