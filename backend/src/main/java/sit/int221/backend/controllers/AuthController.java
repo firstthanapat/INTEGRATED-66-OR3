@@ -76,7 +76,7 @@ public class AuthController {
             refreshCookie.setMaxAge(24 * 60 * 60);
             response.addCookie(refreshCookie);
             
-            return ResponseEntity.ok(login);
+            return ResponseEntity.ok(new AccessTokenResponse(login.getAccess_token()));
         } catch (AccountNotActivatedException e) {
             AuthenticationErrorResponse err = new AuthenticationErrorResponse(
                 403,

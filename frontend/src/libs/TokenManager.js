@@ -17,12 +17,27 @@ class TokenManager {
   setAccessToken(token) {
     this.accessToken = token;
     localStorage.setItem('access_token', token);
+    
+    // Also store nickname from token
+    try {
+      const payload = JSON.parse(atob(token.split('.')[1]));
+      console.log('TokenManager.setAccessToken - JWT payload:', payload);
+      if (payload.nickname) {
+        localStorage.setItem('userNickname', payload.nickname);
+        console.log('TokenManager.setAccessToken - nickname stored:', payload.nickname);
+      } else {
+        console.log('TokenManager.setAccessToken - no nickname in payload');
+      }
+    } catch (error) {
+      console.error('Error storing nickname from token:', error);
+    }
   }
 
   // Clear all tokens from localStorage
   clearTokens() {
     this.accessToken = null;
     localStorage.removeItem('access_token');
+    localStorage.removeItem('userNickname');
   }
 
   // Check if user is authenticated
@@ -113,18 +128,18 @@ class TokenManager {
         credentials: 'include'
       });
 
-      if (response.ok) {
-        const data = await response.json();
-        if (data?.access_token) {
-          this.setAccessToken(data.access_token);
-          this.processQueue(null, data.access_token);
-          return data.access_token;
-        } else {
-          throw new Error('No access token in response');
-        }
-      } else {
-        throw new Error('Refresh failed');
-      }
+            if (response.ok) {
+              const data = await response.json();
+              if (data?.access_token) {
+                this.setAccessToken(data.access_token); // This will also store nickname
+                this.processQueue(null, data.access_token);
+                return data.access_token;
+              } else {
+                throw new Error('No access token in response');
+              }
+            } else {
+              throw new Error('Refresh failed');
+            }
     } catch (error) {
       this.processQueue(error, null);
       this.clearTokens();

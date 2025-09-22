@@ -24,14 +24,21 @@ const logout = () => {
 
 const checkAuthStatus = () => {
   isAuthenticated.value = fetcher.users.isAuthenticated();
+  console.log('checkAuthStatus - isAuthenticated:', isAuthenticated.value);
+  
   if (isAuthenticated.value) {
-    userNickname.value = tokenManager.getNickname() || '';
+    const nickname = localStorage.getItem('userNickname');
+    console.log('checkAuthStatus - nickname from localStorage:', nickname);
+    userNickname.value = nickname || '';
+    console.log('checkAuthStatus - userNickname.value set to:', userNickname.value);
+  } else {
+    userNickname.value = '';
   }
 };
 
 
 const handleStorageChange = (e) => {
-  if (e.key === 'access_token') {
+  if (e.key === 'access_token' || e.key === 'userNickname') {
     checkAuthStatus();
   }
 };
@@ -47,15 +54,14 @@ const handleLogoutSuccess = () => {
 };
 
 onMounted(() => {
+  console.log('Header mounted - localStorage contents:');
+  console.log('access_token:', localStorage.getItem('access_token'));
+  console.log('userNickname:', localStorage.getItem('userNickname'));
+  
   checkAuthStatus();
   
- 
   window.addEventListener('storage', handleStorageChange);
-  
-  
   window.addEventListener('loginSuccess', handleLoginSuccess);
-  
-  
   window.addEventListener('logoutSuccess', handleLogoutSuccess);
 });
 

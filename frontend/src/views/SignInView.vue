@@ -183,13 +183,10 @@ export default {
         const loginResponse = await fetcher.users.loginUser(form.email, form.password)
         
         if (loginResponse && loginResponse.access_token) {
-          // Login successful - tokens are already stored in localStorage by UsersAPI
-          console.log('Login successful, access token stored')
+          // Login successful - access token and nickname are stored in localStorage by UsersAPI
+          console.log('Login successful, access token and nickname stored')
           console.log('Login response:', loginResponse)
           
-
-          
-         
           window.dispatchEvent(new CustomEvent('loginSuccess'))
           
           // Redirect based on user role

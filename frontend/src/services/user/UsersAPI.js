@@ -94,9 +94,9 @@ export default class UsersAPI {
         const loginData = await response.json();
         console.log('Login success, tokens received:', loginData);
         
-        // Store access token only (refresh token is in HttpOnly cookie)
+        // Store access token using TokenManager (this will also store nickname)
         if (loginData.access_token) {
-          localStorage.setItem('access_token', loginData.access_token);
+          tokenManager.setAccessToken(loginData.access_token);
         }
         
         return loginData;
