@@ -249,7 +249,9 @@ public class SaleitemController {
                 return ResponseEntity.status(HttpStatus.FORBIDDEN).body(
                     new sit.int221.backend.dtos.AuthenticationErrorResponse(403, "Forbidden", e.getMessage(), "/itb-mshop/v2/sellers/" + id + "/sale-items")
                 );
-            } else if (e.getMessage().contains("Unauthorized")) {
+            } else if (e.getMessage().contains("Unauthorized")
+                    || e.getMessage().contains("Invalid JWT token")
+                    || e.getMessage().contains("Invalid token")) {
                 return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(
                     new sit.int221.backend.dtos.AuthenticationErrorResponse(401, "Unauthorized", e.getMessage(), "/itb-mshop/v2/sellers/" + id + "/sale-items")
                 );
