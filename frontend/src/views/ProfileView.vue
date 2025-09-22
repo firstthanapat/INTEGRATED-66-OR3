@@ -50,14 +50,14 @@ onMounted(async () => {
     <div v-if="loading">Loading...</div>
     <ErrorDisplay v-else-if="error" :message="errorMessage" />
     <div v-else class="space-y-2">
-      <p><b>Nickname:</b> {{ profile.nickName }}</p>
-      <p><b>Email:</b> {{ profile.email }}</p>
-      <p><b>Full name:</b> {{ profile.fullName }}</p>
-      <p><b>User type:</b> {{ profile.userType }}</p>
+      <p class="itbms-nickname"><b>Nickname:</b> {{ profile.nickName }}</p>
+      <p class="itbms-email"><b>Email:</b> {{ profile.email }}</p>
+      <p class="itbms-fullname"><b>Full name:</b> {{ profile.fullName }}</p>
+      <p class="itbms-type"><b>User type:</b> {{ profile.userType }}</p>
       <template v-if="profile.userType === 'SELLER'">
-        <p><b>Phone:</b> {{ profile.phoneNumberMasked }}</p>
-        <p><b>Bank:</b> {{ profile.bankName }}</p>
-        <p><b>Account:</b> {{ profile.bankAccountMasked }}</p>
+        <p class="itbms-mobile"><b>Phone:</b> {{ profile.phoneNumberMasked }}</p>
+        <p class="itbms-bankAccount"><b>Bank:</b> {{ profile.bankName }}</p>
+        <p class="itbms-bankName"><b>Account:</b> {{ profile.bankAccountMasked }}</p>
       </template>
       <router-link class="btn" to="/profile/edit">Edit Profile</router-link>
     </div>

@@ -114,13 +114,13 @@ onUnmounted(() => {
           <!-- Guest user menu -->
           <button 
             @click="goToSignIn"
-            class="text-sm text-white hover:text-blue-100 hover:underline transition px-4 py-1.5 rounded-md"
+            class="text-sm text-white hover:text-blue-100 hover:underline transition px-4 py-1.5 rounded-md itbms-signin"
           >
             Sign In
           </button>
           <button 
             @click="goToRegister"
-            class="text-sm bg-white text-blue-600 hover:bg-blue-100 transition px-4 py-1.5 rounded-md font-semibold"
+            class="text-sm bg-white text-blue-600 hover:bg-blue-100 transition px-4 py-1.5 rounded-md font-semibold itmbs-register"
           >
             Register
           </button>

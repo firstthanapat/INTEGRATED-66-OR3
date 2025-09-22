@@ -92,37 +92,37 @@ const onSave = async () => {
     <div v-if="loading">Loading...</div>
     <ErrorDisplay v-else-if="error" :message="errorMessage" />
     <form v-else @submit.prevent="onSave" class="space-y-3">
-      <div>
+      <div class="itbms-nickname">
         <label>Nickname</label>
         <input type="text" v-model="form.nickName" @blur="form.nickName = form.nickName?.trim()" :disabled="saving" required>
       </div>
-      <div>
+      <div class="itbms-email">
         <label>Email</label>
         <input type="email" v-model="form.email" disabled>
       </div>
-      <div>
+      <div class="itbms-fullname">
         <label>Full name</label>
         <input type="text" v-model="form.fullName" @blur="form.fullName = form.fullName?.trim()" :disabled="saving" required>
       </div>
-      <div>
+      <div class="itbms-type">
         <label>Buyer</label>
         <input type="email" v-model="form.userType" disabled>
       </div>
       <div v-if="form.userType === 'SELLER'">
-        <div>
+        <div class="itbms-mobile">
           <label>Mobile number</label>
           <input type="text" :value="masked.phone" disabled>
         </div>
-        <div>
+        <div class="itbms-bankName">
           <label>Bank name</label>
           <input type="text" :value="form.bankName ? 'Provided' : ''" disabled>
         </div>
-        <div>
+        <div class="itbms-bankAccount">
           <label>Bank account</label>
           <input type="text" :value="masked.account" disabled>
         </div>
       </div>
-      <div class="space-x-2">
+      <div class="space-x-2 itbms-nickname">
         <button class="btn" type="submit" :disabled="!changed || saving">
           {{ saving ? 'Saving...' : 'Save' }}
         </button>
