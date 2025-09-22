@@ -198,8 +198,13 @@ export default {
          
           window.dispatchEvent(new CustomEvent('loginSuccess'))
           
-          // Redirect to sale-items page
-          router.push('/sale-items')
+          // Redirect based on user role
+          const userRole = fetcher.users.getUserRole()
+          if (userRole === 'SELLER') {
+            router.push('/sale-items/list')
+          } else {
+            router.push('/sale-items-gallery')
+          }
         } else {
           // Login failed - show error message
           loginError.value = 'Email or Password is incorrect.'
