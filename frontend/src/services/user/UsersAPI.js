@@ -124,11 +124,11 @@ export default class UsersAPI {
         credentials: 'include'
       });
       // Regardless of server response, clear local access token
-      this.clearTokens();
+      tokenManager.clearTokens();
       return response.status;
     } catch (e) {
       // Network issues: still clear local
-      this.clearTokens();
+      tokenManager.clearTokens();
       return 0;
     }
   }
@@ -242,13 +242,6 @@ export default class UsersAPI {
     return localStorage.getItem('refresh_token');
   }
 
-  /**
-   * Clear stored tokens from localStorage
-   * Note: Access token is now stored in HttpOnly cookie, so we only clear local storage
-   */
-  clearTokens() {
-    localStorage.removeItem('access_token');
-  }
 
   /**
    * Check if user is authenticated (has access token)
