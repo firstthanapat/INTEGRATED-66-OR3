@@ -53,6 +53,13 @@ const handleLogoutSuccess = () => {
   checkAuthStatus();
 };
 
+const handleProfileUpdated = (e) => {
+  if (e.detail && e.detail.nickname) {
+    userNickname.value = e.detail.nickname;
+    console.log('Profile updated - nickname changed to:', e.detail.nickname);
+  }
+};
+
 onMounted(() => {
   console.log('Header mounted - localStorage contents:');
   console.log('access_token:', localStorage.getItem('access_token'));
@@ -63,6 +70,7 @@ onMounted(() => {
   window.addEventListener('storage', handleStorageChange);
   window.addEventListener('loginSuccess', handleLoginSuccess);
   window.addEventListener('logoutSuccess', handleLogoutSuccess);
+  window.addEventListener('profileUpdated', handleProfileUpdated);
 });
 
 onUnmounted(() => {
@@ -70,6 +78,7 @@ onUnmounted(() => {
   window.removeEventListener('storage', handleStorageChange);
   window.removeEventListener('loginSuccess', handleLoginSuccess);
   window.removeEventListener('logoutSuccess', handleLogoutSuccess);
+  window.removeEventListener('profileUpdated', handleProfileUpdated);
 });
 </script>
 

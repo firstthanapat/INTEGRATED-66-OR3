@@ -60,6 +60,15 @@ const onSave = async () => {
     const userId = JSON.parse(atob(token.split('.')[1])).id;
     const payload = { nickName: form.value.nickName, fullName: form.value.fullName, email: form.value.email };
     await api.updateProfile(userId, payload);
+    
+    // Update localStorage with new nickname
+    localStorage.setItem('userNickname', form.value.nickName);
+    
+    // Dispatch custom event to notify Header component
+    window.dispatchEvent(new CustomEvent('profileUpdated', { 
+      detail: { nickname: form.value.nickName } 
+    }));
+    
     router.push('/profile');
   } catch (e) {
     error.value = true;
