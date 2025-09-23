@@ -327,7 +327,7 @@ const handleGoBack = () => {
 
 const addSaleItem = async (payload, filesToUpload) => {
   try {
-    const response = await fetcher.saleitems.addSaleItemWithImages(payload, filesToUpload);
+    const response = await fetcher.saleitems.addSaleItemForSeller(payload, filesToUpload);
     if (response && response.id) {
       if (route.query.from === 'list') {
         router.push({ 

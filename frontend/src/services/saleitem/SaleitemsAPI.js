@@ -426,6 +426,61 @@ export default class SaleItemsAPI {
         }
     }
 
+    async addSaleItemForSeller(saleItemData, files = []) {
+        try {
+            const formData = new FormData();
+            
+            // Add sale item data as JSON string
+            formData.append('model', saleItemData.model);
+            formData.append('description', saleItemData.description);
+            formData.append('price', saleItemData.price);
+            formData.append('ramGb', saleItemData.ramGb || '');
+            formData.append('screenSizeInch', saleItemData.screenSizeInch || '');
+            formData.append('quantity', saleItemData.quantity);
+            formData.append('storageGb', saleItemData.storageGb || '');
+            formData.append('color', saleItemData.color || '');
+            formData.append('brand.id', saleItemData.brand.id);
+            formData.append('brand.name', saleItemData.brand.name || '');
+            
+            // Add files
+            files.forEach((file, index) => {
+                if (file && file.file) {
+                    formData.append('images', file.file);
+                }
+            });
+
+            // Get user ID from token
+            const userId = tokenManager.getUserId();
+            if (!userId) {
+                throw new Error('User ID not found in token');
+            }
+
+            const response = await tokenManager.authenticatedRequest(`${this.baseUrl}/v2/sellers/${userId}/sale-items`, {
+                method: 'POST',
+                body: formData
+            });
+            
+            if (!response.ok) {
+                if (response.status === 400) {
+                    throw new Error('Missing/Invalid request parameters');
+                } else if (response.status === 401) {
+                    throw new Error('Seller not found or invalid token');
+                } else if (response.status === 403) {
+                    throw new Error('User is not active or user is not a SELLER');
+                } else {
+                    const errorText = await response.text();
+                    throw new Error(`Failed to add sale item: ${errorText}`);
+                }
+            }
+            
+            const data = await response.json();
+            return data;
+        } catch (error) {
+            console.error('Error adding sale item for seller:', error);
+            throw error;
+        }
+    }
+
     async getSaleItemsBySellerId(id, page = 0, size = 10, sortField = 'id', sortDirection = 'ASC') {
         try {
             const params = new URLSearchParams();

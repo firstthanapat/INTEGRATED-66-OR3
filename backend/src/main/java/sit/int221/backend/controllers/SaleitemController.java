@@ -27,6 +27,7 @@ import sit.int221.backend.dtos.SaleitemRequestDTO;
 import sit.int221.backend.dtos.SaleItemDetailForCreateOrUpdateDto;
 import sit.int221.backend.dtos.SaleItemImagesUpdateRequest;
 import sit.int221.backend.dtos.SaleItemResponse;
+import sit.int221.backend.dtos.SaleItemSellerDTO;
 import sit.int221.backend.entities.Saleitem;
 import sit.int221.backend.exceptions.ItemNotFoundException;
 import sit.int221.backend.exceptions.SaleItemCreateException;
@@ -176,6 +177,30 @@ public class SaleitemController {
         try {
             String token = authorization.replace("Bearer ", "");
             SaleItemDetailDTO responseDTO = saleitemService.createSaleItemV2(newSaleItem, images, token);
+            return new ResponseEntity<>(responseDTO, HttpStatus.CREATED);
+        } catch (RuntimeException e) {
+            if (e.getMessage().contains("Forbidden")) {
+                return ResponseEntity.status(HttpStatus.FORBIDDEN).body(null);
+            } else if (e.getMessage().contains("Unauthorized")) {
+                return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(null);
+            } else {
+                return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(null);
+            }
+        } catch (Exception e) {
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Sale item create failed");
+        }
+    }
+
+    // create sale item for specific seller
+    @PostMapping("/v2/sellers/{id}/sale-items")
+    public ResponseEntity<SaleItemSellerDTO> createSaleItemForSeller(
+            @PathVariable Integer id,
+            @ModelAttribute SaleItemDetailForCreateOrUpdateDto newSaleItem,
+            @RequestParam(required = false) List<MultipartFile> images,
+            @RequestHeader("Authorization") String authorization) {
+        try {
+            String token = authorization.replace("Bearer ", "");
+            SaleItemSellerDTO responseDTO = saleitemService.createSaleItemForSeller(id, newSaleItem, images, token);
             return new ResponseEntity<>(responseDTO, HttpStatus.CREATED);
         } catch (RuntimeException e) {
             if (e.getMessage().contains("Forbidden")) {

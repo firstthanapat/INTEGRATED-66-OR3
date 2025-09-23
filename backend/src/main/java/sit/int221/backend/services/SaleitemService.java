@@ -461,6 +461,152 @@ public class SaleitemService {
     }
 
     @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public SaleItemSellerDTO createSaleItemForSeller(Integer sellerId, SaleItemDetailForCreateOrUpdateDto request, List<MultipartFile> images, String accessToken) {
+        try {
+            // Validate token and get seller ID from token
+            Claims claims = jwtUtil.validateToken(accessToken);
+            if (!jwtUtil.isAccessToken(accessToken)) {
+                throw new RuntimeException("Invalid token type: access token required");
+            }
+            Integer tokenSellerId = claims.get("id", Integer.class);
+            String userRole = claims.get("role", String.class);
+            
+            // Check if user is SELLER
+            if (!"SELLER".equals(userRole)) {
+                throw new RuntimeException("Forbidden: Only SELLER users can create sale items");
+            }
+            
+            // Check if seller ID in path matches the ID in token
+            if (!sellerId.equals(tokenSellerId)) {
+                throw new RuntimeException("Forbidden: Seller ID in path does not match token");
+            }
+            
+            // Check if user is active
+            User user = userRepository.findById(sellerId).orElseThrow(() -> new RuntimeException("Unauthorized: Seller not found"));
+            if (user.getIsActive() == null || !user.getIsActive()) {
+                throw new RuntimeException("Forbidden: User is not active");
+            }
+            
+            // Validate required fields
+            if (request.getModel() == null || request.getModel().trim().isEmpty()) {
+                throw new SaleItemCreateException("Model is required");
+            }
+            if (request.getBrand() == null || request.getBrand().getId() == null) {
+                throw new SaleItemCreateException("Brand is required");
+            }
+            if (request.getDescription() == null || request.getDescription().trim().isEmpty()) {
+                throw new SaleItemCreateException("Description is required");
+            }
+            if (request.getPrice() == null || request.getPrice() < 0) {
+                throw new SaleItemCreateException("Price is required and must be >= 0");
+            }
+
+            Brand brand = brandRepository.findById(request.getBrand().getId())
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Brand not found"));
+
+            // Create Saleitem entity
+            Saleitem saleitem = new Saleitem();
+            saleitem.setModel(request.getModel());
+            saleitem.setDescription(request.getDescription());
+            saleitem.setPrice(request.getPrice());
+            saleitem.setRamGb(request.getRamGb());
+            saleitem.setScreenSizeInch(
+                    request.getScreenSizeInch() != null ? BigDecimal.valueOf(request.getScreenSizeInch()) : null);
+            saleitem.setQuantity(request.getQuantity() != null ? request.getQuantity() : 1);
+            saleitem.setStorageGb(request.getStorageGb());
+            saleitem.setColor(request.getColor());
+            saleitem.setBrand(brand);
+            saleitem.setSeller(user); // Set the seller from the authenticated user
+            saleitem.setCreatedOn(Instant.now());
+            saleitem.setUpdatedOn(Instant.now());
+
+            // Save saleitem first
+            Saleitem savedSaleitem = saleitemRepository.save(saleitem);
+
+            // Handle images if provided
+            if (images != null && !images.isEmpty()) {
+                List<SaleitemImage> saleitemImages = new ArrayList<>();
+                for (int i = 0; i < images.size(); i++) {
+                    MultipartFile image = images.get(i);
+                    if (image != null && !image.isEmpty()) {
+                        SaleitemImage saleitemImage = new SaleitemImage();
+                        saleitemImage.setSaleitem(savedSaleitem);
+                        
+                        // สร้างชื่อไฟล์ตาม pattern: {saleitemId}-{order}.{extension}
+                        String extension = "";
+                        if (image.getOriginalFilename() != null && image.getOriginalFilename().contains(".")) {
+                            extension = image.getOriginalFilename().substring(image.getOriginalFilename().lastIndexOf('.'));
+                        }
+                        String customFileName = savedSaleitem.getId() + "-" + (i + 1) + extension;
+                        saleitemImage.setFileName(customFileName);
+                        
+                        saleitemImage.setImageViewOrder(i + 1);
+                        saleitemImage.setStatus("new"); // เซ็ต status เป็น "new"
+                        saleitemImage.setCreatedOn(Instant.now());
+                        saleitemImage.setUpdatedOn(Instant.now());
+
+                        // เพิ่ม field ที่จำเป็นตาม entity และอัพโหลดไปยัง GCS
+                        saleitemImage.setFileSize(image.getSize());
+                        saleitemImage.setMimeType(image.getContentType());
+                        try {
+                            String folder = "saleitems/" + savedSaleitem.getId();
+                            String publicUrl = googleCloudStorageService.uploadFileWithCustomName(image, folder, customFileName);
+                            String imageKey = folder + "/" + customFileName;
+
+                            saleitemImage.setImageUrl(publicUrl);
+                            saleitemImage.setImageKey(imageKey);
+                        } catch (Exception ex) {
+                            throw new SaleItemCreateException("Failed to upload image: " + image.getOriginalFilename());
+                        }
+                        saleitemImage.setIsPrimary(i == 0); // รูปแรกเป็น primary
+
+                        saleitemImages.add(saleitemImage);
+                    }
+                }
+                if (!saleitemImages.isEmpty()) {
+                    saleitemImageRepository.saveAll(saleitemImages);
+                    savedSaleitem.setImages(saleitemImages);
+                }
+            }
+
+            // Convert images to ImageDisplayDTO
+            List<ImageDisplayDTO> imageDTOs = new ArrayList<>();
+            if (savedSaleitem.getImages() != null && !savedSaleitem.getImages().isEmpty()) {
+                for (SaleitemImage image : savedSaleitem.getImages()) {
+                    ImageDisplayDTO imageDTO = new ImageDisplayDTO(
+                        image.getFileName(),
+                        image.getImageViewOrder(),
+                        image.getImageUrl()
+                    );
+                    imageDTOs.add(imageDTO);
+                }
+            }
+
+            // Return SaleItemSellerDTO
+            return new SaleItemSellerDTO(
+                savedSaleitem.getId(),
+                savedSaleitem.getModel(),
+                savedSaleitem.getBrand().getName(),
+                savedSaleitem.getDescription(),
+                savedSaleitem.getPrice(),
+                savedSaleitem.getRamGb(),
+                savedSaleitem.getScreenSizeInch() != null ? savedSaleitem.getScreenSizeInch().doubleValue() : null,
+                savedSaleitem.getQuantity(),
+                savedSaleitem.getStorageGb(),
+                savedSaleitem.getColor(),
+                new SellerDTO(savedSaleitem.getSeller().getId().longValue(), savedSaleitem.getSeller().getNickName()),
+                imageDTOs,
+                savedSaleitem.getCreatedOn(),
+                savedSaleitem.getUpdatedOn()
+            );
+        } catch (SaleItemCreateException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new SaleItemCreateException("Failed to create sale item: " + e.getMessage());
+        }
+    }
+
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void deleteSaleItemV2(Integer id) {
         Saleitem saleitem = getSaleItemById(id);
     
@@ -1405,18 +1551,37 @@ public class SaleitemService {
         }
         Pageable pageable = PageRequest.of(page, size, sort);
         Page<Saleitem> result = saleitemRepository.findAll((root, query, cb) -> cb.equal(root.get("seller").get("id"), sellerId), pageable);
-        List<SaleItemSellerDTO> content = result.getContent().stream().map(item ->
-            new SaleItemSellerDTO(
+        List<SaleItemSellerDTO> content = result.getContent().stream().map(item -> {
+            // Convert images to ImageDisplayDTO
+            List<ImageDisplayDTO> imageDTOs = new ArrayList<>();
+            if (item.getImages() != null && !item.getImages().isEmpty()) {
+                for (SaleitemImage image : item.getImages()) {
+                    ImageDisplayDTO imageDTO = new ImageDisplayDTO(
+                        image.getFileName(),
+                        image.getImageViewOrder(),
+                        image.getImageUrl()
+                    );
+                    imageDTOs.add(imageDTO);
+                }
+            }
+            
+            return new SaleItemSellerDTO(
                 item.getId(),
                 item.getModel(),
                 item.getBrand().getName(),
+                item.getDescription(),
                 item.getPrice(),
-                item.getStorageGb(),
                 item.getRamGb(),
+                item.getScreenSizeInch() != null ? item.getScreenSizeInch().doubleValue() : null,
+                item.getQuantity(),
+                item.getStorageGb(),
                 item.getColor(),
-                new SellerDTO(item.getSeller().getId().longValue(), item.getSeller().getNickName())
-            )
-        ).collect(Collectors.toList());
+                new SellerDTO(item.getSeller().getId().longValue(), item.getSeller().getNickName()),
+                imageDTOs,
+                item.getCreatedOn(),
+                item.getUpdatedOn()
+            );
+        }).collect(Collectors.toList());
         java.util.Map<String, Object> response = new java.util.LinkedHashMap<>();
         response.put("content", content);
         response.put("last", result.isLast());
