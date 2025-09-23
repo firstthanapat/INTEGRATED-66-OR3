@@ -426,9 +426,13 @@ export default class SaleItemsAPI {
         }
     }
 
-    async getSaleItemsBySellerId(sellerId) {
+    async getSaleItemsBySellerId(sellerId, params = new URLSearchParams()) {
         try {
-            const response = await tokenManager.authenticatedRequest(`${this.baseUrl}/v2/sellers/${sellerId}/sale-items`, {
+            let url = `${this.baseUrl}/v2/sellers/${sellerId}/sale-items`;
+            if (params && params.toString()) {
+                url += `?${params.toString()}`;
+            }
+            const response = await tokenManager.authenticatedRequest(url, {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
