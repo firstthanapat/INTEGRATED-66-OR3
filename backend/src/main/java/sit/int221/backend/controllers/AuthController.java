@@ -1,6 +1,5 @@
 package sit.int221.backend.controllers;
 
-import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -69,12 +68,12 @@ public class AuthController {
                 );
                 return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(err);
             }
-            // Set refresh token cookie
-            Cookie refreshCookie = new Cookie("refresh_token", login.getRefresh_token());
-            refreshCookie.setHttpOnly(true);
-            refreshCookie.setPath("/or3/itb-mshop/v2/auth");
-            refreshCookie.setMaxAge(24 * 60 * 60);
-            response.addCookie(refreshCookie);
+            // Set refresh token cookie with SameSite=Strict
+            String refreshCookie = String.format(
+                "refresh_token=%s; Path=/or3/itb-mshop/v2/auth; Max-Age=%d; HttpOnly; Secure; SameSite=Strict",
+                login.getRefresh_token(), 24 * 60 * 60
+            );
+            response.addHeader("Set-Cookie", refreshCookie);
             
             return ResponseEntity.ok(new AccessTokenResponse(login.getAccess_token()));
         } catch (AccountNotActivatedException e) {
@@ -91,11 +90,8 @@ public class AuthController {
     @PostMapping(value = "/v2/auth/logout")
     public ResponseEntity<Void> logout(HttpServletResponse response) {
         // Clear refresh token cookie
-        Cookie refreshCookie = new Cookie("refresh_token", "");
-        refreshCookie.setHttpOnly(true);
-        refreshCookie.setPath("/or3/itb-mshop/v2/auth");
-        refreshCookie.setMaxAge(0);
-        response.addCookie(refreshCookie);
+        String clearCookie = "refresh_token=; Path=/or3/itb-mshop/v2/auth; Max-Age=0; HttpOnly; Secure; SameSite=Strict";
+        response.addHeader("Set-Cookie", clearCookie);
         
         return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
     }
