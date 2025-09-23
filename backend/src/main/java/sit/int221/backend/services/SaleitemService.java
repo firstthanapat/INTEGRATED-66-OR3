@@ -1376,7 +1376,7 @@ public class SaleitemService {
             .orElse(null);
     }
     
-    public Object getSaleItemsBySellerIdV2(Integer sellerId, String accessToken, int page, int size, String sortField, String sortDirection) {
+    public List<SaleItemDetailDTO> getSaleItemsBySellerId(Integer sellerId, String accessToken) {
         // Validate token and ensure id in token matches requested id
         Claims claims = jwtUtil.validateToken(accessToken);
         if (!jwtUtil.isAccessToken(accessToken)) {
@@ -1386,47 +1386,16 @@ public class SaleitemService {
         if (tokenUserId == null || !tokenUserId.equals(sellerId)) {
             throw new RuntimeException("Forbidden: request seller id not matched with id in access token");
         }
+        
         // Check if user is active
         User user = userRepository.findById(sellerId).orElseThrow(() -> new RuntimeException("Unauthorized: Seller not found"));
         if (user.getIsActive() == null || !user.getIsActive()) {
             throw new RuntimeException("Forbidden: User is not active");
         }
-        // Sorting
-        Sort sort;
-        if (sortField != null && !sortField.equals("id")) {
-            sort = Sort.by(
-                new Sort.Order(Sort.Direction.fromString(sortDirection), sortField),
-                new Sort.Order(Sort.Direction.ASC, "id")
-            );
-        } else {
-            sort = Sort.by(new Sort.Order(Sort.Direction.fromString(sortDirection), "id"));
-        }
-        Pageable pageable = PageRequest.of(page, size, sort);
-        Page<Saleitem> result = saleitemRepository.findAll((root, query, cb) -> cb.equal(root.get("seller").get("id"), sellerId), pageable);
-        List<sit.int221.backend.dtos.SaleItemSellerDTO> content = result.getContent().stream().map(item -> {
-            sit.int221.backend.dtos.SaleItemSellerDTO dto = new sit.int221.backend.dtos.SaleItemSellerDTO();
-            dto.setId(item.getId().longValue());
-            dto.setModel(item.getModel());
-            dto.setBrandName(item.getBrand().getName());
-            dto.setPrice(item.getPrice() != null ? item.getPrice().longValue() : null);
-            dto.setStorageGb(item.getStorageGb() != null ? item.getStorageGb().longValue() : null);
-            dto.setRamGb(item.getRamGb() != null ? item.getRamGb().longValue() : null);
-            dto.setColor(item.getColor());
-            sit.int221.backend.dtos.SaleItemSellerDTO.SellerDTO sellerDto = new sit.int221.backend.dtos.SaleItemSellerDTO.SellerDTO();
-            sellerDto.setId(item.getSeller().getId().longValue());
-            sellerDto.setUserName(item.getSeller().getNickName());
-            dto.setSeller(sellerDto);
-            return dto;
-        }).collect(Collectors.toList());
-        java.util.Map<String, Object> response = new java.util.LinkedHashMap<>();
-        response.put("content", content);
-        response.put("last", result.isLast());
-        response.put("first", result.isFirst());
-        response.put("totalPages", result.getTotalPages());
-        response.put("totalElements", result.getTotalElements());
-        response.put("size", result.getSize());
-        response.put("sort", sortField + " " + sortDirection.toUpperCase());
-        response.put("page", result.getNumber());
-        return response;
+        
+        List<Saleitem> saleitems = saleitemRepository.findBySellerId(sellerId);
+        return saleitems.stream()
+                .map(item -> modelMapper.map(item, SaleItemDetailDTO.class))
+                .collect(Collectors.toList());
     }
 }

@@ -8,7 +8,6 @@ import ErrorDisplay from '@/components/common/ErrorDisplay.vue';
 import LoadingSpinner from '@/components/common/LoadingSpinner.vue';
 import DeleteConfirmationModal from '@/components/common/DeleteConfirmationModal.vue';
 import SaleItemsTable from '@/components/saleitems/SaleItemsTable.vue';
-import Pagination from '@/components/filters/Pagination.vue';
 
 const router = useRouter();
 const route = useRoute();
@@ -32,35 +31,23 @@ const setMessageFromQuery = () => {
   }
 };
 
-
 const items = ref([]);
 const loading = ref(false);
 const error = ref(null);
 const showDeleteModal = ref(false);
 const itemToDelete = ref(null);
-const page = ref(0);
-const totalPages = ref(1);
-const totalElements = ref(0);
-const size = ref(10);
 
-const fetchItems = async (toPage = page.value) => {
+const fetchItems = async () => {
   loading.value = true;
   error.value = null;
   try {
+    // Get user ID from TokenManager
     const userId = tokenManager.getUserId();
     if (!userId) {
       throw new Error('No access token found');
     }
-    const params = new URLSearchParams();
-    params.append('page', toPage);
-    params.append('size', size.value);
-    // sortField and sortDirection can be added if needed
-    const response = await fetcher.saleitems.getSaleItemsBySellerId(userId, params);
-    items.value = response.content || [];
-    totalPages.value = response.totalPages || 1;
-    totalElements.value = response.totalElements || 0;
-    size.value = response.size || 10;
-    page.value = response.page || 0;
+    
+    items.value = await fetcher.saleitems.getSaleItemsBySellerId(userId);
   } catch (err) {
     error.value = err.message || 'Failed to fetch sale items';
   } finally {
@@ -99,14 +86,9 @@ const handleDeleteItem = (item) => {
   showDeleteModal.value = true;
 };
 
-
 onMounted(() => {
   fetchItems();
 });
-
-const handlePageChange = (newPage) => {
-  fetchItems(newPage);
-};
 
 watch(
   () => route.query.message,
@@ -164,12 +146,6 @@ watch(
         @delete="handleDeleteItem"
       />
       <div v-if="items.length === 0" class="itbms-empty text-center text-gray-400 py-8">No sale items found.</div>
-      <Pagination
-        :page="page"
-        :total-pages="totalPages"
-        @page-change="handlePageChange"
-        class="mt-8"
-      />
     </div>
   </div>
 </template> 

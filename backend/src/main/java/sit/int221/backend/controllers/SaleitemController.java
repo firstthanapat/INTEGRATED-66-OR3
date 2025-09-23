@@ -239,17 +239,11 @@ public class SaleitemController {
     }
 
     @GetMapping("/v2/sellers/{id}/sale-items")
-    public ResponseEntity<?> getSaleItemsBySellerId(
-            @PathVariable Integer id,
-            @RequestHeader("Authorization") String authorization,
-            @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "10") int size,
-            @RequestParam(defaultValue = "id") String sortField,
-            @RequestParam(defaultValue = "asc") String sortDirection) {
+    public ResponseEntity<?> getSaleItemsBySellerId(@PathVariable Integer id, @RequestHeader("Authorization") String authorization) {
         try {
             String token = authorization.replace("Bearer ", "");
-            Object response = saleitemService.getSaleItemsBySellerIdV2(id, token, page, size, sortField, sortDirection);
-            return ResponseEntity.ok(response);
+            List<SaleItemDetailDTO> saleItems = saleitemService.getSaleItemsBySellerId(id, token);
+            return ResponseEntity.ok(saleItems);
         } catch (RuntimeException e) {
             if (e.getMessage().contains("Forbidden")) {
                 return ResponseEntity.status(HttpStatus.FORBIDDEN).body(
