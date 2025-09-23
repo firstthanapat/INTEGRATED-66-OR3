@@ -69,12 +69,12 @@ public class AuthController {
                 );
                 return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(err);
             }
-            // Set refresh token cookie
-            Cookie refreshCookie = new Cookie("refresh_token", login.getRefresh_token());
-            refreshCookie.setHttpOnly(true);
-            refreshCookie.setPath("/or3/itb-mshop/v2/auth");
-            refreshCookie.setMaxAge(24 * 60 * 60);
-            response.addCookie(refreshCookie);
+           // Set refresh token cookie with SameSite=Strict
+            String refreshCookie = String.format(
+                "refresh_token=%s; Path=/or3/itb-mshop/v2/auth; Max-Age=%d; HttpOnly; Secure; SameSite=Strict",
+                login.getRefresh_token(), 24 * 60 * 60
+            );
+            response.addHeader("Set-Cookie", refreshCookie);
             
             return ResponseEntity.ok(new AccessTokenResponse(login.getAccess_token()));
         } catch (AccountNotActivatedException e) {
