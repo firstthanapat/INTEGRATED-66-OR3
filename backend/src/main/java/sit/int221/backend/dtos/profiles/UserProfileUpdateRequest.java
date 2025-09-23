@@ -2,6 +2,8 @@ package sit.int221.backend.dtos.profiles;
 
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+import jakarta.validation.constraints.Pattern;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -11,10 +13,14 @@ public class UserProfileUpdateRequest {
     // Requirements: Buyer can edit nickname and fullname only; email is read-only.
     // Seller can edit nickname, fullname, email, password like buyer, but phone/bank/id fields are not edited here.
 
-    @NotBlank
+    @NotBlank(message = "Nickname is required")
+    @Size(min = 1, max = 50, message = "Nickname must be 1-50 characters long")
+    @Pattern(regexp = "^[a-zA-Z0-9_\\-\\s]+$", message = "Nickname can only contain letters, numbers, spaces, hyphens, and underscores")
     private String nickName;
 
-    @NotBlank
+    @NotBlank(message = "Full name is required")
+    @Size(min = 4, max = 40, message = "Full name must be 4-40 characters long")
+    @Pattern(regexp = "^[a-zA-Z\\s\\u0E00-\\u0E7F]+$", message = "Full name can only contain letters and spaces")
     private String fullName;
 
     // Read-only at FE; kept for safety if future changes but ignored in service for updates

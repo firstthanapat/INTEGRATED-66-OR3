@@ -146,7 +146,17 @@ export const validateSaleItemQuantity = (value) => {
 export const validateNickname = (value) => {
   const required = validateRequired(value, 'Nickname');
   if (required) return required;
-  return validateLength(value, 'Nickname', 1, 50);
+  
+  const lengthError = validateLength(value, 'Nickname', 1, 50);
+  if (lengthError) return lengthError;
+  
+  // Check pattern: letters, numbers, spaces, hyphens, and underscores only
+  const pattern = /^[a-zA-Z0-9_\-\s]+$/;
+  if (!pattern.test(value)) {
+    return 'Nickname can only contain letters, numbers, spaces, hyphens, and underscores';
+  }
+  
+  return '';
 };
 
 export const validateEmail = (value) => {
@@ -196,7 +206,17 @@ export const validatePassword = (value) => {
 export const validateFullName = (value) => {
   const required = validateRequired(value, 'Full name');
   if (required) return required;
-  return validateLength(value, 'Full name', 4, 40);
+  
+  const lengthError = validateLength(value, 'Full name', 4, 40);
+  if (lengthError) return lengthError;
+  
+  // Check pattern: letters and spaces only (including Thai characters)
+  const pattern = /^[a-zA-Z\s\u0E00-\u0E7F]+$/;
+  if (!pattern.test(value)) {
+    return 'Full name can only contain letters and spaces';
+  }
+  
+  return '';
 };
 
 export const validateMobileNumber = (value) => {

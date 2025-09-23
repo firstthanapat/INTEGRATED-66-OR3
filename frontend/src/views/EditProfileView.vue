@@ -1,6 +1,9 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue';
 import ErrorDisplay from '@/components/common/ErrorDisplay.vue';
+import HomeButton from '@/components/common/HomeButton.vue';
+import BreadcrumbNavigation from '@/components/common/BreadcrumbNavigation.vue';
+import { validateNickname, validateFullName } from '@/utils/validation';
 import fetcher from '@/libs/fetcher';
 import { useRouter } from 'vue-router';
 
@@ -12,12 +15,32 @@ const errorMessage = ref('');
 const original = ref(null);
 const form = ref({});
 const masked = ref({ phone: '', account: '' });
+const validationErrors = ref({});
 // Use fetcher.users which is already configured with proper base URL
 
 const changed = computed(() => {
   if (!original.value) return false;
   return form.value.nickName !== original.value.nickName || form.value.fullName !== original.value.fullName;
 });
+
+const isValid = computed(() => {
+  const nicknameError = validateNickname(form.value.nickName);
+  const fullNameError = validateFullName(form.value.fullName);
+  
+  validationErrors.value = {
+    nickName: nicknameError,
+    fullName: fullNameError
+  };
+  
+  return !nicknameError && !fullNameError;
+});
+
+// Breadcrumb items
+const breadcrumbItems = [
+  { text: 'Home', route: null, isButton: true },
+  { text: 'Profile', route: '/profile' },
+  { text: 'Edit Profile' }
+];
 
 const maskPhone = (num) => {
   if (!num) return '';
@@ -28,9 +51,10 @@ const maskPhone = (num) => {
 
 const maskBankAccount = (acc) => {
   if (!acc) return '';
-  const last4 = acc.slice(-4);
-  const startMasked = 'x'.repeat(Math.max(0, acc.length - 4));
-  return startMasked + last4;
+  if (acc.length < 4) return 'x'.repeat(acc.length);
+  const last3 = acc.slice(-3);
+  const startMasked = 'x'.repeat(Math.max(0, acc.length - 3));
+  return startMasked + last3 + 'x';
 };
 
 onMounted(async () => {
@@ -51,6 +75,13 @@ onMounted(async () => {
 });
 
 const onSave = async () => {
+  // Validate form before saving
+  if (!isValid.value) {
+    error.value = true;
+    errorMessage.value = 'Please fix validation errors before saving.';
+    return;
+  }
+  
   saving.value = true;
   error.value = false;
   errorMessage.value = '';
@@ -76,7 +107,12 @@ const onSave = async () => {
       detail: { nickname: updatedProfile.nickName } 
     }));
     
-    router.push('/profile');
+    // Redirect ไปหน้า profile พร้อมข้อความแจ้งเตือน
+    router.push({
+      path: '/profile',
+      query: { message: 'Profile updated successfully!' }
+    });
+    
   } catch (e) {
     error.value = true;
     errorMessage.value = e?.message || 'Failed to update profile';
@@ -84,17 +120,35 @@ const onSave = async () => {
     saving.value = false;
   }
 };
+
+
 </script>
 
 <template>
   <div class="container mx-auto p-4">
+    <!-- Breadcrumb Navigation -->
+    <BreadcrumbNavigation :items="breadcrumbItems">
+      <template #home-button>
+        <HomeButton :disabled="saving" />
+      </template>
+    </BreadcrumbNavigation>
+    
     <h2>Edit Profile</h2>
     <div v-if="loading">Loading...</div>
     <ErrorDisplay v-else-if="error" :message="errorMessage" />
     <form v-else @submit.prevent="onSave" class="space-y-3">
        <div class="itbms-nickname">
          <label>Nickname</label>
-         <input type="text" v-model="form.nickName" :disabled="saving" required>
+         <input 
+           type="text" 
+           v-model="form.nickName" 
+           :disabled="saving" 
+           required
+           :class="{ 'error': validationErrors.nickName }"
+         >
+         <div v-if="validationErrors.nickName" class="error-message">
+           {{ validationErrors.nickName }}
+         </div>
        </div>
        <div class="itbms-email">
          <label>Email</label>
@@ -102,7 +156,16 @@ const onSave = async () => {
        </div>
        <div class="itbms-fullname">
          <label>Full name</label>
-         <input type="text" v-model="form.fullName" :disabled="saving" required>
+         <input 
+           type="text" 
+           v-model="form.fullName" 
+           :disabled="saving" 
+           required
+           :class="{ 'error': validationErrors.fullName }"
+         >
+         <div v-if="validationErrors.fullName" class="error-message">
+           {{ validationErrors.fullName }}
+         </div>
        </div>
       <div class="itbms-type">
         <label>Buyer</label>
@@ -123,7 +186,7 @@ const onSave = async () => {
         </div>
       </div>
        <div class="space-x-2 itbms-save">
-        <button class="btn" type="submit" :disabled="!changed || saving">
+        <button class="btn" type="submit" :disabled="!changed || saving || !isValid">
           {{ saving ? 'Saving...' : 'Save' }}
         </button>
         <router-link class="btn" to="/profile" :class="{ disabled: saving }">Cancel</router-link>
@@ -138,8 +201,14 @@ const onSave = async () => {
 .btn.disabled { opacity: 0.6; cursor: not-allowed; pointer-events: none; }
 input { border:1px solid #ccc; padding:6px; border-radius:4px; width: 320px; }
 input:disabled { opacity: 0.6; cursor: not-allowed; background-color: #f5f5f5; }
+input.error { border-color: #dc3545; }
 label { display:block; margin-bottom:4px; }
 div { margin-bottom:8px; }
+.error-message { 
+  color: #dc3545; 
+  font-size: 0.875rem; 
+  margin-top: 4px; 
+}
 </style>
 
 

@@ -20,8 +20,11 @@ const navigateTo = (item) => {
 <template>
   <nav class="text-sm py-4">
     <template v-for="(item, index) in items" :key="index">
+      <template v-if="item.isButton && $slots['home-button']">
+        <slot name="home-button" />
+      </template>
       <button 
-        v-if="item.route" 
+        v-else-if="item.route" 
         @click="navigateTo(item)"
         class="itbms-home-button text-blue-600 underline"
       >
