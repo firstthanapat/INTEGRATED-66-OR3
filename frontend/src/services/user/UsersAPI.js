@@ -107,9 +107,11 @@ export default class UsersAPI {
       }
     } catch (error) {
       console.error('User login error:', error);
-      if (error.status === 400) {
-        throw error; // Re-throw validation errors
+      // Re-throw known HTTP errors so caller can handle (e.g., 401/403)
+      if (error && typeof error.status !== 'undefined') {
+        throw error;
       }
+      // Network or unexpected errors: return null
       return null;
     }
   }
