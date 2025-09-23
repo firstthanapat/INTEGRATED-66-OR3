@@ -1,4 +1,5 @@
 <script setup>
+import Pagination from '@/components/filters/Pagination.vue';
 import { ref, onMounted, watch } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import fetcher from '@/libs/fetcher';
@@ -31,23 +32,40 @@ const setMessageFromQuery = () => {
   }
 };
 
+
 const items = ref([]);
 const loading = ref(false);
 const error = ref(null);
 const showDeleteModal = ref(false);
 const itemToDelete = ref(null);
 
-const fetchItems = async () => {
+// Pagination state
+const last = ref(false);
+const first = ref(false);
+const totalPages = ref(1);
+const totalElements = ref(0);
+const size = ref(10);
+const sort = ref('id ASC');
+const page = ref(0);
+
+const fetchItems = async (targetPage = 0) => {
   loading.value = true;
   error.value = null;
   try {
-    // Get user ID from TokenManager
     const userId = tokenManager.getUserId();
     if (!userId) {
       throw new Error('No access token found');
     }
-    
-    items.value = await fetcher.saleitems.getSaleItemsBySellerId(userId);
+    // เพิ่ม page, size, sortField, sortDirection ถ้าต้องการ
+    const response = await fetcher.saleitems.getSaleItemsBySellerId(userId, targetPage, size.value, 'id', 'ASC');
+    items.value = response.content || [];
+    last.value = response.last;
+    first.value = response.first;
+    totalPages.value = response.totalPages;
+    totalElements.value = response.totalElements;
+    size.value = response.size;
+    sort.value = response.sort;
+    page.value = response.page;
   } catch (err) {
     error.value = err.message || 'Failed to fetch sale items';
   } finally {
@@ -86,9 +104,15 @@ const handleDeleteItem = (item) => {
   showDeleteModal.value = true;
 };
 
+
 onMounted(() => {
   fetchItems();
 });
+
+// Pagination handler
+const handlePageChange = (newPage) => {
+  fetchItems(newPage);
+};
 
 watch(
   () => route.query.message,
@@ -146,6 +170,15 @@ watch(
         @delete="handleDeleteItem"
       />
       <div v-if="items.length === 0" class="itbms-empty text-center text-gray-400 py-8">No sale items found.</div>
+      <Pagination
+        v-if="totalPages > 1"
+        :page="page"
+        :totalPages="totalPages"
+        :last="last"
+        :first="first"
+        @page-change="handlePageChange"
+      />
     </div>
+    
   </div>
 </template> 

@@ -53,6 +53,8 @@ import sit.int221.backend.entities.User;
 import sit.int221.backend.repositories.UserRepository;
 import io.jsonwebtoken.Claims;
 import sit.int221.backend.exceptions.TooManyImagesException;
+import sit.int221.backend.dtos.SaleItemSellerDTO;
+import sit.int221.backend.dtos.SellerDTO;
 
 @Service
 public class SaleitemService {
@@ -1376,7 +1378,7 @@ public class SaleitemService {
             .orElse(null);
     }
     
-    public List<SaleItemDetailDTO> getSaleItemsBySellerId(Integer sellerId, String accessToken) {
+    public Object getSaleItemsBySellerId(Integer sellerId, String accessToken, int page, int size, String sortField, String sortDirection) {
         // Validate token and ensure id in token matches requested id
         Claims claims = jwtUtil.validateToken(accessToken);
         if (!jwtUtil.isAccessToken(accessToken)) {
@@ -1386,16 +1388,44 @@ public class SaleitemService {
         if (tokenUserId == null || !tokenUserId.equals(sellerId)) {
             throw new RuntimeException("Forbidden: request seller id not matched with id in access token");
         }
-        
         // Check if user is active
         User user = userRepository.findById(sellerId).orElseThrow(() -> new RuntimeException("Unauthorized: Seller not found"));
         if (user.getIsActive() == null || !user.getIsActive()) {
             throw new RuntimeException("Forbidden: User is not active");
         }
-        
-        List<Saleitem> saleitems = saleitemRepository.findBySellerId(sellerId);
-        return saleitems.stream()
-                .map(item -> modelMapper.map(item, SaleItemDetailDTO.class))
-                .collect(Collectors.toList());
+        // Sorting
+        Sort sort;
+        if (sortField != null && !sortField.equals("id")) {
+            sort = Sort.by(
+                new Sort.Order(Sort.Direction.fromString(sortDirection), sortField),
+                new Sort.Order(Sort.Direction.ASC, "id")
+            );
+        } else {
+            sort = Sort.by(new Sort.Order(Sort.Direction.fromString(sortDirection), "id"));
+        }
+        Pageable pageable = PageRequest.of(page, size, sort);
+        Page<Saleitem> result = saleitemRepository.findAll((root, query, cb) -> cb.equal(root.get("seller").get("id"), sellerId), pageable);
+        List<SaleItemSellerDTO> content = result.getContent().stream().map(item ->
+            new SaleItemSellerDTO(
+                item.getId(),
+                item.getModel(),
+                item.getBrand().getName(),
+                item.getPrice(),
+                item.getStorageGb(),
+                item.getRamGb(),
+                item.getColor(),
+                new SellerDTO(item.getSeller().getId().longValue(), item.getSeller().getNickName())
+            )
+        ).collect(Collectors.toList());
+        java.util.Map<String, Object> response = new java.util.LinkedHashMap<>();
+        response.put("content", content);
+        response.put("last", result.isLast());
+        response.put("first", result.isFirst());
+        response.put("totalPages", result.getTotalPages());
+        response.put("totalElements", result.getTotalElements());
+        response.put("size", result.getSize());
+        response.put("sort", sortField + " " + sortDirection.toUpperCase());
+        response.put("page", result.getNumber());
+        return response;
     }
 }

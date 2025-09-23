@@ -426,9 +426,14 @@ export default class SaleItemsAPI {
         }
     }
 
-    async getSaleItemsBySellerId(sellerId) {
+    async getSaleItemsBySellerId(id, page = 0, size = 10, sortField = 'id', sortDirection = 'ASC') {
         try {
-            const response = await tokenManager.authenticatedRequest(`${this.baseUrl}/v2/sellers/${sellerId}/sale-items`, {
+            const params = new URLSearchParams();
+            params.append('page', page);
+            params.append('size', size);
+            params.append('sortField', sortField);
+            params.append('sortDirection', sortDirection);
+            const response = await tokenManager.authenticatedRequest(`${this.baseUrl}/v2/sellers/${id}/sale-items?${params.toString()}`, {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
